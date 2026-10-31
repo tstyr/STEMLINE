@@ -27,7 +27,7 @@ async function initialize(){
     wrapper.append(check,document.createTextNode(i.label));$('instrumentOptions').append(wrapper);
     $('noteInstrument').append(option(i.id,i.label));
   }
-  renderSystem();await refreshJobs();
+  renderSystem();await refreshJobs();await window.Workspace?.initialize();
   clearInterval(state.poll);state.poll=setInterval(poll,2500);
 }
 function renderSystem(){
@@ -35,7 +35,7 @@ function renderSystem(){
   $('serverStatus').textContent=engine.gpu||'CPU / '+(engine.engine_ready?'エンジン導入済み':'エンジン未導入');
   $('engineBanner').hidden=engine.engine_ready;
   $('engineBanner').textContent='採譜エンジンは未導入です。操作デモで画面を確認できます。処理PCへの導入手順は「接続・設定」にあります。';
-  const items=[['採譜エンジン',engine.engine_ready?'導入済み（推論は未検証）':'未導入'],['歌詞エンジン',engine.lyrics?'導入済み（歌唱精度は未検証）':'未導入'],['音源分離',engine.demucs?'導入済み':'未導入'],['処理デバイス',engine.gpu||'CPU'],['GPUランタイム',engine.runtime||'未検出'],['Hugging Face',engine.hf_login?'ログイン情報あり（モデル権限は未検証）':'未ログイン'],['公開サービス超え','未検証'],['現在の接続先',location.origin]];
+  const items=[['採譜エンジン',engine.engine_ready?'導入済み（推論は未検証）':'未導入'],['歌詞エンジン',engine.lyrics?'導入済み（歌唱精度は未検証）':'未導入'],['音源分離',engine.demucs?'導入済み':'未導入'],['処理デバイス',engine.gpu||'CPU'],['GPUランタイム',engine.runtime||'未検出'],['Hugging Face',engine.hf_login?'ログイン情報あり（モデル権限は未検証）':'未ログイン'],['現在の接続先',location.origin]];
   $('diagnostics').replaceChildren();for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;$('diagnostics').append(dt,dd);}
   const old=$('backend').value;$('backend').replaceChildren(option('local','自分の処理PC'));$('providerDiagnostics').replaceChildren();
   for(const provider of state.system.providers||[]){const item=option(provider.id,provider.name+(provider.configured?'':' · 未設定'));item.disabled=!provider.configured;$('backend').append(item);const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=provider.name;dd.textContent=provider.configured?'設定済み / '+provider.destination+'（実接続は未検証）':'未設定・送信しません';$('providerDiagnostics').append(dt,dd);}
@@ -108,7 +108,7 @@ function loadEditor(){
   }
   state.notes=structuredClone(job.edited?.notes||candidates[defaultSource].notes);updateTrackFilter();
   $('windowStart').value=0;$('durationLabel').textContent=timeLabel(job.duration);$('windowStart').max=Math.max(0,job.duration-Number($('zoom').value));$('noteInspector').disabled=true;
-  $('saveState').textContent=job.edited?'保存済み':'未編集';loadLyrics();draw();window.Studio?.loadEditor();
+  $('saveState').textContent=job.edited?'保存済み':'未編集';loadLyrics();draw();window.Studio?.loadEditor();window.Workspace?.loadEditor();
 }
 function snapshot(){state.history.push(structuredClone(state.notes));if(state.history.length>30)state.history.shift();}
 function changed(){state.dirty=true;$('saveState').textContent='未保存の変更あり';draw();}
@@ -161,7 +161,7 @@ $('deleteNote').onclick=deleteNote;$('roll').onkeydown=e=>{if(e.key==='Delete'||
 $('undo').onclick=()=>{if(!state.history.length){toast('戻せる変更はありません');return;}state.notes=state.history.pop();selectNote(-1);updateTrackFilter();changed();};
 async function save(){
   const bpm=Number($('bpm').value);if(!Number.isFinite(bpm)||bpm<20||bpm>400)throw Error('BPMは20〜400で指定してください');
-  await api('/jobs/'+state.job.id+'/notes',json('PUT',{notes:state.notes,bpm}));state.dirty=false;$('saveState').textContent='保存済み';
+  const id=state.job.id,saved=JSON.stringify(state.notes);await api('/jobs/'+id+'/notes',json('PUT',{notes:state.notes,bpm}));if(state.job?.id===id&&JSON.stringify(state.notes)===saved&&Number($('bpm').value)===bpm){state.dirty=false;$('saveState').textContent='保存済み';}
 }
 $('save').onclick=async()=>{try{await save();toast('編集を保存しました');}catch(e){toast(e.message);}};
 $('download').onclick=async()=>{try{await save();if(state.lyricsDirty)await saveLyrics();const a=document.createElement('a');a.href='/api/jobs/'+state.job.id+'/download?bundle=true';a.download='stemline-midi.zip';a.click();}catch(e){toast(e.message);}};
@@ -201,7 +201,7 @@ function syncLyrics(){
 }
 $('audio').addEventListener('timeupdate',syncLyrics);$('audio').addEventListener('seeked',syncLyrics);
 $('addLyric').onclick=()=>{if(!state.lyrics)return;const start=Math.max(0,Math.min($('audio').currentTime,state.job.duration-.1));state.lyrics.segments.push({start,end:Math.min(state.job.duration,start+2),text:'歌詞を入力',words:[]});markLyricsDirty();renderLyrics();};
-async function saveLyrics(){if(!state.lyrics)return;if(state.lyrics.segments.some(l=>!l.text.trim()))throw Error('空の歌詞行を入力するか削除してください');await api('/jobs/'+state.job.id+'/lyrics',json('PUT',state.lyrics));state.lyricsDirty=false;state.lyrics.edited=true;$('lyricsSaveState').textContent='保存済み';}
+async function saveLyrics(){if(!state.lyrics)return;if(state.lyrics.segments.some(l=>!l.text.trim()))throw Error('空の歌詞行を入力するか削除してください');const id=state.job.id,saved=JSON.stringify(state.lyrics);await api('/jobs/'+id+'/lyrics',json('PUT',state.lyrics));if(state.job?.id===id&&JSON.stringify(state.lyrics)===saved){state.lyricsDirty=false;state.lyrics.edited=true;$('lyricsSaveState').textContent='保存済み';}}
 $('saveLyrics').onclick=async()=>{try{await saveLyrics();toast('歌詞を保存しました');}catch(e){toast(e.message);}};
 $('downloadLyrics').onclick=async()=>{try{await saveLyrics();const a=document.createElement('a');a.href='/api/jobs/'+state.job.id+'/lyrics/download?format='+$('lyricsFormat').value+'&timeline='+$('lyricsTimeline').value;a.download='lyrics.'+$('lyricsFormat').value;a.click();}catch(e){toast(e.message);}};
 window.addEventListener('beforeunload',event=>{if(state.dirty||state.lyricsDirty){event.preventDefault();event.returnValue='';}});

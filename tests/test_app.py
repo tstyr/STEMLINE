@@ -6,8 +6,8 @@ import mido
 
 
 def test_private_data_requires_login_and_health_discloses_no_credentials(client):
-    assert client.get("/api/health").json() == {"status": "ok", "name": "STEMLINE", "version": "0.3.0"}
-    for path in ["/api/jobs", "/api/system", "/api/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/audio"]:
+    assert client.get("/api/health").json() == {"status": "ok", "name": "STEMLINE", "version": "0.4.0"}
+    for path in ["/api/jobs", "/api/system", "/api/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/audio", "/api/providers/budget", "/api/setup/checklist", "/api/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/project"]:
         assert client.get(path).status_code == 401
     assert client.post("/api/session", json={"key": "invalid"}).status_code == 401
     assert client.post("/api/session", json={"key": "間違ったキー"}).status_code == 401

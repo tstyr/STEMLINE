@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -57,7 +58,7 @@ def read_state(directory):
 
 def write_state(directory, data):
     path = directory / "remote.json"
-    temporary = path.with_suffix(".tmp")
+    temporary = path.with_name(".remote-"+uuid.uuid4().hex+".tmp")
     temporary.write_text(json.dumps(data), encoding="utf-8")
     temporary.replace(path)
 
@@ -88,10 +89,12 @@ def cancel(directory: Path, provider: str):
         response = request(client, "POST", f"{url}/cancel/{state['id']}")
         if response.get("status") != "CANCELLED":
             raise RemoteError("外部GPUの中止を確認できません。サービス側で確認してください。")
+    state["status"] = "CANCELLED"
+    write_state(directory, state)
     return True
 
 
-def run(directory: Path, options: dict, emit, cancelled=lambda: False, client=None, sleep=time.sleep):
+def run(directory: Path, options: dict, emit, cancelled=lambda: False, client=None, sleep=time.sleep, before_submit=lambda: None):
     url, key = configuration(options["backend"])
     if not options.get("remote_consent"):
         raise RemoteError("音声・入力歌詞の外部送信と課金を許可していません")
@@ -109,7 +112,7 @@ def run(directory: Path, options: dict, emit, cancelled=lambda: False, client=No
             audio, rate = sf.read(directory / "audio.wav", dtype="int16", always_2d=True)
             buffer = io.BytesIO()
             sf.write(buffer, audio, rate, format="FLAC", subtype="PCM_16")
-            remote_options = {k: v for k, v in options.items() if k not in {"remote_consent", "backend"}}
+            remote_options = {k: v for k, v in options.items() if k not in {"remote_consent", "backend", "realign", "retranscribe", "restored"}}
             remote_options["device"] = "auto"
             payload = json.dumps({"input": {"protocol": "stemline-v1", "audio_flac_base64": base64.b64encode(buffer.getvalue()).decode(),
                                              "options": remote_options}}, ensure_ascii=False).encode("utf-8")
@@ -117,6 +120,7 @@ def run(directory: Path, options: dict, emit, cancelled=lambda: False, client=No
                 raise RemoteError("外部GPU用の音源が大きすぎます。区間を短くしてください（送信は行っていません）。")
             if cancelled():
                 raise RemoteCancelled("外部GPUへの送信前に中止しました")
+            before_submit()
             # Persist before POST: an ambiguous timeout must never result in an automatic second charge.
             submitted_at = time.time()
             write_state(directory, {"url": url, "provider": options["backend"], "submission_started": True, "submitted_at": submitted_at})
@@ -132,6 +136,8 @@ def run(directory: Path, options: dict, emit, cancelled=lambda: False, client=No
                 response = request(client, "POST", f"{url}/cancel/{state['id']}")
                 if response.get("status") != "CANCELLED":
                     raise RemoteError("外部GPUの中止を確認できません。サービス側で確認してください。")
+                state["status"] = "CANCELLED"
+                write_state(directory, state)
                 raise RemoteCancelled("外部GPUで中止を確認しました")
             status = request(client, "GET", f"{url}/status/{state['id']}")
             phase = status.get("status")
@@ -158,6 +164,8 @@ def run(directory: Path, options: dict, emit, cancelled=lambda: False, client=No
                 response = request(client, "POST", f"{url}/cancel/{state['id']}")
                 if response.get("status") != "CANCELLED":
                     raise RemoteError("待機上限に達しましたが中止を確認できません。サービス側で停止してください。")
+                state["status"] = "CANCELLED"
+                write_state(directory, state)
                 raise RemoteError("設定した待機上限に達したため外部GPUで中止しました")
             emit(progress=.1, stage="外部GPUの起動待ち" if phase == "IN_QUEUE" else "外部GPUで解析中")
             sleep(2)

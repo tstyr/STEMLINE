@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from server.music import LABELS, PROGRAMS, Note, midi_bytes
 from server.lyrics import Lyrics, export as export_lyrics
-from server import remote
+from server import remote, budget
 from server.options import Options
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,6 +40,7 @@ STOP = threading.Event()
 PROCESSES: dict[str, subprocess.Popen] = {}
 PROCESS_LOCK = threading.Lock()
 PROBE_LOCK = threading.Lock()
+JOB_EDIT_LOCK = threading.RLock()
 PROBE_CACHE = (0.0, {})
 
 
@@ -58,6 +59,7 @@ with db() as conn:
     conn.execute("""CREATE TABLE IF NOT EXISTS jobs (
         id TEXT PRIMARY KEY, name TEXT, created REAL, status TEXT,
         progress REAL, stage TEXT, options TEXT, duration REAL, error TEXT, demo INTEGER DEFAULT 0)""")
+    budget.initialize(conn)
 
 
 def update(job_id, **fields):
@@ -142,7 +144,8 @@ def worker():
             if options.get("backend", "local") != "local":
                 result = remote.run(directory, options,
                     emit=lambda **data: update(job_id, progress=data["progress"], stage=data["stage"]) if get_job(job_id)["status"] == "running" else None,
-                    cancelled=lambda: STOP.is_set() or get_job(job_id)["status"] != "running")
+                    cancelled=lambda: STOP.is_set() or get_job(job_id)["status"] != "running",
+                    before_submit=lambda: budget.authorize_submission(sys.modules[__name__], job_id, options))
                 atomic_json(directory / "result.json", result)
             else:
                 with PROCESS_LOCK:
@@ -199,9 +202,10 @@ def worker():
 
 
 def atomic_json(path, value):
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    temp.replace(path)
+    with JOB_EDIT_LOCK:
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        temp.replace(path)
 
 
 @asynccontextmanager
@@ -250,7 +254,7 @@ class Login(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "name": "STEMLINE", "version": "0.3.0"}
+    return {"status": "ok", "name": "STEMLINE", "version": "0.4.0"}
 
 
 @app.post("/api/session")
@@ -400,9 +404,7 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...)):
         if duration < 0.1:
             raise HTTPException(422, "指定した区間に音声がありません")
         atomic_json(directory / "options.json", opts)
-        with db() as conn:
-            conn.execute("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)", (job_id, name, time.time(), "queued", 0,
-                         "解析待ち", json.dumps(opts), duration, None, 0))
+        budget.enqueue(sys.modules[__name__], job_id, name, opts, duration)
     except Exception:
         # Directory is a newly allocated UUID below DATA/jobs; remove only its own files.
         for path in directory.iterdir():
@@ -442,7 +444,12 @@ def retry(job_id: str):
     job = get_job(job_id)
     if job["status"] not in {"failed", "cancelled", "interrupted"}:
         raise HTTPException(409, "この解析は再実行できません")
-    update(job_id, status="queued", progress=0, stage="解析待ち", error=None)
+    state = remote.read_state(DATA/"jobs"/job_id)
+    with db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if not state:
+            budget.reserve(sys.modules[__name__], conn, job_id, job["options"])
+        conn.execute("UPDATE jobs SET status='queued', progress=0, stage='解析待ち', error=NULL WHERE id=? AND status IN ('failed','cancelled','interrupted')", (job_id,))
     return {"ok": True}
 
 
@@ -458,7 +465,8 @@ def edit(job_id: str, body: Edit):
         raise HTTPException(409, "解析が完了していません")
     if any(n.end > job["duration"] + 0.1 for n in body.notes):
         raise HTTPException(422, "音声区間を超えるノートがあります")
-    atomic_json(DATA / "jobs" / job_id / "edited.json", body.model_dump())
+    with JOB_EDIT_LOCK:
+        atomic_json(DATA / "jobs" / job_id / "edited.json", body.model_dump())
     return {"ok": True}
 
 
@@ -551,7 +559,7 @@ def demo():
     job_id = uuid.uuid4().hex
     directory = DATA / "jobs" / job_id
     directory.mkdir()
-    duration, sample_rate = 12, 22050
+    duration, sample_rate = 12, 44100
     samples = np.zeros(duration * sample_rate)
     notes = []
     for instrument, pitches, spacing, length in [
@@ -567,10 +575,10 @@ def demo():
             offset = int(start * sample_rate)
             samples[offset:offset + len(tone)] += tone
     with wave.open(str(directory / "audio.wav"), "wb") as wav:
-        wav.setnchannels(1)
+        wav.setnchannels(2)
         wav.setsampwidth(2)
         wav.setframerate(sample_rate)
-        wav.writeframes((samples * 32767).astype("<i2").tobytes())
+        wav.writeframes(np.repeat((samples * 32767).astype("<i2")[:, None], 2, axis=1).tobytes())
     atomic_json(directory / "result.json", {"candidates": {"direct": {"label": "操作デモ（合成音・既知のノート）", "notes": notes}},
         "model": "none", "device": "none", "lyrics": {
             "mode": "demo", "language": "ja", "model": "none", "source": "demo", "warnings": ["字幕表示の例です。音声には歌唱を含みません。"],
@@ -586,5 +594,11 @@ def demo():
 
 
 from server.studio import router as studio_router
+from server.patches import router as patches_router
+from server.projects import router as projects_router
+from server.setup import router as setup_router
 app.include_router(studio_router)
+app.include_router(patches_router)
+app.include_router(projects_router)
+app.include_router(setup_router)
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

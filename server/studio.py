@@ -16,6 +16,7 @@ from server.options import Options
 from server.scores import ScoreSettings, find_musescore, render_pdf, xml_bytes
 from server.tablature import TabSettings, fingerings
 from server.timeline import Timeline, analyze, quantize
+from server import budget
 
 router = APIRouter(prefix="/api")
 
@@ -145,7 +146,7 @@ def export(job_id: str, body: ExportRequest):
                     for format in ("txt", "lrc", "srt", "vtt", "json"):
                         archive.writestr("lyrics."+format, lyric_export(lyrics, format))
                 archive.writestr("timeline.json", timeline.model_dump_json(indent=2))
-                archive.writestr("manifest.json", json.dumps({"version": "0.3.0", "options": job["options"], "warnings": warnings,
+                archive.writestr("manifest.json", json.dumps({"version": "0.4.0", "options": job["options"], "warnings": warnings,
                     "demo": bool(job["demo"]), "accuracy_verified": False, "score_settings": body.settings.model_dump()}, ensure_ascii=False, indent=2))
             data, name, media = buffer.getvalue(), "stemline-export.zip", "application/zip"
         else:
@@ -180,8 +181,8 @@ class RealignRequest(BaseModel):
 
 @router.post("/jobs/{job_id}/lyrics/realign", status_code=201)
 def realign(job_id: str, body: RealignRequest):
-    import soundfile as sf
     from server import remote
+    from server.patches import crop_audio, clean_new_job
     app, job, _, lyrics, _ = completed(job_id)
     if not lyrics or body.end <= body.start or body.end > job["duration"]:
         raise HTTPException(422, "歌詞と再同期する区間を確認してください")
@@ -202,21 +203,22 @@ def realign(job_id: str, body: RealignRequest):
         raise HTTPException(429, "処理待ちが3件あります")
     identifier = uuid.uuid4().hex
     directory = app.DATA/"jobs"/identifier
-    directory.mkdir()
     source = app.DATA/"jobs"/job_id/"audio.wav"
-    with sf.SoundFile(source) as handle:
-        handle.seek(round(body.start*handle.samplerate))
-        audio = handle.read(round((body.end-body.start)*handle.samplerate), dtype="float32", always_2d=True)
-        rate = handle.samplerate
-    sf.write(directory/"audio.wav", audio, rate)
-    opts = Options.model_validate({**job["options"], "mode": "direct", "task": "lyrics", "lyrics_mode": "align", "lyrics_text": body.text,
-        "lyrics_language": body.language, "lyrics_source": "original", "backend": body.backend, "remote_consent": body.remote_consent,
-        "start": job["options"].get("start",0)+body.start, "duration": body.end-body.start}).model_dump()
+    try:
+        opts = Options.model_validate({**job["options"], "mode": "direct", "task": "lyrics", "lyrics_mode": "align", "lyrics_text": body.text,
+            "lyrics_language": body.language, "lyrics_source": "original", "backend": body.backend, "remote_consent": body.remote_consent,
+            "start": job["options"].get("start",0)+body.start, "duration": body.end-body.start}).model_dump()
+    except ValueError:
+        raise HTTPException(422, "再同期の区間・開始位置・解析設定を確認してください") from None
     opts["realign"] = {"parent": job_id, "start": body.start, "end": body.end}
-    app.atomic_json(directory/"options.json", opts)
-    with app.db() as conn:
-        conn.execute("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)", (identifier, job["name"]+" · 歌詞再同期", time.time(),
-                     "queued", 0, "歌詞の再同期待ち", json.dumps(opts), len(audio)/rate, None, 0))
+    directory.mkdir()
+    try:
+        duration = crop_audio(source, directory/"audio.wav", body.start, body.end)
+        app.atomic_json(directory/"options.json", opts)
+        budget.enqueue(app, identifier, job["name"]+" · 歌詞再同期", opts, duration, job["demo"])
+    except Exception:
+        clean_new_job(app, directory, identifier)
+        raise
     return {"id": identifier, "parent": job_id}
 
 
@@ -268,4 +270,26 @@ def provider_history():
                        "provider": opts["backend"], "remote_id": state.get("id"), "execution_ms": state.get("execution_ms"),
                        "hourly_usd": opts.get("remote_hourly_usd") or None,
                        "estimate_usd": state.get("estimate_usd"), "billing_verified": False})
+    with app.db() as conn:
+        budget.initialize(conn)
+        manual = {row["job_id"]: row["amount"] for row in conn.execute("SELECT job_id,amount FROM gpu_reconciliations")}
+    for item in output:
+        item["manual_usd"] = manual.get(item["id"])
     return output
+
+
+@router.get("/providers/budget")
+def get_budget():
+    return budget.snapshot(context())
+
+
+@router.put("/providers/budget")
+def put_budget(body: budget.BudgetSettings):
+    budget.save_settings(context(), body)
+    return budget.snapshot(context())
+
+
+@router.post("/providers/budget/{job_id}/reconcile")
+def reconcile_budget(job_id: str, body: budget.Reconciliation):
+    budget.reconcile(context(), job_id, body)
+    return budget.snapshot(context())

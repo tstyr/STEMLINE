@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101719"><title>STEMLINE — 音を、ノートに。</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><script src="/app.js" defer></script><script src="/studio.js" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><script src="/app.js" defer></script><script src="/studio.js" defer></script><script src="/workspace.js" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -16,7 +16,7 @@
   </form>
 </dialog>
 <aside class="sidebar">
-  <a class="brand" href="/" aria-label="STEMLINE ホーム"><span class="brandmark">≋</span>STEMLINE<span class="version">0.3</span></a>
+  <a class="brand" href="/" aria-label="STEMLINE ホーム"><span class="brandmark">≋</span>STEMLINE<span class="version">0.4</span></a>
   <div class="workspace-label">PERSONAL WORKSPACE</div>
   <button class="nav active" id="workspaceTab">◫ <span>採譜ワークスペース</span></button>
   <button class="nav" id="settingsTab">⌘ <span>接続・設定</span></button>
@@ -58,7 +58,7 @@
           <label id="lyricsTextLabel" hidden>同期する歌詞（解析区間の分を、行ごとに入力）<textarea id="lyricsText" rows="6" maxlength="20000" placeholder="繰り返し部分も省略せず、歌う順番で入力してください"></textarea></label>
           <p class="hint">歌唱では文字や時刻がずれる場合があります。既知の歌詞がある場合は、入力歌詞の同期を比較できます。</p>
         </div>
-        <div id="studioOptions"></div><button id="run" class="primary full">解析を開始 <span>→</span></button>
+        <div id="studioOptions"></div><p id="budgetSummary" class="hint"></p><button id="run" class="primary full">解析を開始 <span>→</span></button>
       </section>
     </div>
     <section id="jobPanel" class="panel result-panel" hidden>
@@ -76,7 +76,7 @@
         <div class="seek-row"><span id="windowLabel">0:00</span><input id="windowStart" type="range" min="0" max="1" step="0.1" value="0" aria-label="ピアノロールの表示開始位置"><span id="durationLabel"></span></div>
         <fieldset id="noteInspector" disabled><legend>選択したノート</legend><div class="inspector-grid"><label>楽器<select id="noteInstrument"></select></label><label>音高 / MIDI<input id="notePitch" type="number" min="0" max="127"></label><label>開始（秒）<input id="noteStart" type="number" min="0" step="0.01"></label><label>終了（秒）<input id="noteEnd" type="number" min="0.01" step="0.01"></label><button id="applyNote" class="secondary">反映</button><button id="deleteNote" class="text-button danger">削除</button></div></fieldset>
         <div class="editor-footer"><span id="saveState">未編集</span><span>ZIPには楽器別MIDI・全体MIDI・ノートJSONを含みます</span></div>
-        <div id="studioPanel"></div><section id="lyricsPanel" class="lyrics-panel" hidden>
+        <div id="projectTools"></div><div id="studioPanel"></div><section id="lyricsPanel" class="lyrics-panel" hidden>
           <div class="section-title"><span class="step">04</span><h2>歌詞と同期</h2><span id="lyricsMethod" class="muted"></span></div>
           <div id="currentLyric" class="current-lyric" aria-live="off">音声を再生すると、現在の歌詞を表示します。</div>
           <p class="hint">行をクリックすると、その位置へ移動します。文字や行の時刻を直すと、その行の単語単位の同期は解除されます。</p>
@@ -86,14 +86,17 @@
         </section>
       </div>
     </section>
-    <div class="workspace-footer"><span>精度改善のための比較ワークベンチ · 公開サービスに対する優位性は未検証</span><button id="demo" class="text-button">操作デモを開く ↗</button></div>
+    <section class="panel project-import"><h2>保存したプロジェクトを開く</h2><p class="hint">音源・採譜候補・編集結果・歌詞・テンポをZIPから復元します。復元による外部送信・解析は行いません。</p><label>プロジェクトZIP（最大500MB）<input id="projectFile" type="file" accept=".zip"></label><button id="importProject" class="secondary">プロジェクトを復元</button><p id="importStatus" class="hint" role="status"></p></section>
+    <div class="workspace-footer"><span>音源・編集結果は処理PCに保存されます</span><button id="demo" class="text-button">操作デモを開く ↗</button></div>
   </section>
   <section id="settingsView" hidden>
     <div class="intro"><div class="eyebrow">PRIVATE CONNECTION</div><h1>処理PCへ、どこからでも。</h1><p>自分のPC・スマホからTailscale経由で接続します。</p></div>
+    <section class="panel settings-panel"><h2>導入チェックリスト</h2><p class="hint">設定の読み取りだけを行います。ログイン・ダウンロード・有料API呼び出しは行いません。</p><button id="setupCheck" class="secondary">導入状態を確認</button><p id="setupStatus" class="hint" role="status"></p><div id="setupChecklist"></div></section>
+    <section class="panel settings-panel"><h2>外部GPUの予算</h2><label class="studio-check"><input id="budgetEnabled" type="checkbox">アプリからの新規送信を予算で制限する</label><div class="studio-grid"><label>月間予算（USD）<input id="monthlyBudget" type="number" min="0.01" max="10000" step="0.01" value="10"></label><label>1件の確保額上限（USD）<input id="perJobBudget" type="number" min="0.01" max="1000" step="0.01" value="1"></label><label>外部解析の受付上限<select id="maxRemoteJobs"><option value="1">1件</option><option value="2">2件</option><option value="3">3件</option></select></label></div><div class="studio-buttons"><button id="saveBudget" class="secondary">予算設定を保存</button><button id="refreshBudget" class="text-button">利用状況を更新</button></div><p id="budgetStatus" class="hint" role="status"></p><p class="hint">月はUTC基準です。設定単価×待機上限秒数で確保し、送信済み分は当月中保持します。サービス側の実請求額・課金上限ではありません。</p></section>
     <section class="panel settings-panel"><div class="section-title"><span class="step">01</span><h2>現在のエンジン</h2><button id="probe" class="secondary">再診断</button></div><dl id="diagnostics"></dl><p class="hint">「導入済み」は依存関係の検出結果です。モデルの利用許諾・ダウンロード・GPU推論の成功を保証しません。</p></section>
     <section class="panel settings-panel"><h2>外部GPU API（任意）</h2><p class="muted">RunPod Serverlessと、自前のSTEMLINE対応GPU APIを選択できます。APIキーは処理PCの環境変数へ設定し、ブラウザへ返しません。未設定のままローカルだけで使えます。</p><dl id="providerDiagnostics"></dl><p class="hint">ワーカーと設定手順：docs/cloud-and-lyrics.md。外部GPUで使うモデル・設定も精度比較の記録に含めます。</p></section>
     <section class="panel settings-panel"><div class="section-title"><span class="step">02</span><h2>帰宅後の接続手順</h2></div><ol class="setup-steps"><li>このプロジェクトをRX 7600のPCにコピーし、<code>scripts/Setup.ps1</code> を実行。</li><li><code>scripts/Install-Engine.ps1 -WithSeparation</code> で採譜・分離エンジンを導入。まずCPUで短い音源を確認。</li><li>Hugging Faceでモデルの利用条件に同意し、処理PC上でログイン。</li><li>処理PCと外出先端末でTailscaleにログイン。<code>scripts/Connect-Tailscale.ps1</code> を実行。</li><li>表示されたHTTPSアドレスを開き、処理PCのアクセスキーで接続。</li></ol><div class="connection-map"><span>スマホ / 手元PC</span><b>→</b><span>Tailscale / HTTPS</span><b>→</b><span>処理PC / STEMLINE</span></div><p class="hint">Web UIと処理を同じPCに置くため、手元PCの常時起動は不要です。処理PCは起動・スリープ無効が必要です。ルーターのポート開放は使いません。</p></section>
-    <section class="panel settings-panel"><h2>精度の目標</h2><p>MuScriptor公開Webサービスを、固定した未調整のテスト音源で上回ること。現時点では達成していません。</p><p class="muted">仕様書：docs/specification.md<br>比較ツール：python -m evaluation.compare manifest.json --output report.json</p></section>
+    <section class="panel settings-panel"><details><summary>開発・デバッグ：精度評価</summary><p>目標はMuScriptor公開Webサービスを固定した未調整のテスト音源で上回ること。現時点では達成していません。</p><p class="muted">仕様書：docs/specification.md<br>比較ツール：python -m evaluation.compare manifest.json --output report.json</p><p class="hint">採点・GPU性能比較は開発用です。通常の解析・編集には不要です。</p></details></section>
   </section>
 </main>
 </body></html>
