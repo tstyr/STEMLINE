@@ -1,0 +1,13 @@
+.venv/
+.engine/
+.data/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.zip
+*.egg-info/
+.env
+output/
+evaluation/private/
+evaluation/manifest.json
+evaluation/report.json

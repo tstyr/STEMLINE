@@ -1,0 +1,8 @@
+muscriptor @ git+https://github.com/muscriptor/muscriptor.git@8a1ef88672cc23c26619adaff37ec48d82c0b906
+demucs==4.0.1
+stable-ts>=2.19,<3
+runpod>=1.7,<2
+soundfile>=0.14,<1
+httpx>=0.28,<1
+librosa>=0.11,<1
+scipy>=1.13,<2

@@ -1,0 +1,101 @@
+import io
+import wave
+import zipfile
+
+import mido
+
+
+def test_private_data_requires_login_and_health_discloses_no_credentials(client):
+    assert client.get("/api/health").json() == {"status": "ok", "name": "STEMLINE", "version": "0.3.0"}
+    for path in ["/api/jobs", "/api/system", "/api/jobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/audio"]:
+        assert client.get(path).status_code == 401
+    assert client.post("/api/session", json={"key": "invalid"}).status_code == 401
+    assert client.post("/api/session", json={"key": "間違ったキー"}).status_code == 401
+
+
+def test_cookie_and_cross_origin_protection(connected, server):
+    response = connected.post("/api/demo", headers={"Origin": "https://untrusted.example"})
+    assert response.status_code == 403
+    response = connected.post("/api/demo", headers={"Origin": "http://testserver"})
+    assert response.status_code == 201
+    cookie = connected.post("/api/session", json={"key": server.ACCESS_KEY}).headers["set-cookie"]
+    assert "HttpOnly" in cookie and "SameSite=strict" in cookie
+
+
+def test_demo_edit_persists_and_bundle_contains_instrument_midis(connected):
+    job_id = connected.post("/api/demo").json()["id"]
+    job = connected.get("/api/jobs/" + job_id).json()
+    assert job["demo"] == 1 and job["result"]["model"] == "none"
+    notes = job["result"]["candidates"]["direct"]["notes"]
+    notes[0]["pitch"] = 61
+    response = connected.put(f"/api/jobs/{job_id}/notes", json={"notes": notes, "bpm": 93})
+    assert response.status_code == 200
+    assert connected.get(f"/api/jobs/{job_id}").json()["edited"]["notes"][0]["pitch"] == 61
+    bundle = connected.get(f"/api/jobs/{job_id}/download?bundle=true")
+    with zipfile.ZipFile(io.BytesIO(bundle.content)) as archive:
+        assert {"all.mid", "acoustic_piano.mid", "electric_bass.mid", "notes.json", "provenance.json"} <= set(archive.namelist())
+        midi = mido.MidiFile(file=io.BytesIO(archive.read("all.mid")))
+        assert sum(message.type == "note_on" and message.velocity > 0 for track in midi.tracks for message in track) == len(notes)
+        assert any(message.type == "set_tempo" and message.tempo == mido.bpm2tempo(93) for track in midi.tracks for message in track)
+    audio = connected.get(f"/api/jobs/{job_id}/audio", headers={"Range": "bytes=0-43"})
+    assert audio.status_code == 206 and audio.content.startswith(b"RIFF")
+
+
+def test_edit_validation_rejects_bad_notes(connected):
+    job_id = connected.post("/api/demo").json()["id"]
+    base = {"instrument": "acoustic_piano", "pitch": 60, "start": 0.5, "end": 1}
+    for patch in [{"pitch": 128}, {"end": 0.1}, {"instrument": "../../outside"}, {"end": 100}]:
+        response = connected.put(f"/api/jobs/{job_id}/notes", json={"notes": [{**base, **patch}]})
+        assert response.status_code == 422
+
+
+def test_missing_engine_reports_unavailable_instead_of_fake_success(connected, server, monkeypatch):
+    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": False})
+    response = connected.post("/api/jobs", files={"file": ("song.wav", b"RIFF", "audio/wav")},
+                              data={"options": '{"model":"small"}'})
+    assert response.status_code == 503
+    assert "未導入" in response.json()["detail"]
+
+
+def test_done_job_cannot_be_retried_and_logout_revokes_session(connected):
+    job_id = connected.post("/api/demo").json()["id"]
+    assert connected.post(f"/api/jobs/{job_id}/retry").status_code == 409
+    assert connected.get("/api/jobs/invalid").status_code == 404
+    assert connected.delete("/api/session").status_code == 200
+    assert connected.get(f"/api/jobs/{job_id}").status_code == 401
+
+
+def test_queue_survives_client_disconnect_but_restart_is_explicit(connected, server):
+    job_id = connected.post("/api/demo").json()["id"]
+    server.update(job_id, status="interrupted", stage="サーバー再起動で中断")
+    response = connected.post(f"/api/jobs/{job_id}/retry")
+    assert response.status_code == 200
+    assert server.get_job(job_id)["status"] == "queued"
+    connected.post(f"/api/jobs/{job_id}/cancel")
+    assert server.get_job(job_id)["status"] == "cancelled"
+
+
+def test_real_audio_upload_clips_and_removes_original(connected, server, monkeypatch):
+    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu"})
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as handle:
+        handle.setnchannels(1); handle.setsampwidth(2); handle.setframerate(16000)
+        handle.writeframes(b"\0\0" * 32000)
+    response = connected.post("/api/jobs", files={"file": ("../song.wav", buffer.getvalue(), "audio/wav")},
+                              data={"options": '{"start":0.5,"duration":1,"model":"small","device":"cpu"}'})
+    assert response.status_code == 201
+    job_id = response.json()["id"]
+    connected.post(f"/api/jobs/{job_id}/cancel")
+    job = server.get_job(job_id)
+    assert job["name"] == "song.wav" and job["options"]["start"] == .5
+    assert abs(job["duration"] - 1) < .01
+    assert not list((server.DATA / "jobs" / job_id).glob("upload*"))
+
+
+def test_invalid_audio_is_rejected_and_partial_directory_cleaned(connected, server, monkeypatch):
+    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu"})
+    before = set((server.DATA / "jobs").iterdir())
+    response = connected.post("/api/jobs", files={"file": ("broken.wav", b"not audio", "audio/wav")},
+                              data={"options": '{"duration":1}'})
+    assert response.status_code == 422
+    assert set((server.DATA / "jobs").iterdir()) == before

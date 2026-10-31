@@ -1,0 +1,11 @@
+param([string]$PythonVersion = '3.12', [switch]$NoStart)
+$ErrorActionPreference = 'Stop'
+$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+Set-Location -LiteralPath $projectRoot
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    throw 'uv is required. Install it with: winget install --id astral-sh.uv -e; then reopen PowerShell.'
+}
+& uv sync --frozen --python $PythonVersion
+if ($LASTEXITCODE -ne 0) { throw 'Web environment installation failed.' }
+Write-Host 'Web environment ready. AI inference is installed separately with Install-Engine.ps1.'
+if (-not $NoStart) { & (Join-Path $PSScriptRoot 'Start.ps1') }

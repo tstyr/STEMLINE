@@ -1,0 +1,126 @@
+# STEMLINE
+
+完成曲を楽器別MIDIへ変換する、個人用のWebワークベンチ。
+**目標はMuScriptor公開Webサービスの精度を超えること。現時点では未達成・未検証です。**
+
+[仕様書](docs/specification.md) に精度の合格条件、処理PCへの接続、開発段階を記載しています。
+
+v0.3の出力・テンポ・専門処理・範囲編集・歌詞再同期・TAB・GPU管理・再開は [Studioの操作手順](docs/studio-v03.md) を参照してください。
+
+## 現在の実装
+
+- 日本語Web UI、スマートフォン対応、解析履歴・進行状況・中止・再実行。
+- MuScriptorの直接採譜、Demucsの4パート分離後の採譜を比較するアダプター。
+- パートごとの候補選択、ノート編集・保存、簡易MIDI試聴、楽器別MIDIのZIP出力。
+- エンジン診断、アクセスキー認証、Tailscale Serve用の接続スクリプト。
+- 正解MIDIと公開サービス出力を比較する評価ツール。
+- 任意のRunPod / 自前GPU APIに接続するアダプターと、配置用のワーカー。
+- 歌詞の自動抽出・入力歌詞の同期、行の編集と再生表示、LRC/SRT/VTT/TXT/JSON出力、日本語歌詞のMIDI埋め込み。
+
+外部GPUと歌詞の設定は [追加機能の手順](docs/cloud-and-lyrics.md) を参照してください。
+外部GPUは既定で無効です。契約・APIキー・ワーカー配置後に利用を開始できます。有料APIへの接続試験は未実施です。
+
+AI推論には処理PCへのエンジン導入と、利用者自身によるHugging Faceのモデル利用条件への同意が必要です。
+モデルを導入しなくても、画面の「操作デモ」で保存・編集・出力を確認できます。デモはAI推論ではありません。
+RX 7600でのGPU推論、公開サービスに対する精度優位、外出先からの実接続は未検証です。
+
+## 帰宅後：処理PCで起動
+
+このフォルダー全体または `output/stemline-0.3.0.zip` を、RX 7600のWindows 11 PCへコピー・展開します。
+Python環境・認証情報はPCごとに作成します。`.data` や仮想環境を別PCへコピーしないでください。
+
+uvがなければ先に `winget install --id astral-sh.uv -e` で導入し、PowerShellを開き直してください。
+エンジンの導入にはGitも必要です（`winget install --id Git.Git -e`）。
+
+```powershell
+# 展開したプロジェクトのフォルダーで実行
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup.ps1
+
+# まずCPUで疎通。モデルと依存関係のダウンロードには時間・空き容量が必要
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithLyrics
+```
+
+Hugging Faceで使うモデルの利用条件に同意し、処理PCのターミナルでログインします。
+トークンはチャットやWeb UIへ貼らず、CLIの入力欄に入力してください。
+
+```powershell
+.\.engine\Scripts\hf.exe auth login
+```
+
+モデル：[small](https://huggingface.co/MuScriptor/muscriptor-small) / [medium](https://huggingface.co/MuScriptor/muscriptor-medium) / [large](https://huggingface.co/MuScriptor/muscriptor-large)
+
+画面の「接続・設定 → 再診断」を実行し、small・CPU・直接採譜・30秒から確認します。
+初回のモデル取得が成功するまでは、Hugging Faceへのログインだけで推論成功とは判定しません。
+
+## 外出先から接続
+
+1. 処理PC・自分のPC・スマホにTailscaleを入れ、同じtailnetでログインします。
+2. 処理PCで以下を実行します。必要に応じて表示されるHTTPSの許可画面を完了します。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Connect-Tailscale.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Show-AccessKey.ps1
+```
+
+3. 外出先端末でTailscaleを接続し、表示された `https://処理PC名.tailnet名.ts.net` を開きます。
+4. 処理PCで表示したSTEMLINEアクセスキーを入力します。解析・編集・取得はブラウザで操作します。
+
+ルーターのポート開放は不要です。Funnelによる一般公開は行いません。
+処理PCは起動したままにし、Windowsの電源設定でスリープを無効にしてください。
+ログオン時の自動起動を希望する場合：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Register-Startup.ps1
+```
+
+これはログオン時の起動です。電源投入直後・ログオン前に動くWindowsサービスではありません。
+Tailscaleを切った端末から到達できないことも確認してください。
+外部接続を停止する場合は処理PCで `tailscale serve reset` を実行します。
+
+## RX 7600のGPU実行
+
+CPU導入とGPU導入は分けます。Linux向けROCmホイールをそのままWindowsへ入れません。
+[AMD公式対応表](https://rocm.docs.amd.com/en/docs-7.14.1/compatibility/compatibility-matrix.html) で
+RX 7600・Windowsビルド・ドライバー・PyTorchの組み合わせを確認し、`.engine` に対応するWindows版を導入します。
+CPU環境が動作している場合はその設定を記録してから切り替えます。
+
+```powershell
+.\.engine\Scripts\python.exe .\scripts\Check-Gpu.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -Backend Existing -WithSeparation -WithLyrics
+```
+
+`Existing` は既にGPU動作が確認できるPyTorchを維持するための設定です。
+GPUの認識だけでなく、短い実曲の推論とVRAM使用量を確認した後でmedium・largeを評価します。
+現在のアダプターはPyTorchです。muscriptor.cpp/Vulkanの組み込みは未実装です。
+
+## 精度比較
+
+開発環境で評価用依存関係を追加します。
+
+```powershell
+uv sync --frozen --extra evaluate --extra test
+uv run --extra evaluate python -m evaluation.compare evaluation/manifest.json --output evaluation/report.json
+```
+
+`evaluation/manifest.example.json` を複製し、同一音源に対する正解MIDI・公開Webサービス出力・候補MIDIを指定します。
+公開Webサービスで使われるモデルは不明なら不明と記録します。ローカルモデルをbaselineの代わりにしません。
+評価では楽器分類、ノート開始、ノート終了、曲単位の差の信頼区間を確認します。
+自動指標の合格だけでは、修正作業の時間や実機試験を含む最終目標達成とはしません。
+
+## 開発と検証
+
+```powershell
+uv sync --frozen --extra test --extra evaluate
+uv run --extra test --extra evaluate pytest
+uv run python -m uvicorn server.app:app --host 127.0.0.1 --port 8765 --workers 1
+```
+
+サーバーは1ワーカーで実行してください。解析キューと同時実行管理は単一プロセス用です。
+保存先は `.data`（環境変数 `STEMLINE_DATA` で変更可）。AI環境を別場所に置く場合は `STEMLINE_ENGINE_PYTHON` を設定します。
+サーバー再起動後はログインし直します。解析結果は保持し、中断した解析は手動再実行できます。
+v0.3ではテンポ・拍子推定、テンポ変更の手動補正、楽譜MusicXML・PDF・TABに対応します。
+PDFにはMuseScore 4が必要です。本格的な楽器音源再生・音色の忠実な復元は未実装です。
+
+配布ZIPの作成：`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Make-Package.ps1`
+
+MuScriptorのモデルはCC BY-NC 4.0。初期構成は個人の非商用利用向けです。

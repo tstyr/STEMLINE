@@ -1,0 +1,8 @@
+.data
+.venv
+.engine
+.env
+output
+.git
+**/__pycache__
+evaluation/private

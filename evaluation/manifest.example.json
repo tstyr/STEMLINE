@@ -1,0 +1,22 @@
+{
+  "baseline": {
+    "source": "https://muscriptor.kyutai.org/",
+    "captured_at": "YYYY-MM-DD",
+    "model": "unknown",
+    "instrument_hints": [],
+    "settings": "公開画面の設定を記録する"
+  },
+  "candidate": {
+    "kind": "automatic",
+    "revision": "実行時のコード版・モデル・設定を記録する"
+  },
+  "songs": [
+    {
+      "id": "holdout-001",
+      "reference": "private/holdout-001-reference.mid",
+      "baseline": "private/holdout-001-muscriptor-web.mid",
+      "candidate": "private/holdout-001-stemline.mid",
+      "audio_sha256": "同じ入力音源のSHA256を記録する"
+    }
+  ]
+}

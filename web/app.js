@@ -1,0 +1,210 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const state = {file:null, system:null, jobs:[], job:null, notes:[], selected:-1, dirty:false, lyrics:null, lyricsDirty:false, history:[], context:null, nodes:[], tracks:{}, poll:null};
+const colors = ['#b5e2ce','#b8b0e7','#e4c38f','#83becf','#d8a3b7','#b8ca7d'];
+let toastTimer;
+function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5000);}
+async function api(path, options={}) {
+  const response = await fetch('/api'+path, options);
+  if(response.status===401){if(!$('loginDialog').open)$('loginDialog').showModal();throw Error('アクセスキーで接続してください');}
+  if(!response.ok){let data;try{data=await response.json();}catch{data={};}throw Error(typeof data.detail==='string'?data.detail:'入力内容または接続を確認してください');}
+  return response.json();
+}
+function json(method, body){return {method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};}
+function label(instrument){return state.system?.instruments.find(i=>i.id===instrument)?.label||instrument;}
+function option(value,text){const item=document.createElement('option');item.value=value;item.textContent=text;return item;}
+function timeLabel(seconds){return Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');}
+function view(settings){$('workspaceView').hidden=settings;$('settingsView').hidden=!settings;$('workspaceTab').classList.toggle('active',!settings);$('settingsTab').classList.toggle('active',settings);}
+$('workspaceTab').onclick=()=>view(false);$('settingsTab').onclick=()=>view(true);
+$('loginDialog').addEventListener('cancel',e=>e.preventDefault());
+$('loginForm').onsubmit=async e=>{e.preventDefault();try{await api('/session',json('POST',{key:$('accessKey').value}));$('accessKey').value='';$('loginDialog').close();$('loginError').textContent='';await initialize();}catch(error){$('loginError').textContent=error.message;}};
+$('logout').onclick=async()=>{try{await api('/session',{method:'DELETE'});location.reload();}catch(e){toast(e.message);}};
+async function initialize(){
+  state.system=await api('/system');
+  $('instrumentOptions').replaceChildren();$('noteInstrument').replaceChildren();
+  for(const i of state.system.instruments){
+    const wrapper=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.value=i.id;
+    wrapper.append(check,document.createTextNode(i.label));$('instrumentOptions').append(wrapper);
+    $('noteInstrument').append(option(i.id,i.label));
+  }
+  renderSystem();await refreshJobs();
+  clearInterval(state.poll);state.poll=setInterval(poll,2500);
+}
+function renderSystem(){
+  const engine=state.system.engine;
+  $('serverStatus').textContent=engine.gpu||'CPU / '+(engine.engine_ready?'エンジン導入済み':'エンジン未導入');
+  $('engineBanner').hidden=engine.engine_ready;
+  $('engineBanner').textContent='採譜エンジンは未導入です。操作デモで画面を確認できます。処理PCへの導入手順は「接続・設定」にあります。';
+  const items=[['採譜エンジン',engine.engine_ready?'導入済み（推論は未検証）':'未導入'],['歌詞エンジン',engine.lyrics?'導入済み（歌唱精度は未検証）':'未導入'],['音源分離',engine.demucs?'導入済み':'未導入'],['処理デバイス',engine.gpu||'CPU'],['GPUランタイム',engine.runtime||'未検出'],['Hugging Face',engine.hf_login?'ログイン情報あり（モデル権限は未検証）':'未ログイン'],['公開サービス超え','未検証'],['現在の接続先',location.origin]];
+  $('diagnostics').replaceChildren();for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;$('diagnostics').append(dt,dd);}
+  const old=$('backend').value;$('backend').replaceChildren(option('local','自分の処理PC'));$('providerDiagnostics').replaceChildren();
+  for(const provider of state.system.providers||[]){const item=option(provider.id,provider.name+(provider.configured?'':' · 未設定'));item.disabled=!provider.configured;$('backend').append(item);const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=provider.name;dd.textContent=provider.configured?'設定済み / '+provider.destination+'（実接続は未検証）':'未設定・送信しません';$('providerDiagnostics').append(dt,dd);}
+  if([...$('backend').options].some(o=>o.value===old&&!o.disabled))$('backend').value=old;renderOptions();
+}
+function renderOptions(){const remote=$('backend').value!=='local';$('remoteNotice').hidden=!remote;$('remoteDestination').textContent='送信先：'+(state.system?.providers.find(p=>p.id===$('backend').value)?.destination||'未設定')+'。利用するGPUサービスの料金が発生します。';$('lyricsSettings').hidden=$('task').value==='midi';$('lyricsTextLabel').hidden=$('lyricsMode').value!=='align';if($('lyricsMode').value==='align'&&$('lyricsLanguage').value==='auto')$('lyricsLanguage').value='ja';$('model').disabled=$('task').value==='lyrics';$('device').disabled=remote;}
+$('backend').onchange=()=>{$('remoteConsent').checked=false;renderOptions();};$('task').onchange=renderOptions;$('lyricsMode').onchange=renderOptions;
+$('probe').onclick=async()=>{const button=$('probe');button.disabled=true;try{state.system.engine=await api('/system/probe',{method:'POST'});renderSystem();toast('診断を更新しました');}catch(e){toast(e.message);}finally{button.disabled=false;}};
+async function refreshJobs(){state.jobs=await api('/jobs');renderJobs();}
+function renderJobs(){
+  $('jobList').replaceChildren();if(!state.jobs.length){const p=document.createElement('p');p.textContent='解析履歴はここに保存されます。';p.className='muted';$('jobList').append(p);}
+  for(const job of state.jobs){const b=document.createElement('button');b.className='job-link'+(job.id===state.job?.id?' selected':'');const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=job.name;sub.textContent=job.stage;b.append(title,sub);b.onclick=()=>openJob(job.id);$('jobList').append(b);}
+}
+async function poll(){try{await refreshJobs();if(state.job&&['running','queued'].includes(state.job.status)){const item=await api('/jobs/'+state.job.id);renderJob(item);}}catch(e){if(!$('loginDialog').open)toast(e.message);}}
+function leaveEdits(){return (!state.dirty&&!state.lyricsDirty)||confirm('未保存の編集があります。変更を破棄しますか？');}
+$('newJob').onclick=()=>{if(!leaveEdits())return;stopMidi();state.job=null;state.dirty=false;state.lyricsDirty=false;$('jobPanel').hidden=true;$('breadcrumb').textContent='新しい解析';renderJobs();view(false);};
+function chooseFile(file){if(!file)return;state.file=file;$('fileName').textContent=file.name;}
+$('file').onchange=e=>chooseFile(e.target.files[0]);
+$('dropzone').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();}};
+for(const name of ['dragenter','dragover'])$('dropzone').addEventListener(name,e=>{e.preventDefault();$('dropzone').classList.add('dragover');});
+for(const name of ['dragleave','drop'])$('dropzone').addEventListener(name,e=>{e.preventDefault();$('dropzone').classList.remove('dragover');if(name==='drop')chooseFile(e.dataTransfer.files[0]);});
+$('run').onclick=async()=>{
+  if(!state.file){toast('音源ファイルを選択してください');return;}
+  if(!leaveEdits())return;
+  const button=$('run');button.disabled=true;button.textContent='音源を送信しています…';
+  try{
+    const opts={model:$('model').value,device:$('device').value,mode:document.querySelector('input[name=mode]:checked').value,instruments:[...$('instrumentOptions').querySelectorAll('input:checked')].map(i=>i.value),start:Number($('clipStart').value),duration:Number($('clipDuration').value),backend:$('backend').value,remote_consent:$('remoteConsent').checked,task:$('task').value,lyrics_mode:$('lyricsMode').value,lyrics_text:$('lyricsText').value,lyrics_language:$('lyricsLanguage').value,lyrics_model:$('lyricsModel').value,lyrics_source:$('lyricsSource').value,...(window.Studio?.options()||{})};
+    if(opts.backend!=='local'&&!opts.remote_consent)throw Error('外部への送信と料金を確認してください');
+    const form=new FormData();form.append('file',state.file);form.append('options',JSON.stringify(opts));
+    const result=await api('/jobs',{method:'POST',body:form});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();
+  }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='解析を開始 →';}
+};
+$('demo').onclick=async()=>{if(!leaveEdits())return;try{const result=await api('/demo',{method:'POST'});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();}catch(e){toast(e.message);}};
+async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);view(false);renderJobs();$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
+function renderJob(job){
+  const first=state.job?.id!==job.id||state.job.status!=='done';state.job=job;
+  $('jobPanel').hidden=false;$('breadcrumb').textContent=job.name;$('jobTitle').textContent=job.name;
+  const provider=job.options.backend==='runpod'?'RunPod · ':job.options.backend==='http'?'GPU API · ':'';
+  $('jobBadge').textContent=job.demo?'操作デモ':provider+({done:'完了',running:'処理中',queued:'解析待ち',failed:'失敗',cancelled:'中止',interrupted:'中断'}[job.status]||job.status);
+  $('stage').textContent=job.stage;$('progress').value=job.progress;
+  $('jobProgress').hidden=!['running','queued'].includes(job.status);
+  $('editor').hidden=job.status!=='done';$('jobError').hidden=!job.error;$('jobError').textContent=job.error||'';
+  $('retry').hidden=!['failed','cancelled','interrupted'].includes(job.status);
+  if(job.status==='done'&&first)loadEditor();
+}
+$('cancel').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/cancel',{method:'POST'});renderJob(await api('/jobs/'+state.job.id));}catch(e){toast(e.message);}};
+$('retry').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/retry',{method:'POST'});renderJob(await api('/jobs/'+state.job.id));}catch(e){toast(e.message);}};
+function loadEditor(){
+  const job=state.job;state.history=[];state.selected=-1;state.tracks={};state.dirty=false;state.lyricsDirty=false;
+  $('demoNotice').hidden=!job.demo;$('bpm').value=job.edited?.bpm||120;
+  $('audioSource').replaceChildren(option('original','原曲（解析区間）'));
+  const stems=job.result.stems||((job.options.mode==='compare'&&!job.result.remote)?['vocals','bass','drums','other']:[]);
+  for(const [id,text] of [['vocals','ボーカル'],['bass','ベース'],['drums','ドラム'],['other','その他の伴奏']])if(stems.includes(id))$('audioSource').append(option(id,text));
+  $('audio').src='/api/jobs/'+job.id+'/audio';$('audio').load();
+  const candidates=job.result.candidates;
+  const defaultSource=job.result.default_candidate||'direct';
+  const instruments=[...new Set(Object.values(candidates).flatMap(c=>c.notes.map(n=>n.instrument)))];
+  for(const instrument of new Set([...instruments,...(job.edited?.notes||[]).map(n=>n.instrument)])){
+    if(![...$('noteInstrument').options].some(o=>o.value===instrument))$('noteInstrument').append(option(instrument,label(instrument)));
+  }
+  $('trackList').replaceChildren();
+  for(const instrument of instruments){
+    const chip=document.createElement('div');chip.className='track-chip';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.setAttribute('aria-label',label(instrument)+'を含める');const name=document.createElement('span');name.textContent=label(instrument);const select=document.createElement('select');select.setAttribute('aria-label',label(instrument)+'の採譜候補');
+    for(const [key,candidate] of Object.entries(candidates))if(candidate.notes.some(n=>n.instrument===instrument))select.append(option(key,candidate.label||key));
+    if([...select.options].some(o=>o.value===defaultSource))select.value=defaultSource;
+    check.checked=candidates[defaultSource].notes.some(n=>n.instrument===instrument);
+    state.tracks[instrument]={source:select.value,enabled:check.checked};
+    const change=()=>{if(!leaveEdits()){check.checked=state.tracks[instrument].enabled;select.value=state.tracks[instrument].source;return;}state.tracks[instrument]={source:select.value,enabled:check.checked};composeNotes();};
+    check.onchange=change;select.onchange=change;chip.append(check,name,select);$('trackList').append(chip);
+  }
+  state.notes=structuredClone(job.edited?.notes||candidates[defaultSource].notes);updateTrackFilter();
+  $('windowStart').value=0;$('durationLabel').textContent=timeLabel(job.duration);$('windowStart').max=Math.max(0,job.duration-Number($('zoom').value));$('noteInspector').disabled=true;
+  $('saveState').textContent=job.edited?'保存済み':'未編集';loadLyrics();draw();window.Studio?.loadEditor();
+}
+function snapshot(){state.history.push(structuredClone(state.notes));if(state.history.length>30)state.history.shift();}
+function changed(){state.dirty=true;$('saveState').textContent='未保存の変更あり';draw();}
+function composeNotes(){snapshot();state.notes=Object.entries(state.tracks).flatMap(([instrument,track])=>track.enabled?state.job.result.candidates[track.source].notes.filter(n=>n.instrument===instrument).map(n=>({...n})):[]);state.selected=-1;$('noteInspector').disabled=true;updateTrackFilter();changed();}
+function updateTrackFilter(){const old=$('visibleTrack').value;$('visibleTrack').replaceChildren(option('all','すべての楽器'));for(const i of [...new Set(state.notes.map(n=>n.instrument))])$('visibleTrack').append(option(i,label(i)));$('visibleTrack').value=[...$('visibleTrack').options].some(o=>o.value===old)?old:'all';}
+$('audioSource').onchange=()=>{const position=$('audio').currentTime;$('audio').src='/api/jobs/'+state.job.id+'/audio?stem='+$('audioSource').value;$('audio').currentTime=position;};
+$('visibleTrack').onchange=draw;$('windowStart').oninput=draw;$('zoom').onchange=()=>{$('windowStart').max=Math.max(0,state.job.duration-Number($('zoom').value));draw();};
+$('bpm').onchange=()=>{state.dirty=true;$('saveState').textContent='未保存の変更あり';};
+let geometry;
+function draw(){
+  if(!state.job||$('editor').hidden)return;
+  const canvas=$('roll'),rect=canvas.getBoundingClientRect(),dpr=devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=310*dpr;
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=310,left=42,top=25,start=Number($('windowStart').value),span=Number($('zoom').value),filter=$('visibleTrack').value;
+  const filtered=state.notes.filter(n=>filter==='all'||n.instrument===filter);const pitches=filtered.map(n=>n.pitch);
+  const min=Math.max(0,pitches.reduce((a,p)=>Math.min(a,p),48)-3),max=Math.min(127,pitches.reduce((a,p)=>Math.max(a,p),72)+3),row=(h-top)/(max-min+1);
+  geometry={w,h,left,top,start,span,min,max,row,hits:[]};
+  ctx.fillStyle='#111a18';ctx.fillRect(0,0,w,h);
+  const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  for(let pitch=min;pitch<=max;pitch++){
+    const y=top+(max-pitch)*row;ctx.fillStyle=[1,3,6,8,10].includes(pitch%12)?'#111a18':'#18221e';ctx.fillRect(left,y,w-left,row);ctx.fillStyle='#233229';ctx.fillRect(left,y,w-left,.5);
+    if(pitch%12===0){ctx.font='9px system-ui';ctx.fillStyle='#7c9285';ctx.fillText(names[pitch%12]+(Math.floor(pitch/12)-1),5,y+row*.8);}
+  }
+  for(let sec=Math.ceil(start);sec<=start+span;sec++){
+    const x=left+(sec-start)/span*(w-left);ctx.fillStyle=sec%5===0?'#39473e':'#253229';ctx.fillRect(x,top,1,h-top);
+    if(sec%Math.max(1,Math.floor(span/10))===0){ctx.font='9px system-ui';ctx.fillStyle='#7c9285';ctx.fillText(timeLabel(sec),x+4,15);}
+  }
+  const instruments=[...new Set(state.notes.map(n=>n.instrument))];
+  state.notes.forEach((n,i)=>{
+    if((filter!=='all'&&n.instrument!==filter)||n.end<=start||n.start>=start+span)return;
+    const x=left+(Math.max(start,n.start)-start)/span*(w-left),width=Math.max(3,(Math.min(start+span,n.end)-Math.max(start,n.start))/span*(w-left)),y=top+(max-n.pitch)*row+1,height=Math.max(2,row-2);
+    ctx.fillStyle=colors[instruments.indexOf(n.instrument)%colors.length];ctx.globalAlpha=state.selected===i?1:.75;ctx.fillRect(x,y,width,height);ctx.globalAlpha=1;
+    if(state.selected===i){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.strokeRect(x-.5,y-.5,width+1,height+1);}
+    geometry.hits.push({x,y,width,height,i});
+  });
+  $('noteCount').textContent=state.notes.length+' notes · '+instruments.length+' parts';$('windowLabel').textContent=timeLabel(start);
+  window.Studio?.afterDraw(ctx,geometry);
+}
+new ResizeObserver(draw).observe($('roll'));
+function selectNote(i){state.selected=i;const n=state.notes[i];$('noteInspector').disabled=!n;if(n){$('noteInstrument').value=n.instrument;$('notePitch').value=n.pitch;$('noteStart').value=n.start.toFixed(3);$('noteEnd').value=n.end.toFixed(3);}draw();}
+$('roll').onclick=e=>{const rect=$('roll').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;const hit=geometry?.hits.toReversed().find(n=>x>=n.x&&x<=n.x+n.width&&y>=n.y-2&&y<=n.y+n.height+2);selectNote(hit?.i??-1);};
+function addNote(){if(!state.job)return;const start=Math.min(Number($('windowStart').value)+.5,state.job.duration-.1);snapshot();state.notes.push({instrument:$('visibleTrack').value==='all'?'acoustic_piano':$('visibleTrack').value,pitch:60,start:Math.max(0,start),end:Math.min(start+.4,state.job.duration),velocity:80});updateTrackFilter();selectNote(state.notes.length-1);changed();}
+$('addNote').onclick=addNote;
+$('applyNote').onclick=()=>{
+  if(state.selected<0)return;const start=Number($('noteStart').value),end=Number($('noteEnd').value),pitch=Number($('notePitch').value);
+  if(!Number.isInteger(pitch)||pitch<0||pitch>127||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>state.job.duration){toast('音高は0〜127、時刻は音声の区間内で指定してください');return;}
+  snapshot();Object.assign(state.notes[state.selected],{instrument:$('noteInstrument').value,pitch,start,end});updateTrackFilter();changed();
+};
+function deleteNote(){if(state.selected<0)return;snapshot();state.notes.splice(state.selected,1);selectNote(-1);updateTrackFilter();changed();}
+$('deleteNote').onclick=deleteNote;$('roll').onkeydown=e=>{if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteNote();}};
+$('undo').onclick=()=>{if(!state.history.length){toast('戻せる変更はありません');return;}state.notes=state.history.pop();selectNote(-1);updateTrackFilter();changed();};
+async function save(){
+  const bpm=Number($('bpm').value);if(!Number.isFinite(bpm)||bpm<20||bpm>400)throw Error('BPMは20〜400で指定してください');
+  await api('/jobs/'+state.job.id+'/notes',json('PUT',{notes:state.notes,bpm}));state.dirty=false;$('saveState').textContent='保存済み';
+}
+$('save').onclick=async()=>{try{await save();toast('編集を保存しました');}catch(e){toast(e.message);}};
+$('download').onclick=async()=>{try{await save();if(state.lyricsDirty)await saveLyrics();const a=document.createElement('a');a.href='/api/jobs/'+state.job.id+'/download?bundle=true';a.download='stemline-midi.zip';a.click();}catch(e){toast(e.message);}};
+function stopMidi(){for(const node of state.nodes){try{node.stop();}catch{}}state.nodes=[];if(state.context){state.context.close();state.context=null;}}
+$('stopMidi').onclick=()=>{stopMidi();$('audio').pause();};
+$('playMidi').onclick=async()=>{
+  stopMidi();if(!state.notes.length){toast('試聴するノートがありません');return;}
+  const ctx=new AudioContext();state.context=ctx;await ctx.resume();
+  const from=$('audio').currentTime||Number($('windowStart').value),until=Math.min(state.job.duration,from+30),startTime=ctx.currentTime+.08;
+  const gain=ctx.createGain();gain.gain.value=.13;const compressor=ctx.createDynamicsCompressor();gain.connect(compressor);compressor.connect(ctx.destination);
+  const notes=state.notes.filter(n=>n.end>from&&n.start<until);if(notes.length>5000){stopMidi();toast('ノート数が多いため、楽器数または解析区間を減らしてください');return;}
+  for(const n of notes){const osc=ctx.createOscillator(),envelope=ctx.createGain(),on=startTime+Math.max(0,n.start-from),off=startTime+Math.min(until-from,n.end-from);
+    osc.frequency.value=440*2**((n.pitch-69)/12);osc.type=n.instrument==='drums'?'triangle':'sine';envelope.gain.setValueAtTime(0,on);envelope.gain.linearRampToValueAtTime(.3,on+.005);envelope.gain.setTargetAtTime(.12,on+.02,.1);envelope.gain.setTargetAtTime(0,Math.max(on+.006,off),.015);osc.connect(envelope);envelope.connect(gain);osc.start(on);osc.stop(off+.1);state.nodes.push(osc);
+  }toast('現在位置から最大30秒を簡易音源で試聴します');
+};
+function loadLyrics(){state.lyrics=structuredClone(state.job.lyrics_edited||state.job.result.lyrics||null);$('lyricsPanel').hidden=!state.lyrics;state.lyricsDirty=false;if(!state.lyrics)return;$('lyricsMethod').textContent=state.lyrics.mode==='demo'?'操作デモ':state.lyrics.mode==='align'?'入力歌詞の時刻付け':'自動抽出・時刻付け';renderLyrics();$('lyricsSaveState').textContent=state.lyrics.edited?'保存済み':'自動推定です。内容・時刻を確認してください。';}
+function markLyricsDirty(){state.lyricsDirty=true;$('lyricsSaveState').textContent='未保存の歌詞の変更あり';}
+function renderLyrics(){
+  $('lyricsRows').replaceChildren();
+  state.lyrics.segments.forEach((line,index)=>{
+    const row=document.createElement('div');row.className='lyric-row';row.dataset.index=index;
+    const seek=document.createElement('button');seek.className='text-button';seek.textContent='▷';seek.title='この行へ移動';seek.setAttribute('aria-label','歌詞の'+(index+1)+'行目へ移動');seek.onclick=()=>{$('audio').currentTime=line.start;syncLyrics();};
+    const makeTime=(name)=>{const input=document.createElement('input');input.type='number';input.min=0;input.max=state.job.duration;input.step=.01;input.value=line[name].toFixed(3);input.setAttribute('aria-label',(index+1)+'行目の'+(name==='start'?'開始':'終了')+'秒');input.onchange=()=>{const value=Number(input.value);if(!Number.isFinite(value)||value<0||value>state.job.duration||(name==='start'&&value>=line.end)||(name==='end'&&value<=line.start)){input.value=line[name];toast('歌詞の時刻を音声の範囲内で指定してください');return;}line[name]=value;line.words=[];markLyricsDirty();syncLyrics();};return input;};
+    const text=document.createElement('input');text.type='text';text.value=line.text;text.maxLength=2000;text.setAttribute('aria-label',(index+1)+'行目の歌詞');text.oninput=()=>{line.text=text.value;line.words=[];markLyricsDirty();syncLyrics();};
+    const remove=document.createElement('button');remove.className='text-button danger';remove.textContent='削除';remove.onclick=()=>{state.lyrics.segments.splice(index,1);markLyricsDirty();renderLyrics();};
+    row.append(seek,makeTime('start'),makeTime('end'),text,remove);$('lyricsRows').append(row);
+  });syncLyrics();window.Studio?.attachWords();
+}
+function syncLyrics(){
+  if(!state.lyrics||$('lyricsPanel').hidden)return;const time=$('audio').currentTime;
+  const active=state.lyrics.segments.findIndex(line=>time>=line.start&&time<line.end);
+  for(const row of $('lyricsRows').children)row.classList.toggle('playing',Number(row.dataset.index)===active);
+  const target=$('currentLyric');target.replaceChildren();
+  if(active<0){target.textContent='♪';return;}const line=state.lyrics.segments[active];
+  if(!line.words?.length){target.textContent=line.text;return;}
+  for(const word of line.words){const span=document.createElement('span');span.textContent=word.text;span.className=time>=word.start&&time<word.end?'active-word':'';target.append(span);}
+}
+$('audio').addEventListener('timeupdate',syncLyrics);$('audio').addEventListener('seeked',syncLyrics);
+$('addLyric').onclick=()=>{if(!state.lyrics)return;const start=Math.max(0,Math.min($('audio').currentTime,state.job.duration-.1));state.lyrics.segments.push({start,end:Math.min(state.job.duration,start+2),text:'歌詞を入力',words:[]});markLyricsDirty();renderLyrics();};
+async function saveLyrics(){if(!state.lyrics)return;if(state.lyrics.segments.some(l=>!l.text.trim()))throw Error('空の歌詞行を入力するか削除してください');await api('/jobs/'+state.job.id+'/lyrics',json('PUT',state.lyrics));state.lyricsDirty=false;state.lyrics.edited=true;$('lyricsSaveState').textContent='保存済み';}
+$('saveLyrics').onclick=async()=>{try{await saveLyrics();toast('歌詞を保存しました');}catch(e){toast(e.message);}};
+$('downloadLyrics').onclick=async()=>{try{await saveLyrics();const a=document.createElement('a');a.href='/api/jobs/'+state.job.id+'/lyrics/download?format='+$('lyricsFormat').value+'&timeline='+$('lyricsTimeline').value;a.download='lyrics.'+$('lyricsFormat').value;a.click();}catch(e){toast(e.message);}};
+window.addEventListener('beforeunload',event=>{if(state.dirty||state.lyricsDirty){event.preventDefault();event.returnValue='';}});
+(async()=>{const fragment=new URLSearchParams(location.hash.slice(1)),key=fragment.get('key');if(key){history.replaceState(null,'',location.pathname+location.search);try{await api('/session',json('POST',{key}));}catch{}}
+  try{await initialize();}catch(error){if(!$('loginDialog').open)toast(error.message);}
+})();
