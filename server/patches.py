@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from server import budget
 from server.music import PROGRAMS, Note
-from server.options import Options
+from server.options import Options, needs_stems
 
 router = APIRouter(prefix="/api")
 
@@ -55,7 +55,11 @@ class RetranscribeRequest(BaseModel):
     end: float = Field(gt=0, le=1200, allow_inf_nan=False)
     instruments: list[str] = Field(min_length=1, max_length=35)
     model: Literal["small", "medium", "large"] = "small"
-    mode: Literal["direct", "compare"] = "direct"
+    mode: Literal["separated", "direct", "compare"] = "separated"
+    separation_quality: Literal["fast", "standard", "quality"] = "standard"
+    refine_other: bool = False
+    skip_silence: bool = True
+    silence_db: float = Field(default=-80, ge=-120, le=-40, allow_inf_nan=False)
     device: Literal["auto", "cpu", "cuda"] = "auto"
     backend: Literal["local", "runpod", "http"] = "local"
     remote_consent: bool = False
@@ -84,7 +88,7 @@ def preflight(app, options):
     info = app.probe()
     if not info.get("engine_ready"):
         raise HTTPException(503, "採譜エンジンが未導入です")
-    if options.mode == "compare" and not info.get("demucs"):
+    if needs_stems(options.model_dump()) and not info.get("demucs"):
         raise HTTPException(503, "音源分離エンジンが未導入です")
     if options.device == "cuda" and info.get("device") != "cuda":
         raise HTTPException(422, "GPUを利用できません")

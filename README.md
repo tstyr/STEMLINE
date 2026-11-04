@@ -11,7 +11,7 @@ v0.4の部分再採譜・プロジェクト保存/復元・導入チェックリ
 ## 現在の実装
 
 - 日本語Web UI、スマートフォン対応、解析履歴・進行状況・中止・再実行。
-- MuScriptorの直接採譜、Demucsの4パート分離後の採譜を比較するアダプター。
+- Demucsで4パートにstem分離してからMuScriptorで楽器別採譜する標準経路と、原曲の直接採譜との比較。
 - パートごとの候補選択、ノート編集・保存、簡易MIDI試聴、楽器別MIDIのZIP出力。
 - エンジン診断、アクセスキー認証、Tailscale Serve用の接続スクリプト。
 - 正解MIDIと公開サービス出力を比較する評価ツール。
@@ -53,7 +53,7 @@ Hugging Faceで使うモデルの利用条件に同意し、処理PCのターミ
 
 モデル：[small](https://huggingface.co/MuScriptor/muscriptor-small) / [medium](https://huggingface.co/MuScriptor/muscriptor-medium) / [large](https://huggingface.co/MuScriptor/muscriptor-large)
 
-画面の「接続・設定 → 再診断」を実行し、small・CPU・直接採譜・30秒から確認します。
+画面の「接続・設定 → 再診断」を実行し、small・CPU・stem分離して採譜・30秒から確認します。
 初回のモデル取得が成功するまでは、Hugging Faceへのログインだけで推論成功とは判定しません。
 
 ## 外出先から接続
@@ -118,6 +118,12 @@ uv sync --frozen --extra test --extra evaluate
 uv run --extra test --extra evaluate pytest
 uv run python -m uvicorn server.app:app --host 127.0.0.1 --port 8765 --workers 1
 ```
+
+MIDI変換は「stem分離して採譜」が標準です。Demucsが必要で、`Install-Engine.ps1` は標準で導入します。
+「音源分離して比較」は分離後の採譜に加えて原曲も直接採譜します。分離候補が既定出力です。
+分離品質・無音省略・伴奏の追加分離は「分離品質・専門処理・再開・GPU利用条件」で調整できます。
+分離による精度向上は未検証のため、同一音源の正解MIDIとの比較が必要です。
+[8項目の最適化と実機での精度・時間比較](docs/pipeline-optimization.md)に実施手順をまとめています。
 
 サーバーは1ワーカーで実行してください。解析キューと同時実行管理は単一プロセス用です。
 保存先は `.data`（環境変数 `STEMLINE_DATA` で変更可）。AI環境を別場所に置く場合は `STEMLINE_ENGINE_PYTHON` を設定します。

@@ -21,7 +21,7 @@ from server.options import Options
 from server.timeline import Timeline
 
 router = APIRouter(prefix="/api")
-STEMS = {f"stem_{name}.wav" for name in ("vocals", "bass", "drums", "other")}
+STEMS = {f"stem_{name}.wav" for name in ("vocals", "bass", "drums", "other", "piano", "guitar", "accompaniment")}
 ALLOWED = {"project.json", "audio.wav", *STEMS}
 MAX_UPLOAD = 500*1024**2
 MAX_EXPANDED = 1200*1024**2
@@ -50,7 +50,7 @@ def clean_result(result, duration):
         notes = validate_notes(candidate.get("notes"), duration)
         cleaned[key] = {"notes": notes, "label": str(candidate.get("label", key))[:200]}
     default = result.get("default_candidate", "direct")
-    if default not in cleaned or "direct" not in cleaned:
+    if default not in cleaned:
         raise ValueError("既定の採譜候補がありません")
     output = {"candidates": cleaned, "default_candidate": default, "accuracy_verified": False, "stems": []}
     if result.get("lyrics") is not None:
@@ -74,7 +74,15 @@ def validate_lyrics(value, duration):
     return value
 
 
-def audio_duration(path, legacy_demo=False):
+def audio_duration(path, legacy_demo=False, stem=False):
+    if stem:
+        import soundfile as sf
+        info = sf.info(path)
+        duration = info.frames / info.samplerate
+        if (info.format != "WAV" or info.subtype not in {"PCM_16", "FLOAT"}
+                or info.samplerate != 44100 or info.channels != 2 or not .1 <= duration <= 1200.1):
+            raise ValueError("分離音声は44.1kHzステレオWAVである必要があります")
+        return duration
     with wave.open(str(path)) as audio:
         duration = audio.getnframes()/audio.getframerate()
         layout = (audio.getframerate(), audio.getnchannels())
@@ -93,7 +101,7 @@ def export_project(job_id: str, include_stems: bool = False):
         folder = app.DATA/"jobs"/job_id
         names = {"audio.wav"} | ({n for n in STEMS if (folder/n).is_file()} if include_stems else set())
         # Whitelisted data only: no access keys, provider state, executable files, logs or model weights.
-        options = Options.model_validate({**job["options"], "mode": job["options"].get("mode") if job["options"].get("mode") in {"direct", "compare"} else "direct",
+        options = Options.model_validate({**job["options"], "mode": job["options"].get("mode") if job["options"].get("mode") in {"separated", "direct", "compare"} else "direct",
                                           "remote_consent": False}).model_dump()
         result = clean_result(job["result"], job["duration"])
         result["stems"] = [n[5:-4] for n in sorted(names & STEMS)]
@@ -156,7 +164,7 @@ def restore(app, archive_path):
             if not math.isfinite(float(metadata["duration"])) or abs(duration-float(metadata["duration"])) > .01:
                 raise ValueError("音声の長さとプロジェクト情報が一致しません")
             for name in set(names) & STEMS:
-                if abs(audio_duration(directory/name)-duration) > .1:
+                if abs(audio_duration(directory/name, stem=True)-duration) > .1:
                     raise ValueError("分離音声の長さが一致しません")
             result = clean_result(metadata["result"], duration)
             result["stems"] = [n[5:-4] for n in sorted(set(names) & STEMS)]

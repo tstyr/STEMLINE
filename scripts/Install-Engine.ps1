@@ -19,10 +19,9 @@ if ($Backend -eq 'CPU') {
 if ($LASTEXITCODE -ne 0) { throw 'MuScriptor installation failed.' }
 & uv pip install --python $enginePython 'librosa>=0.11,<1' 'scipy>=1.13,<2'
 if ($LASTEXITCODE -ne 0) { throw 'Part analysis dependencies failed to install.' }
-if ($WithSeparation) {
-    & uv pip install --python $enginePython 'demucs==4.0.1'
-    if ($LASTEXITCODE -ne 0) { throw 'Demucs installation failed.' }
-}
+# Separation is required by the default MIDI pipeline. Keep -WithSeparation for compatibility.
+& uv pip install --python $enginePython 'demucs==4.0.1'
+if ($LASTEXITCODE -ne 0) { throw 'Demucs installation failed.' }
 if ($WithLyrics) {
     & uv pip install --python $enginePython 'stable-ts>=2.19,<3'
     if ($LASTEXITCODE -ne 0) { throw 'Lyrics engine installation failed.' }

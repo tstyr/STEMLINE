@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from server.music import LABELS, PROGRAMS, Note, midi_bytes
 from server.lyrics import Lyrics, export as export_lyrics
 from server import remote, budget
-from server.options import Options
+from server.options import Options, needs_stems
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("STEMLINE_DATA", str(ROOT / ".data"))).resolve()
@@ -328,7 +328,7 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...)):
     except ValueError:
         raise HTTPException(422, "解析設定を確認してください")
     opts = selected.model_dump()
-    if selected.model not in {"small", "medium", "large"} or selected.device not in {"auto", "cpu", "cuda"} or selected.mode not in {"direct", "compare"}:
+    if selected.model not in {"small", "medium", "large"} or selected.device not in {"auto", "cpu", "cuda"} or selected.mode not in {"separated", "direct", "compare"}:
         raise HTTPException(422, "未対応の解析設定です")
     if set(selected.instruments) - set(PROGRAMS):
         raise HTTPException(422, "楽器の指定を確認してください")
@@ -347,7 +347,7 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...)):
             raise HTTPException(503, "採譜エンジンが未導入です。接続・設定タブを確認してください")
         if do_lyrics and not info.get("lyrics"):
             raise HTTPException(503, "歌詞エンジンが未導入です。Install-Engine.ps1 -WithLyrics を実行してください")
-        if ((do_midi and (selected.mode == "compare" or selected.specialists or selected.auto_select)) or (do_lyrics and selected.lyrics_source == "vocals")) and not info.get("demucs"):
+        if needs_stems(opts) and not info.get("demucs"):
             raise HTTPException(503, "分離エンジンが未導入です。Install-Engine.ps1 -WithSeparation を実行してください")
         if do_midi and (selected.specialists or selected.auto_select) and not info.get("specialists"):
             raise HTTPException(503, "専門処理にはlibrosaが必要です。Install-Engine.ps1を再実行してください")
@@ -509,7 +509,7 @@ def download_lyrics(job_id: str, format: str = "lrc", timeline: str = "clip"):
 @app.get("/api/jobs/{job_id}/audio")
 def audio(job_id: str, stem: str = "original"):
     get_job(job_id)
-    if stem not in {"original", "vocals", "drums", "bass", "other"}:
+    if stem not in {"original", "vocals", "drums", "bass", "other", "piano", "guitar", "accompaniment"}:
         raise HTTPException(404)
     path = DATA / "jobs" / job_id / ("audio.wav" if stem == "original" else f"stem_{stem}.wav")
     if not path.exists():
@@ -524,7 +524,7 @@ def download(job_id: str, source: str = "edited", bundle: bool = False):
         raise HTTPException(409, "解析が完了していません")
     bpm = 120
     if source == "edited":
-        notes = job.get("edited", {}).get("notes", job["result"]["candidates"]["direct"]["notes"])
+        notes = job.get("edited", {}).get("notes", job["result"]["candidates"][job["result"].get("default_candidate", "direct")]["notes"])
         bpm = job.get("edited", {}).get("bpm", 120)
     elif source in job["result"]["candidates"]:
         notes = job["result"]["candidates"][source]["notes"]

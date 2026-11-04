@@ -5,10 +5,17 @@ from pydantic import BaseModel, Field, model_validator
 from server.music import PROGRAMS
 
 
+def needs_stems(options):
+    task = options.get("task", "midi")
+    return ((task in {"midi", "both"} and
+             (options.get("mode", "separated") != "direct" or options.get("specialists") or options.get("auto_select") or options.get("refine_other")))
+            or (task in {"lyrics", "both"} and options.get("lyrics_source") == "vocals"))
+
+
 class Options(BaseModel):
     model: Literal["small", "medium", "large"] = "small"
     device: Literal["auto", "cpu", "cuda"] = "auto"
-    mode: Literal["direct", "compare"] = "direct"
+    mode: Literal["separated", "direct", "compare"] = "separated"
     instruments: list[str] = Field(default_factory=list, max_length=35)
     start: float = Field(default=0, ge=0, le=86400, allow_inf_nan=False)
     duration: float = Field(default=60, ge=.1, le=1200, allow_inf_nan=False)
@@ -20,6 +27,10 @@ class Options(BaseModel):
     lyrics_language: Literal["auto", "ja", "en", "ko", "zh", "fr", "de", "es", "it", "pt"] = "auto"
     lyrics_model: Literal["tiny", "base", "small", "medium", "large-v3"] = "small"
     lyrics_source: Literal["original", "vocals"] = "original"
+    separation_quality: Literal["fast", "standard", "quality"] = "standard"
+    refine_other: bool = False
+    skip_silence: bool = True
+    silence_db: float = Field(default=-80, ge=-120, le=-40, allow_inf_nan=False)
     specialists: bool = False
     auto_select: bool = False
     use_cache: bool = True

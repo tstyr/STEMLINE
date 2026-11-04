@@ -76,7 +76,7 @@ def test_queue_survives_client_disconnect_but_restart_is_explicit(connected, ser
 
 
 def test_real_audio_upload_clips_and_removes_original(connected, server, monkeypatch):
-    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu"})
+    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu", "demucs": True})
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as handle:
         handle.setnchannels(1); handle.setsampwidth(2); handle.setframerate(16000)
@@ -93,7 +93,7 @@ def test_real_audio_upload_clips_and_removes_original(connected, server, monkeyp
 
 
 def test_invalid_audio_is_rejected_and_partial_directory_cleaned(connected, server, monkeypatch):
-    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu"})
+    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu", "demucs": True})
     before = set((server.DATA / "jobs").iterdir())
     response = connected.post("/api/jobs", files={"file": ("broken.wav", b"not audio", "audio/wav")},
                               data={"options": '{"duration":1}'})
