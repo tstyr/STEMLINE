@@ -16,8 +16,8 @@ def digest_file(path):
 
 
 STAGE_FILES = {
-    "stems": ("separation.py",),
-    "transcription": ("engine.py", "checkpoint.py", "activity.py"),
+    "stems": ("separation.py", "resources.py"),
+    "transcription": ("engine.py", "checkpoint.py", "activity.py", "resources.py"),
     "specialist": ("specialists.py", "activity.py"),
     "selection": ("selection.py",),
     "lyrics": ("lyrics.py",),

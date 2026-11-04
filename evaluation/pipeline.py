@@ -112,7 +112,8 @@ def benchmark(manifest_path, output, variants, model='small', device='auto', eng
                 for instrument in sorted({n['instrument'] for n in reference+predicted})}
             row['variants'][name] = {'metrics': values, 'by_instrument': parts, 'seconds': elapsed,
                 'real_time_factor': elapsed/duration, 'prime_seconds': prime, 'options': config,
-                'cache_hits': result.get('cache', {}).get('hits', 0), 'runtime': result.get('runtime'), 'cache_revision': result.get('cache', {}).get('revision')}
+                'cache_hits': result.get('cache', {}).get('hits', 0), 'runtime': result.get('runtime'),
+                'resources':result.get('resources'),'recovery_events':result.get('recovery_events',[]), 'cache_revision': result.get('cache', {}).get('revision')}
             for metric, value in values.items():
                 totals[(name, metric)] += [value['tp'], value['reference'], value['predicted']]
             for instrument, definitions in parts.items():

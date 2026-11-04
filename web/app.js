@@ -79,10 +79,15 @@ function renderJob(job){
   $('jobProgress').hidden=!['running','queued'].includes(job.status);
   $('editor').hidden=job.status!=='done';$('jobError').hidden=!job.error;$('jobError').textContent=job.error||'';
   $('retry').hidden=!['failed','cancelled','interrupted'].includes(job.status);
+  $('memoryRetry').hidden=!(['failed','cancelled','interrupted'].includes(job.status)&&job.options.backend!=='runpod'&&job.options.backend!=='http'&&job.options.task!=='lyrics'&&job.recovery);
+  const resources=job.resources||job.result?.resources,observations=resources?.observations||[],last=observations.at(-1);
+  const mib=value=>value==null?'不明':(value/1024**2).toFixed(0)+' MiB';
+  $('jobResources').textContent=(last?'処理中のRAMピーク '+mib(last.peak_process_ram_bytes)+' / GPUピーク '+mib(last.gpu?.peak_allocated_bytes)+'。':'')+(job.recovery?.message||'');
   if(job.status==='done'&&first)loadEditor();
 }
 $('cancel').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/cancel',{method:'POST'});renderJob(await api('/jobs/'+state.job.id));}catch(e){toast(e.message);}};
 $('retry').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/retry',{method:'POST'});renderJob(await api('/jobs/'+state.job.id));}catch(e){toast(e.message);}};
+$('memoryRetry').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/retry',json('POST',{memory_safe:true,chunk_seconds:30,model:'small'}));renderJob(await api('/jobs/'+state.job.id));}catch(error){toast(error.message);}};
 function loadEditor(){
   const job=state.job;state.history=[];state.selected=-1;state.tracks={};state.dirty=false;state.lyricsDirty=false;
   $('demoNotice').hidden=!job.demo;$('bpm').value=job.edited?.bpm||120;

@@ -44,7 +44,7 @@ def merge_chunks(chunks):
     return owned
 
 
-def transcribe_cached(load_model, path, instruments, stage, cache, settings, emit, begin, end, activity=None):
+def _transcribe_once(load_model, path, instruments, stage, cache, settings, emit, begin, end, activity=None):
     from server.engine import transcribe
     parameters = {**settings, 'instruments': instruments, 'audio': path.name,
                   'source_sha256': digest_file(path)}
@@ -95,3 +95,46 @@ def transcribe_cached(load_model, path, instruments, stage, cache, settings, emi
         result = merge_chunks(chunks)
     cache.put(stage, parameters, result)
     return result
+
+
+def transcribe_cached(load_model, path, instruments, stage, cache, settings, emit, begin, end,
+                      activity=None, reset_model=None):
+    from server.resources import is_oom, write_recovery, ResourceLimit
+    import soundfile as sf
+    parameters = {**settings, 'stage':stage, 'instruments':instruments, 'source_sha256':digest_file(path)}
+    recovery = cache.get('transcription-recovery',parameters) if settings.get('oom_retry',True) else None
+    effective = {**settings, 'chunk_seconds':30} if recovery else settings
+    if recovery:
+        cache.resource_events = getattr(cache,'resource_events',[]) + [{**recovery,'resumed':True}]
+    try:
+        return _transcribe_once(load_model,path,instruments,stage,cache,effective,emit,begin,end,activity)
+    except (RuntimeError,MemoryError) as error:
+        if not is_oom(error):
+            raise
+        retry = (settings.get('oom_retry',True) and not recovery and settings.get('chunk_seconds',0)!=30
+                 and sf.info(path).duration>30)
+        notice = {'kind':'out_of_memory','stage':stage,'retry_chunk_seconds':30,
+                  'cache_enabled':cache.enabled,'automatic_retry':bool(retry),
+                  'message':'メモリ不足です。保存済み工程は保持しています。区間を短くするか、より小さいモデルで再実行してください。'}
+    # Release traceback references before freeing model tensors and retrying once.
+    write_recovery(cache.job_dir,notice)
+    cache.resource_events = getattr(cache,'resource_events',[]) + [notice]
+    if reset_model:
+        reset_model()
+    if not retry:
+        raise ResourceLimit(notice['message'])
+    emit(progress=begin,stage=stage+'：メモリ不足のため30秒区間で再開しています')
+    cache.put('transcription-recovery',parameters,notice)
+    try:
+        notes = _transcribe_once(load_model,path,instruments,stage,cache,{**settings,'chunk_seconds':30},emit,begin,end,activity)
+        notice['recovered'] = True
+        notice['message'] = 'メモリ不足から30秒区間の採譜で復帰しました。'
+        cache.put('transcription-recovery',parameters,notice)
+        write_recovery(cache.job_dir,notice)
+        return notes
+    except (RuntimeError,MemoryError) as error:
+        if not is_oom(error):
+            raise
+        notice['automatic_retry'] = False
+        write_recovery(cache.job_dir,notice)
+        raise ResourceLimit(notice['message']) from None

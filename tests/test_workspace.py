@@ -353,3 +353,53 @@ def test_refined_stems_and_optimization_options_survive_project_roundtrip(worksp
     assert job['options']['skip_silence'] is False and job['options']['silence_db']==-100
     for stem in job['result']['stems']:
         assert client.get(f'/api/jobs/{job["id"]}/audio?stem={stem}').status_code==200
+
+
+def test_priority_review_accepts_unsaved_notes_and_keeps_job_files(workspace,server):
+    identifier=demo(workspace)
+    directory=server.DATA/'jobs'/identifier
+    before=(directory/'result.json').read_bytes()
+    notes=[dict(instrument='voice',pitch=69,start=.1,end=.12,velocity=80),
+           dict(instrument='voice',pitch=69,start=.11,end=.13,velocity=80)]
+    response=workspace.post(f'/api/jobs/{identifier}/review',json={'notes':notes,'audio_budget':0})
+    assert response.status_code==200
+    result=response.json()
+    assert result['flagged_count']==2 and not result['modified_notes']
+    assert any(reason['code']=='duplicate' for item in result['items'] for reason in item['reasons'])
+    assert (directory/'result.json').read_bytes()==before and not (directory/'edited.json').exists()
+    notes[0]['end']=10000
+    assert workspace.post(f'/api/jobs/{identifier}/review',json={'notes':notes}).status_code==422
+
+
+def test_resource_preview_is_local_and_memory_retry_preserves_checkpoints(workspace,server):
+    response=workspace.post('/api/system/resources/plan',json={'duration':1200})
+    assert response.status_code==200 and response.json()['effective_chunk_seconds']==60
+    external=workspace.post('/api/system/resources/plan',json={'backend':'runpod'})
+    assert external.status_code==200 and external.json()['local'] is False
+    identifier=demo(workspace)
+    directory=server.DATA/'jobs'/identifier
+    options={'mode':'separated','model':'medium','backend':'local','device':'cpu'}
+    with server.db() as conn:
+        conn.execute('UPDATE jobs SET status=?,options=? WHERE id=?',('failed',json.dumps(options),identifier))
+    (directory/'checkpoints').mkdir()
+    saved=directory/'checkpoints'/'kept.json'
+    saved.write_text('[]')
+    server.atomic_json(directory/'recovery.json',{'kind':'out_of_memory','message':'test recovery'})
+    job=workspace.get(f'/api/jobs/{identifier}').json()
+    assert job['recovery']['kind']=='out_of_memory'
+    result=workspace.post(f'/api/jobs/{identifier}/retry',json={'model':'small','chunk_seconds':30,'memory_safe':True})
+    assert result.status_code==200
+    updated=server.get_job(identifier)['options']
+    assert updated['model']=='small' and updated['chunk_seconds']==30 and updated['memory_safe']
+    assert json.loads((directory/'options.json').read_text())==updated
+    assert saved.read_text()=='[]'
+
+
+def test_memory_retry_never_resubmits_external_job_with_changed_options(workspace,server):
+    identifier=demo(workspace)
+    with server.db() as conn:
+        conn.execute('UPDATE jobs SET status=?,options=? WHERE id=?',('failed',json.dumps({
+            'model':'medium','backend':'runpod','remote_consent':True}),identifier))
+    response=workspace.post(f'/api/jobs/{identifier}/retry',json={'model':'small','chunk_seconds':30})
+    assert response.status_code==422
+    assert server.get_job(identifier)['options']['model']=='medium'

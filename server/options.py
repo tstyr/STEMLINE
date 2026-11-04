@@ -33,6 +33,7 @@ class Options(BaseModel):
     silence_db: float = Field(default=-80, ge=-120, le=-40, allow_inf_nan=False)
     specialists: bool = False
     auto_select: bool = False
+    memory_safe: bool = True
     use_cache: bool = True
     chunk_seconds: Literal[0, 30, 60] = 0
     remote_hourly_usd: float = Field(default=0, ge=0, le=100, allow_inf_nan=False)

@@ -20,6 +20,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from typing import Literal
 
 from server.music import LABELS, PROGRAMS, Note, midi_bytes
 from server.lyrics import Lyrics, export as export_lyrics
@@ -315,6 +316,13 @@ def detail(job_id: str):
             job["edited"] = json.loads((directory / "edited.json").read_text(encoding="utf-8"))
         if (directory / "lyrics_edited.json").exists():
             job["lyrics_edited"] = json.loads((directory / "lyrics_edited.json").read_text(encoding="utf-8"))
+    for name in ("resources","recovery"):
+        path = directory/(name+".json")
+        if path.is_file():
+            try:
+                job[name] = json.loads(path.read_text(encoding="utf-8"))
+            except (ValueError,OSError):
+                pass
     remote_state = remote.read_state(directory)
     if remote_state:
         job["remote"] = {key: remote_state.get(key) for key in ("provider", "id", "status")}
@@ -439,18 +447,36 @@ def cancel(job_id: str):
     return {"ok": True}
 
 
+class MemoryRetry(BaseModel):
+    memory_safe: Literal[True] = True
+    chunk_seconds: Literal[30,60] = 30
+    model: Literal["small","medium","large"] | None = None
+
+
 @app.post("/api/jobs/{job_id}/retry")
-def retry(job_id: str):
-    job = get_job(job_id)
-    if job["status"] not in {"failed", "cancelled", "interrupted"}:
-        raise HTTPException(409, "この解析は再実行できません")
-    state = remote.read_state(DATA/"jobs"/job_id)
-    with db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        if not state:
-            budget.reserve(sys.modules[__name__], conn, job_id, job["options"])
-        conn.execute("UPDATE jobs SET status='queued', progress=0, stage='解析待ち', error=NULL WHERE id=? AND status IN ('failed','cancelled','interrupted')", (job_id,))
-    return {"ok": True}
+def retry(job_id: str, body: MemoryRetry | None = None):
+    with JOB_EDIT_LOCK:
+        job = get_job(job_id)
+        if job["status"] not in {"failed","cancelled","interrupted"}:
+            raise HTTPException(409,"この解析は再実行できません")
+        if body and job["options"].get("backend","local")!="local":
+            raise HTTPException(422,"外部GPUは送信済みのジョブを再確認します。設定変更による再送は行いません。")
+        options = job["options"]
+        if body:
+            options = Options.model_validate({**options,**body.model_dump(exclude_none=True)}).model_dump()
+        state = remote.read_state(DATA/"jobs"/job_id)
+        with db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            current = conn.execute("SELECT status FROM jobs WHERE id=?",(job_id,)).fetchone()
+            if current["status"] not in {"failed","cancelled","interrupted"}:
+                raise HTTPException(409,"この解析は再実行できません")
+            if not state:
+                budget.reserve(sys.modules[__name__],conn,job_id,options)
+            if body:
+                atomic_json(DATA/"jobs"/job_id/"options.json",options)
+            conn.execute("UPDATE jobs SET status='queued',progress=0,stage='解析待ち',error=NULL,options=? WHERE id=?",
+                         (json.dumps(options),job_id))
+    return {"ok":True}
 
 
 class Edit(BaseModel):

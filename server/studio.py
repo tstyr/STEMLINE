@@ -293,3 +293,28 @@ def put_budget(body: budget.BudgetSettings):
 def reconcile_budget(job_id: str, body: budget.Reconciliation):
     budget.reconcile(context(), job_id, body)
     return budget.snapshot(context())
+
+
+class ReviewRequest(BaseModel):
+    notes: list[Note] | None = Field(default=None,max_length=100000)
+    limit: int = Field(default=100,ge=1,le=500)
+    audio_budget: int = Field(default=1000,ge=0,le=2000)
+
+
+@router.post('/jobs/{job_id}/review')
+def note_review(job_id: str, body: ReviewRequest):
+    from server.review import review
+    app,job,saved,_,_ = completed(job_id)
+    notes = [n.model_dump() for n in body.notes] if body.notes is not None else saved
+    if any(n['end']>job['duration']+.1 for n in notes):
+        raise HTTPException(422,'音声区間を超えるノートがあります')
+    return review(notes,job['result']['candidates'],app.DATA/'jobs'/job_id,body.limit,body.audio_budget,job['result'].get('stems',[]))
+
+
+@router.post('/system/resources/plan')
+def resource_plan(body: Options):
+    import shutil
+    from server.resources import plan,snapshot
+    if body.backend!='local':
+        return {'local':False,'notice':'外部GPUのメモリ状態は処理ワーカーで確認します。ローカルPCの見積もりは適用しません。'}
+    return {'local':True,**plan(body.duration,body.model_dump(),snapshot(),shutil.disk_usage(context().DATA).free)}

@@ -58,6 +58,7 @@ class RetranscribeRequest(BaseModel):
     mode: Literal["separated", "direct", "compare"] = "separated"
     separation_quality: Literal["fast", "standard", "quality"] = "standard"
     refine_other: bool = False
+    memory_safe: bool = True
     skip_silence: bool = True
     silence_db: float = Field(default=-80, ge=-120, le=-40, allow_inf_nan=False)
     device: Literal["auto", "cpu", "cuda"] = "auto"

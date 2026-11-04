@@ -47,7 +47,18 @@ def transcribe(model, audio, instruments, label, progress_start, progress_end):
 
 def run(job_dir, options):
     from server.runner import run as execute
-    return execute(job_dir, options, emit)
+    (job_dir/"recovery.json").unlink(missing_ok=True)
+    try:
+        return execute(job_dir, options, emit)
+    except (RuntimeError,MemoryError) as error:
+        from server.resources import ResourceLimit, is_oom, write_recovery
+        if isinstance(error,ResourceLimit) or is_oom(error):
+            if not (job_dir/"recovery.json").exists():
+                write_recovery(job_dir,{'kind':'resource_limit','automatic_retry':False,
+                    'cache_enabled':options.get('use_cache',True),
+                    'message':'メモリ・作業容量が不足しています。保存済み工程は保持しています。区間を短くするかモデルを小さくして再実行してください。'})
+            raise ResourceLimit('メモリ・作業容量が不足しています。保存済み工程を保持しています。メモリ節約を有効にし、短い区間または小さいモデルで再実行してください。') from None
+        raise
 
 
 if __name__ == "__main__":
