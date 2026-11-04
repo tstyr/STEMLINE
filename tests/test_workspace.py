@@ -326,3 +326,30 @@ def test_legacy_demo_audio_is_normalized_for_partial_gpu_jobs(tmp_path):
     assert crop_audio(tmp_path/"legacy.wav", tmp_path/"clip.wav", .1, .9) == pytest.approx(.8)
     audio, rate = sf.read(tmp_path/"clip.wav", always_2d=True)
     assert rate == 44100 and audio.shape == (35280, 2)
+
+
+def test_refined_stems_and_optimization_options_survive_project_roundtrip(workspace, server):
+    import numpy as np
+    import soundfile as sf
+    client=workspace
+    identifier=demo(client)
+    job=client.get(f'/api/jobs/{identifier}').json()
+    directory=server.DATA/'jobs'/identifier
+    source=np.zeros((round(job['duration']*44100),2),dtype='float32')
+    sf.write(directory/'audio.wav',source,44100,subtype='PCM_16')
+    for stem in ('piano','guitar','accompaniment'):
+        sf.write(directory/f'stem_{stem}.wav',source,44100,subtype='FLOAT')
+    with server.db() as conn:
+        conn.execute('UPDATE jobs SET demo=0,options=? WHERE id=?',(json.dumps({
+            'mode':'separated','separation_quality':'quality','refine_other':True,
+            'skip_silence':False,'silence_db':-100}),identifier))
+    response=client.get(f'/api/jobs/{identifier}/project?include_stems=true')
+    assert response.status_code==200
+    restored=client.post('/api/projects/import',files={'file':('project.zip',response.content)})
+    assert restored.status_code==201
+    job=client.get('/api/jobs/'+restored.json()['id']).json()
+    assert set(job['result']['stems'])=={'piano','guitar','accompaniment'}
+    assert job['options']['separation_quality']=='quality' and job['options']['refine_other']
+    assert job['options']['skip_silence'] is False and job['options']['silence_db']==-100
+    for stem in job['result']['stems']:
+        assert client.get(f'/api/jobs/{job["id"]}/audio?stem={stem}').status_code==200

@@ -72,7 +72,7 @@ def checklist():
     checks = [
         item("storage", "保存先の空き容量", "ok" if free >= 20 else "attention", f"空き {free} GiB。20 GiBは導入準備の目安です。", "モデル・音源の保存先に空きを確保してください"),
         item("engine", "採譜エンジン", "ok" if info.get("engine_ready") else "attention", "依存関係の検出です。実推論の成功は別途確認します。", "処理PCで scripts/Install-Engine.ps1 を実行"),
-        item("separation", "音源分離", "ok" if info.get("demucs") else "attention", "分離して採譜する場合に使用します。", "scripts/Install-Engine.ps1 -WithSeparation を実行"),
+        item("separation", "音源分離", "ok" if info.get("demucs") else "attention", "標準のMIDI変換では、採譜前のstem分離に使用します。", "scripts/Install-Engine.ps1 -WithSeparation を実行"),
         item("lyrics", "歌詞エンジン", "ok" if info.get("lyrics") else "attention", "歌詞の抽出・同期に使用します。", "scripts/Install-Engine.ps1 -WithLyrics を実行"),
         item("login", "モデル取得のログイン情報", "ok" if info.get("hf_login") else "attention", "トークンの存在のみ。モデルへのアクセス権は未確認です。", "Hugging Faceのモデル利用条件を確認し、処理PCでログイン"),
         item("models", "採譜モデルのローカル保存", "ok" if any(models.values()) else "attention", " / ".join(f"{s}: {'保存あり' if found else '未検出'}" for s, found in models.items()), "初回の短い音源でモデルを取得して解析。別のキャッシュ先を使う場合はそちらを確認"),

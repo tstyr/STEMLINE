@@ -88,7 +88,7 @@ function loadEditor(){
   $('demoNotice').hidden=!job.demo;$('bpm').value=job.edited?.bpm||120;
   $('audioSource').replaceChildren(option('original','原曲（解析区間）'));
   const stems=job.result.stems||((job.options.mode==='compare'&&!job.result.remote)?['vocals','bass','drums','other']:[]);
-  for(const [id,text] of [['vocals','ボーカル'],['bass','ベース'],['drums','ドラム'],['other','その他の伴奏']])if(stems.includes(id))$('audioSource').append(option(id,text));
+  for(const [id,text] of [['vocals','ボーカル'],['bass','ベース'],['drums','ドラム'],['other','その他の伴奏'],['piano','追加分離：ピアノ'],['guitar','追加分離：ギター'],['accompaniment','追加分離：残りの伴奏']])if(stems.includes(id))$('audioSource').append(option(id,text));
   $('audio').src='/api/jobs/'+job.id+'/audio';$('audio').load();
   const candidates=job.result.candidates;
   const defaultSource=job.result.default_candidate||'direct';

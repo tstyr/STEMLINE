@@ -1,0 +1,13 @@
+{
+  "dataset_kind": "real-recordings-holdout",
+  "songs": [
+    {
+      "id": "song-001",
+      "audio": "private/song-001.wav",
+      "reference": "private/song-001-reference.mid",
+      "start": 0,
+      "duration": 30,
+      "instruments": []
+    }
+  ]
+}

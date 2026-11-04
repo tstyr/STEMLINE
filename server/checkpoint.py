@@ -1,42 +1,97 @@
-"""Stage reuse plus optional overlap chunks for bounded restart work."""
+"""Content-bound checkpoints and conservative matching of notes across chunk seams."""
+from bisect import bisect_left
+
+from server.activity import analyze, intersects
+from server.cache import digest_file
 
 
-def transcribe_cached(load_model, path, instruments, stage, cache, settings, emit, begin, end):
+def merge_chunks(chunks):
+    """Keep core onsets; extend clipped tails only with matching overlap evidence.
+
+    A later same-pitch attack in the core always wins over the previous chunk's
+    extrapolated tail. Never merge drum hits or two owned/core onsets.
+    """
+    owned, context = [], {}
+    for start, stop, left, right, notes in chunks:
+        for note in notes:
+            n = {**note, 'start': note['start']+left, 'end': min(right, note['end']+left)}
+            if n['end'] <= n['start']:
+                continue
+            if start <= n['start'] < stop:
+                owned.append(n)
+            elif n['start'] < start and n['end'] > start:
+                context.setdefault((n['instrument'], n['pitch']), []).append((start, left, n))
+    owned.sort(key=lambda n: (n['start'], n['instrument'], n['pitch']))
+    indexed = {}
+    for n in owned:
+        indexed.setdefault((n['instrument'], n['pitch']), []).append(n)
+    for key, notes in indexed.items():
+        if key[0] == 'drums':
+            continue
+        extensions = sorted(context.get(key, []), key=lambda pair: pair[0])
+        seams = [pair[0] for pair in extensions]
+        for i, n in enumerate(notes):
+            next_start = notes[i+1]['start'] if i+1 < len(notes) else float('inf')
+            # Each continuation must overlap an owned note and agree on its onset.
+            for seam, chunk_left, continuation in extensions[bisect_left(seams, n['start']):]:
+                if seam > n['end']+.08:
+                    break
+                if ((abs(continuation['start']-n['start']) <= .08 or
+                     (n['start'] < chunk_left and abs(continuation['start']-chunk_left) <= .08))
+                        and continuation['end'] > n['end']
+                        and continuation['start'] < n['end']):
+                    n['end'] = min(next_start, continuation['end'])
+    return owned
+
+
+def transcribe_cached(load_model, path, instruments, stage, cache, settings, emit, begin, end, activity=None):
     from server.engine import transcribe
-    parameters = {**settings, "instruments": instruments, "audio": path.name}
+    parameters = {**settings, 'instruments': instruments, 'audio': path.name,
+                  'source_sha256': digest_file(path)}
     saved = cache.get(stage, parameters)
     if saved is not None:
-        emit(progress=end, stage=stage+"：保存済み結果を再利用")
+        emit(progress=end, stage=stage+'：保存済み結果を再利用')
         return saved
-    size = settings.get("chunk_seconds", 0)
+    if activity is None and settings.get('skip_silence', True):
+        activity = analyze(path, settings.get('silence_db', -80))
+    if activity and activity['silent']:
+        emit(progress=end, stage=stage+'：無音のため省略')
+        return cache.put(stage, parameters, [])
+    size = settings.get('chunk_seconds', 0)
     if not size:
         result = transcribe(load_model(), path, instruments, stage, begin, end)
     else:
         import soundfile as sf
-        waveform, rate = sf.read(path, dtype="float32", always_2d=True)
-        duration = len(waveform)/rate
-        result = []
+        info = sf.info(path)
+        duration, rate = info.duration, info.samplerate
+        chunks = []
         bounds = list(range(0, int(duration)+1, size))
         for index, start in enumerate(bounds):
             if start >= duration:
                 continue
             stop = min(duration, start+size)
             left, right = max(0, start-5), min(duration, stop+5)
-            chunk_settings = {**parameters, "left": left, "right": right}
-            notes = cache.get(stage+"-chunk", chunk_settings)
+            chunk_settings = {**parameters, 'left': left, 'right': right}
+            notes = cache.get(stage+'-chunk', chunk_settings)
             if notes is None:
-                folder = cache.job_dir / "checkpoints"
-                folder.mkdir(exist_ok=True)
-                filename = folder / "working-chunk.wav"
-                sf.write(filename, waveform[round(left*rate):round(right*rate)], rate)
-                notes = transcribe(load_model(), filename, instruments, stage+f" {index+1}/{len(bounds)}",
-                    begin+(end-begin)*start/duration, begin+(end-begin)*stop/duration)
-                cache.put(stage+"-chunk", chunk_settings, notes)
-                filename.unlink(missing_ok=True)
-            for note in notes:
-                shifted = {**note, "start": note["start"]+left, "end": min(duration, note["end"]+left)}
-                if start <= shifted["start"] < stop:
-                    result.append(shifted)
-            emit(progress=begin+(end-begin)*stop/duration, stage=stage+"：区間チェックポイント保存")
+                if activity and not intersects(activity, left, right):
+                    notes = []
+                else:
+                    folder = cache.job_dir/'checkpoints'
+                    folder.mkdir(exist_ok=True)
+                    filename = folder/'working-chunk.wav'
+                    with sf.SoundFile(path) as source:
+                        source.seek(round(left*rate))
+                        waveform = source.read(round(right*rate)-round(left*rate), dtype='float32', always_2d=True)
+                    sf.write(filename, waveform, rate, subtype='FLOAT')
+                    try:
+                        notes = transcribe(load_model(), filename, instruments, stage+f' {index+1}/{len(bounds)}',
+                            begin+(end-begin)*start/duration, begin+(end-begin)*stop/duration)
+                    finally:
+                        filename.unlink(missing_ok=True)
+                cache.put(stage+'-chunk', chunk_settings, notes)
+            chunks.append((start, stop, left, right, notes))
+            emit(progress=begin+(end-begin)*stop/duration, stage=stage+'：区間チェックポイント保存')
+        result = merge_chunks(chunks)
     cache.put(stage, parameters, result)
     return result

@@ -47,8 +47,8 @@
         <div class="clip-settings first-settings"><label>解析する内容<select id="task"><option value="midi">MIDI採譜</option><option value="both">MIDI ＋ 歌詞</option><option value="lyrics">歌詞の抽出・同期のみ</option></select></label><label>実行先<select id="backend"><option value="local">自分の処理PC</option></select></label></div>
         <div id="remoteNotice" class="banner" hidden><p id="remoteDestination"></p><label class="consent"><input id="remoteConsent" type="checkbox">この解析の音声・入力歌詞を外部へ送信し、サービスの料金が発生することを確認しました</label></div>
         <div class="mode-options">
-          <label class="mode"><input type="radio" name="mode" value="direct" checked><span><strong>原曲を直接採譜</strong><small>最初の結果を確認する</small></span><span class="mode-symbol">↗</span></label>
-          <label class="mode"><input type="radio" name="mode" value="compare"><span><strong>音源分離して比較</strong><small>原曲と4パート分離の2候補を作成</small></span><span class="mode-symbol">⇉</span></label>
+          <label class="mode"><input type="radio" name="mode" value="separated" checked><span><strong>stem分離して採譜（標準）</strong><small>4パートに分離し、対応する楽器ごとにMIDI化</small></span><span class="mode-symbol">↗</span></label>
+          <label class="mode"><input type="radio" name="mode" value="compare"><span><strong>音源分離して比較</strong><small>分離採譜の後、原曲の直接採譜も作成</small></span><span class="mode-symbol">⇉</span></label>
         </div>
         <div class="clip-settings"><label>モデル<select id="model"><option value="small">small · 動作確認</option><option value="medium">medium · バランス</option><option value="large">large · 精度重視 / GPU</option></select></label><label>処理デバイス<select id="device"><option value="auto">自動</option><option value="cpu">CPU</option><option value="cuda">GPU / ROCm・CUDA</option></select></label></div>
         <details><summary>含まれる楽器を指定 <span class="muted">任意</span></summary><p class="hint">指定すると、選択した楽器だけを採譜します。未選択なら自動判別。</p><div id="instrumentOptions" class="instrument-options"></div></details>
