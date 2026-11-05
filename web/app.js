@@ -69,7 +69,7 @@ $('run').onclick=async()=>{
   }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='解析を開始 →';}
 };
 $('demo').onclick=async()=>{if(!leaveEdits())return;try{const result=await api('/demo',{method:'POST'});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();}catch(e){toast(e.message);}};
-async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);view(false);renderJobs();$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
+async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);view(false);renderJobs();$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
 function renderJob(job){
   const first=state.job?.id!==job.id||state.job.status!=='done';state.job=job;
   $('jobPanel').hidden=false;$('breadcrumb').textContent=job.name;$('jobTitle').textContent=job.name;
@@ -108,7 +108,7 @@ function loadEditor(){
   }
   state.notes=structuredClone(job.edited?.notes||candidates[defaultSource].notes);updateTrackFilter();
   $('windowStart').value=0;$('durationLabel').textContent=timeLabel(job.duration);$('windowStart').max=Math.max(0,job.duration-Number($('zoom').value));$('noteInspector').disabled=true;
-  $('saveState').textContent=job.edited?'保存済み':'未編集';loadLyrics();draw();window.Studio?.loadEditor();window.Workspace?.loadEditor();
+  $('saveState').textContent=job.edited?'保存済み':'未編集';loadLyrics();draw();window.Studio?.loadEditor();window.Workspace?.loadEditor();window.Tones?.loadEditor();
 }
 function snapshot(){state.history.push(structuredClone(state.notes));if(state.history.length>30)state.history.shift();}
 function changed(){state.dirty=true;$('saveState').textContent='未保存の変更あり';draw();}
@@ -208,3 +208,4 @@ window.addEventListener('beforeunload',event=>{if(state.dirty||state.lyricsDirty
 (async()=>{const fragment=new URLSearchParams(location.hash.slice(1)),key=fragment.get('key');if(key){history.replaceState(null,'',location.pathname+location.search);try{await api('/session',json('POST',{key}));}catch{}}
   try{await initialize();}catch(error){if(!$('loginDialog').open)toast(error.message);}
 })();
+

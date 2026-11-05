@@ -13,4 +13,5 @@ jobs:
       - run: python -m pip install uv
       - run: uv sync --frozen --extra test --extra evaluate
       - run: uv run --extra test --extra evaluate pytest -q
-      - run: node --check web/app.js && node --check web/studio.js && node --check web/workspace.js
+      - run: node --check web/app.js && node --check web/studio.js && node --check web/workspace.js && node --check web/tones.js
+
