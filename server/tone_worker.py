@@ -2,12 +2,13 @@
 import argparse
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from server.tone import Profile, distance, features, proposals
+from server.tone import Profile, distance, features, drum_distance, drum_features, phrase_midi, proposals
 
 SR = 44100
 
@@ -48,8 +49,16 @@ class VSTChain:
                 self.processors[i].set_parameter(index, setting.values[value])
         synth = self.processors[0]
         synth.clear_midi()
-        for n in notes:
-            synth.add_midi_note(n["pitch"], n["velocity"], n["start"], n["end"]-n["start"])
+        if "drums" in self.profile.instruments or self.profile.midi_channel is not None:
+            # add_midi_note uses channel 1; load a real MIDI for drum channel 10
+            # and custom kit maps. Import the entire phrase to preserve chords.
+            with tempfile.TemporaryDirectory(prefix="stemline-tone-midi-") as temporary:
+                midi_path = Path(temporary)/"phrase.mid"
+                midi_path.write_bytes(phrase_midi(notes, self.profile))
+                synth.load_midi(str(midi_path), clear_previous=True, beats=False, all_events=True)
+        else:
+            for n in notes:
+                synth.add_midi_note(n["pitch"], n["velocity"], n["start"], n["end"]-n["start"])
         self.engine.render(seconds)
         audio = self.engine.get_audio()
         return np.asarray(audio, dtype=np.float32)
@@ -72,7 +81,9 @@ def match(folder, renderer_factory=VSTChain):
     reference, sr = sf.read(folder/"reference.wav", always_2d=True, dtype="float32")
     if sr != SR:
         raise ValueError("比較音声は44100Hzで用意してください")
-    target = features(reference.T, SR)
+    drums = all(n["instrument"] == "drums" for n in request["notes"])
+    extract, compare = (drum_features, drum_distance) if drums else (features, distance)
+    target = extract(reference.T, SR)
     renderer = renderer_factory(profile)
     dimensions = [s.values for p in profile.chain for s in p.search]
     seconds = len(reference)/SR
@@ -97,7 +108,7 @@ def match(folder, renderer_factory=VSTChain):
         if not np.all(np.isfinite(audio)):
             raise ValueError("プラグインの出力に有限でない値があります")
         try:
-            loss = distance(target, features(audio, SR))
+            loss = compare(target, extract(audio, SR))
         except ValueError:
             # Some valid settings mute an oscillator or filter completely.
             continue
@@ -121,6 +132,7 @@ def match(folder, renderer_factory=VSTChain):
     if not top:
         raise ValueError("音の出る設定がありません。初期state・サンプル・音域を確認してください")
     result = {"method": "local-vst-search-v1", "accuracy_verified": False,
+              "metric": "multires-spectrum-drum-attacks-v1" if drums else "multires-spectrum-envelope-v1",
               "evaluated": len(seen), "baseline_loss": baseline_loss, "candidates": top,
               "note": "lossは比較指標（小さいほど近い）です。類似率・精度の保証ではありません。"}
     write_json(folder/"result.json", result)

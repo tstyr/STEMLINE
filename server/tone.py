@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy.signal import stft
 
 PARTS = {"acoustic_guitar", "clean_electric_guitar", "distorted_electric_guitar",
-         "acoustic_bass", "electric_bass", "synth_lead", "synth_pad", "synth_strings"}
-SOURCES = {"bass", "guitar", "other", "accompaniment"}
+         "acoustic_bass", "electric_bass", "synth_lead", "synth_pad", "synth_strings", "drums"}
+SOURCES = {"bass", "guitar", "other", "accompaniment", "drums"}
 
 
 class Setting(BaseModel):
@@ -49,13 +49,21 @@ class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(pattern=r"^[a-z0-9_-]{1,50}$")
     name: str = Field(min_length=1, max_length=100)
-    instruments: list[str] = Field(min_length=1, max_length=8)
+    instruments: list[str] = Field(min_length=1, max_length=9)
     chain: list[Processor] = Field(min_length=1, max_length=5)
+    note_map: dict[int, int] = Field(default_factory=dict, max_length=128)
+    midi_channel: int | None = Field(default=None, ge=1, le=16)
 
     @model_validator(mode="after")
     def valid(self):
         if set(self.instruments) - PARTS:
-            raise ValueError("対応するギター・ベース・シンセの楽器名を指定してください")
+            raise ValueError("対応するギター・ベース・シンセ・ドラムの楽器名を指定してください")
+        if "drums" in self.instruments and set(self.instruments) != {"drums"}:
+            raise ValueError("ドラムは専用のプロファイルに分けてください")
+        if self.note_map and set(self.instruments) != {"drums"}:
+            raise ValueError("ノート番号の変換はドラム専用です")
+        if any(not 0 <= key <= 127 or not 0 <= value <= 127 for key, value in self.note_map.items()):
+            raise ValueError("ドラムのノート番号は0〜127で指定してください")
         if not any(p.search for p in self.chain):
             raise ValueError("少なくとも1つの探索パラメータが必要です")
         return self
@@ -64,7 +72,7 @@ class Profile(BaseModel):
 class MatchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     instrument: str
-    source: Literal["bass", "guitar", "other", "accompaniment"]
+    source: Literal["bass", "guitar", "other", "accompaniment", "drums"]
     profile_id: str = Field(pattern=r"^[a-z0-9_-]{1,50}$")
     start: float = Field(default=0, ge=0, le=1200, allow_inf_nan=False)
     end: float = Field(gt=0, le=1200, allow_inf_nan=False)
@@ -74,6 +82,8 @@ class MatchRequest(BaseModel):
     def valid(self):
         if self.instrument not in PARTS or not .25 <= self.end-self.start <= 12:
             raise ValueError("対象楽器と0.25〜12秒の区間を指定してください")
+        if (self.instrument == "drums") != (self.source == "drums"):
+            raise ValueError("ドラムの音色合わせには分離したdrumsを選択してください")
         return self
 
 
@@ -92,13 +102,37 @@ def load_profiles(path):
 def clip_notes(notes, body):
     # Do not fabricate attacks for notes already sounding at the left boundary.
     crossing = any(n["instrument"] == body.instrument and n["start"] < body.start < n["end"] for n in notes)
-    if crossing:
+    if crossing and body.instrument != "drums":
         raise ValueError("音の途中から始まっています。開始位置をノートの開始より前にしてください")
     seq = [{**n, "start": n["start"]-body.start, "end": min(n["end"], body.end)-body.start}
            for n in notes if n["instrument"] == body.instrument and body.start <= n["start"] < body.end]
     if not seq or len(seq) > 256:
         raise ValueError("区間内の対象ノートを1〜256音にしてください")
     return seq
+
+
+def playback_notes(notes, profile):
+    """Keep project notes unchanged; remap only drum-kit playback/export."""
+    return [{**n, "pitch": profile.note_map.get(n["pitch"], n["pitch"])}
+            if n["instrument"] == "drums" else dict(n) for n in notes]
+
+
+def phrase_midi(notes, profile):
+    import io
+    import mido
+    from server.music import midi_bytes
+    data = midi_bytes(playback_notes(notes, profile))
+    midi = mido.MidiFile(file=io.BytesIO(data))
+    for track in midi.tracks:
+        # The configured state selects the sound; a GM program change must not
+        # replace it when a custom-channel phrase is loaded into the plugin.
+        track[:] = [message for message in track if message.type != "program_change"]
+        for message in track:
+            if profile.midi_channel is not None and not message.is_meta and hasattr(message, "channel"):
+                message.channel = profile.midi_channel-1
+    output = io.BytesIO()
+    midi.save(file=output)
+    return output.getvalue()
 
 
 def fingerprint(notes, body):
@@ -131,6 +165,29 @@ def distance(reference, candidate):
         raise ValueError("比較音声の長さが一致しません")
     return float(sum(np.mean(np.abs(a-b)) for a, b in zip(reference[0], spectra))/2
                  + .25*np.mean(np.abs(reference[1]-envelope)))
+
+
+def drum_features(audio, sr):
+    base = features(audio, sr)
+    y = np.asarray(audio, dtype=np.float64)
+    if y.ndim == 2:
+        y = np.mean(y, axis=0)
+    y = y/float(np.sqrt(np.mean(y*y)))
+    frequency, _, z = stft(y, fs=sr, nperseg=512, noverlap=384, boundary="zeros")
+    power = np.abs(z)**2
+    # Preserve kick/body/cymbal balance and rapid attacks, irrespective of level.
+    bands = np.array([power[frequency < 180].sum(axis=0),
+                      power[(frequency >= 180) & (frequency < 4000)].sum(axis=0),
+                      power[frequency >= 4000].sum(axis=0)])
+    envelopes = np.log1p(20*np.sqrt(bands))
+    attacks = np.maximum(0, np.diff(envelopes, axis=1, prepend=0))
+    return base, np.concatenate([envelopes, attacks], axis=0)
+
+
+def drum_distance(reference, candidate):
+    if reference[1].shape != candidate[1].shape:
+        raise ValueError("比較音声の長さが一致しません")
+    return distance(reference[0], candidate[0]) + .25*float(np.mean(np.abs(reference[1]-candidate[1])))
 
 
 def proposals(best, dimensions, trial, rng):

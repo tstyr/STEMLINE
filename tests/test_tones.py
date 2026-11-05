@@ -6,10 +6,12 @@ import zipfile
 import numpy as np
 import pytest
 import soundfile as sf
+import mido
 from pydantic import ValidationError
 
-from server.tone import MatchRequest, Profile, clip_notes, distance, features, load_profiles
-from server.tone_worker import match
+from server.tone import (MatchRequest, Profile, clip_notes, distance, features, load_profiles,
+                         phrase_midi, drum_features, drum_distance)
+from server.tone_worker import match, VSTChain
 
 
 def profile(tmp_path):
@@ -90,13 +92,22 @@ def test_search_improves_on_baseline_and_writes_reusable_candidates(tmp_path):
         assert (tmp_path/item["id"]/"processor-0.state").is_file()
 
 
-def prepared(connected, server, tmp_path, monkeypatch):
+def prepared(connected, server, tmp_path, monkeypatch, instrument="electric_bass"):
     from server import tones
     identifier = connected.post("/api/demo").json()["id"]
-    path = tmp_path/"profiles.json"; path.write_text(json.dumps([profile(tmp_path)]))
+    config = profile(tmp_path)
+    config["instruments"] = [instrument]
+    if instrument == "drums":
+        config["note_map"] = {36: 60, 38: 62}
+    path = tmp_path/"profiles.json"; path.write_text(json.dumps([config]))
     monkeypatch.setenv("STEMLINE_TONE_PROFILES", str(path))
     monkeypatch.setattr(tones, "probe", lambda: True)
     folder = server.DATA/"jobs"/identifier
+    if instrument == "drums":
+        result = json.loads((folder/"result.json").read_text())
+        result["candidates"]["direct"]["notes"] += [
+            {**note(.5, .65), "instrument": "drums", "pitch": pitch} for pitch in (36, 38, 42)]
+        server.atomic_json(folder/"result.json", result)
     return identifier, folder
 
 
@@ -124,11 +135,13 @@ def test_matching_never_silently_uses_full_mix(connected, server, tmp_path, monk
     assert response.status_code == 422 and "無音" in response.text
 
 
-def test_api_lifecycle_export_and_note_changes(connected, server, tmp_path, monkeypatch):
+@pytest.mark.parametrize("instrument", ["electric_bass", "drums"])
+def test_api_lifecycle_export_and_note_changes(connected, server, tmp_path, monkeypatch, instrument):
     from server import tones
-    identifier, folder = prepared(connected, server, tmp_path, monkeypatch)
+    identifier, folder = prepared(connected, server, tmp_path, monkeypatch, instrument)
     t = np.arange(44100*4)/44100
-    sf.write(folder/"stem_bass.wav", .1*np.sin(2*np.pi*110*t), 44100)
+    source = "drums" if instrument == "drums" else "bass"
+    sf.write(folder/f"stem_{source}.wav", .1*np.sin(2*np.pi*110*t), 44100)
 
     class Process:
         returncode = 0
@@ -145,7 +158,7 @@ def test_api_lifecycle_export_and_note_changes(connected, server, tmp_path, monk
         return Process()
 
     monkeypatch.setattr(server, "command", start)
-    response = connected.post(f"/api/jobs/{identifier}/tones", json=request(end=4).model_dump())
+    response = connected.post(f"/api/jobs/{identifier}/tones", json=request(end=4, instrument=instrument, source=source).model_dump())
     assert response.status_code == 201
     run = response.json()["id"]
     base = f"/api/jobs/{identifier}/tones/{run}"
@@ -161,12 +174,19 @@ def test_api_lifecycle_export_and_note_changes(connected, server, tmp_path, monk
     response = connected.get(base+"/download")
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
-        assert {"manifest.json", "phrase.mid", "candidate-0/processor-0.state"} <= set(archive.namelist())
+        assert {"manifest.json", "phrase.mid", "playback.mid", "playback.json", "candidate-0/processor-0.state"} <= set(archive.namelist())
         assert "request.json" not in archive.namelist()
         assert str(tmp_path).encode() not in archive.read("manifest.json")
+        if instrument == "drums":
+            midi = mido.MidiFile(file=io.BytesIO(archive.read("playback.mid")))
+            hits = [m for track in midi.tracks for m in track if m.type == "note_on"]
+            assert {m.note for m in hits} == {60, 62, 42}
+            assert {m.channel for m in hits} == {9}
+            original = mido.MidiFile(file=io.BytesIO(archive.read("phrase.mid")))
+            assert {m.note for track in original.tracks for m in track if m.type == "note_on"} == {36, 38, 42}
     job = connected.get(f"/api/jobs/{identifier}").json()
     notes = job["result"]["candidates"]["direct"]["notes"]
-    changed = [{**n, "pitch": n["pitch"]+1} if n["instrument"] == "electric_bass" else n for n in notes]
+    changed = [{**n, "pitch": n["pitch"]+1} if n["instrument"] == instrument else n for n in notes]
     assert connected.put(f"/api/jobs/{identifier}/notes", json={"notes": changed, "bpm": 120}).status_code == 200
     assert connected.get(base).json()["stale"] is True
 
@@ -203,3 +223,87 @@ def test_cancel_and_timeout_do_not_mark_completed(connected, server, tmp_path, m
     tones.monitor(path, process)
     assert json.loads((path/"status.json").read_text())["status"] == "failed"
     assert process.killed and str(path) not in tones.ACTIVE
+
+
+def drum_profile(tmp_path, **changes):
+    config = profile(tmp_path)
+    config.update(instruments=["drums"], note_map={36: 60, 38: 62}, **changes)
+    return Profile.model_validate(config)
+
+
+@pytest.mark.parametrize("channel", [None, 1])
+def test_vst_drum_playback_preserves_simultaneous_hits_velocities_and_channel(tmp_path, channel):
+    class Synth:
+        events = []
+        def load_state(self, _): pass
+        def clear_midi(self): self.events = []
+        def load_midi(self, path, **kwargs):
+            assert kwargs == {"clear_previous": True, "beats": False, "all_events": True}
+            midi = mido.MidiFile(path)
+            self.events = [m for track in midi.tracks for m in track if m.type == "note_on"]
+        def add_midi_note(self, *args): pytest.fail("Drums must not use the channel-1 helper")
+    class Engine:
+        def render(self, seconds): assert seconds == 1
+        def get_audio(self): return np.zeros((2, 44100), dtype="float32")
+    synth = Synth()
+    chain = VSTChain.__new__(VSTChain)
+    chain.profile = drum_profile(tmp_path, midi_channel=channel)
+    chain.processors, chain.controls, chain.engine = [synth], [], Engine()
+    notes = [{**note(.1, .2), "instrument": "drums", "pitch": p, "velocity": v}
+             for p, v in [(36, 110), (38, 80), (42, 55)]]
+    chain.render([], notes, 1)
+    assert {(m.note, m.velocity) for m in synth.events} == {(60, 110), (62, 80), (42, 55)}
+    assert {m.channel for m in synth.events} == {9 if channel is None else 0}
+    assert [m.time for m in synth.events] == [96, 0, 0]
+    assert [n["pitch"] for n in notes] == [36, 38, 42]
+
+
+@pytest.mark.parametrize("changes", [{"note_map": {36: 128}}, {"note_map": {-1: 40}},
+                                       {"midi_channel": 0}, {"midi_channel": 17},
+                                       {"instruments": ["drums", "electric_bass"]}])
+def test_drum_profile_validates_kit_map_and_channel(tmp_path, changes):
+    config = profile(tmp_path); config["instruments"] = ["drums"]; config.update(changes)
+    with pytest.raises(ValidationError): Profile.model_validate(config)
+
+
+def test_playback_midi_does_not_replace_configured_patch_with_gm_program(tmp_path):
+    config = Profile.model_validate({**profile(tmp_path), "midi_channel": 2})
+    midi = mido.MidiFile(file=io.BytesIO(phrase_midi([note()], config)))
+    events = [m for track in midi.tracks for m in track if not m.is_meta]
+    assert all(m.type != "program_change" for m in events)
+    assert {m.channel for m in events} == {1}
+
+
+def test_drum_requires_drum_stem_and_does_not_retrigger_prior_hit():
+    with pytest.raises(ValidationError): request(instrument="drums", source="other")
+    with pytest.raises(ValidationError): request(source="drums")
+    notes = [{**note(0, 2), "instrument": "drums", "pitch": 49},
+             {**note(1.2, 1.3), "instrument": "drums", "pitch": 36}]
+    result = clip_notes(notes, request(instrument="drums", source="drums", start=1, end=2))
+    assert len(result) == 1 and result[0]["pitch"] == 36
+    assert result[0]["start"] == pytest.approx(.2)
+
+
+def test_drum_search_finds_known_transient_and_exports_metric(tmp_path):
+    sr = 44100; t = np.arange(sr)/sr
+    def hit(delay, frequency):
+        age = np.maximum(t-delay, 0)
+        return (t >= delay)*np.exp(-age*40)*np.sin(2*np.pi*frequency*age)
+    target = .2*hit(.1, 80)+.1*hit(.5, 6500)
+    different = .2*hit(.15, 200)+.1*hit(.55, 3000)
+    a, b = drum_features(target, sr), drum_features(different, sr)
+    assert drum_distance(a, drum_features(target*.02, sr)) < 1e-12
+    assert drum_distance(a, b) > .01
+    sf.write(tmp_path/"reference.wav", target, sr, subtype="FLOAT")
+    config = drum_profile(tmp_path)
+    notes = [{**note(.1, .2), "instrument": "drums", "pitch": 36}]
+    (tmp_path/"request.json").write_text(json.dumps({"profile": config.model_dump(), "notes": notes, "trials": 12}))
+    class Instrument:
+        def __init__(self, _): pass
+        def render(self, choice, notes, seconds):
+            return (target if choice[0] == 0 else different)[None, :].astype("float32")
+        def save(self, folder): (folder/"processor-0.state").write_bytes(b"test")
+    result = match(tmp_path, Instrument)
+    assert result["candidates"][0]["choice"] == [0]
+    assert result["candidates"][0]["loss"] < result["baseline_loss"]
+    assert result["metric"] == "multires-spectrum-drum-attacks-v1"

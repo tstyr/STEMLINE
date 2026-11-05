@@ -12,14 +12,14 @@ window.Tones = (() => {
       <label>終了（秒）<input id="toneEnd" type="number" min="0.25" step="0.01" value="4"></label>
       <label>探索回数<select id="toneTrials"><option value="12">12回</option><option value="24" selected>24回</option><option value="48">48回</option><option value="96">96回</option></select></label>
     </div>
-    <p class="hint">音が鳴り始める前から0.25〜12秒を指定。otherには複数楽器が残る場合があります。ギターは「伴奏の追加分離」でguitarを用意すると比較しやすくなります。</p>
+    <p class="hint">音が鳴り始める前から0.25〜12秒を指定。ドラムは分離したdrumsとドラム用音源を選びます。otherには複数楽器が残る場合があります。ギターは「伴奏の追加分離」でguitarを用意すると比較しやすくなります。</p>
     <div class="studio-buttons"><button id="toneRun" class="secondary" disabled>近い音色を探す</button><button id="toneCancel" class="text-button" hidden>探索を中止</button><button id="toneRefresh" class="text-button">導入状態・履歴を更新</button></div>
     <p id="toneStatus" class="studio-status" role="status"></p>
     <div id="toneResults"></div><div id="toneHistory" class="studio-buttons"></div>
     <p class="hint">音色設定は音符を変更しません。設定ZIPは音色合わせから別に取得します。stateはDawDreamer用で、DAWへ直接読み込める共通プリセット形式ではありません。</p>
   </section>`;
   let config = {ready: false, profiles: []}, timer, generation = 0, current = null;
-  const sourceNames = {bass: 'ベース', guitar: 'ギター', other: 'その他の伴奏（複数楽器の可能性）', accompaniment: '追加分離した伴奏'};
+  const sourceNames = {bass: 'ベース', guitar: 'ギター', other: 'その他の伴奏（複数楽器の可能性）', accompaniment: '追加分離した伴奏', drums: 'ドラム'};
   function stopPolling() { clearTimeout(timer); timer = null; }
   function stop() {
     stopPolling(); ++generation;
@@ -28,16 +28,19 @@ window.Tones = (() => {
   function validJob(job, token) { return state.job?.id === job && generation === token; }
   function choices() {
     const part = $('tonePart').value, old = $('toneProfile').value;
+    for (const source of $('toneSource').options) source.disabled = (part === 'drums') !== (source.value === 'drums');
     $('toneProfile').replaceChildren();
     for (const p of config.profiles.filter(p => p.available && p.instruments.includes(part))) {
       const option = document.createElement('option'); option.value = p.id; option.textContent = p.name; $('toneProfile').append(option);
     }
     if ([...$('toneProfile').options].some(p => p.value === old)) $('toneProfile').value = old;
-    $('toneRun').disabled = !config.ready || !$('toneProfile').value || !$('toneSource').value || current?.status === 'running';
+    const sourceValid = [...$('toneSource').selectedOptions].some(option => !option.disabled);
+    $('toneRun').disabled = !config.ready || !$('toneProfile').value || !sourceValid || current?.status === 'running';
   }
   $('tonePart').onchange = () => {
-    const preferred = $('tonePart').value.includes('bass') ? 'bass' : $('tonePart').value.includes('guitar') ? 'guitar' : 'other';
+    const preferred = $('tonePart').value === 'drums' ? 'drums' : $('tonePart').value.includes('bass') ? 'bass' : $('tonePart').value.includes('guitar') ? 'guitar' : 'other';
     if ([...$('toneSource').options].some(p => p.value === preferred)) $('toneSource').value = preferred;
+    else $('toneSource').value = [...$('toneSource').options].find(p => ($('tonePart').value === 'drums') === (p.value === 'drums'))?.value || '';
     choices();
   };
   function render(data, job) {
@@ -76,7 +79,7 @@ window.Tones = (() => {
     $('toneResults').replaceChildren(); $('toneHistory').replaceChildren(); $('toneRun').disabled = true; $('toneCancel').hidden = true;
     $('toneSetup').textContent = '音色エンジンの状態を確認しています…';
     $('tonePart').replaceChildren();
-    const parts = [...new Set(state.notes.map(n => n.instrument))].filter(n => ['acoustic_guitar','clean_electric_guitar','distorted_electric_guitar','acoustic_bass','electric_bass','synth_lead','synth_pad','synth_strings'].includes(n));
+    const parts = [...new Set(state.notes.map(n => n.instrument))].filter(n => ['acoustic_guitar','clean_electric_guitar','distorted_electric_guitar','acoustic_bass','electric_bass','synth_lead','synth_pad','synth_strings','drums'].includes(n));
     for (const part of parts) { const option = document.createElement('option'); option.value = part; option.textContent = label(part); $('tonePart').append(option); }
     $('toneSource').replaceChildren();
     for (const name of state.job.result.stems || []) if (sourceNames[name]) { const option = document.createElement('option'); option.value = name; option.textContent = sourceNames[name]; $('toneSource').append(option); }

@@ -247,6 +247,11 @@ def download(job_id: str, run_id: str):
         request = json.loads((folder/"request.json").read_text(encoding="utf-8"))
         from server.music import midi_bytes
         archive.writestr("phrase.mid", midi_bytes(request["notes"]))
+        from server.tone import Profile, phrase_midi
+        profile = Profile.model_validate(request["profile"])
+        archive.writestr("playback.mid", phrase_midi(request["notes"], profile))
+        archive.writestr("playback.json", json.dumps({"note_map": profile.note_map,
+                          "midi_channel": profile.midi_channel or (10 if "drums" in profile.instruments else 1)}))
         for candidate in data["result"]["candidates"]:
             child = folder/candidate["id"]
             for path in child.iterdir():
