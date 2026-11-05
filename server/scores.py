@@ -34,7 +34,7 @@ def find_musescore():
 
 
 def xml_bytes(notes, timeline=None, lyrics=None, settings=None, tab=False):
-    from music21 import chord, clef, instrument, metadata, meter, note, stream, tempo
+    from music21 import chord, clef, instrument, metadata, meter, note, stream, tempo, expressions
     from music21.musicxml.m21ToXml import GeneralObjectExporter
     settings = settings if isinstance(settings, ScoreSettings) else ScoreSettings.model_validate(settings or {})
     if settings.grid not in {1, 2, 3, 4, 6, 8}:
@@ -83,6 +83,9 @@ def xml_bytes(notes, timeline=None, lyrics=None, settings=None, tab=False):
                 pitches = sorted(set(item["pitch"] for item in items))
                 element = note.Note(pitches[0]) if len(pitches) == 1 else chord.Chord(pitches)
             element.duration.quarterLength = end-start
+            from server.articulations import LABELS as ART_LABELS
+            for marking in sorted({ART_LABELS[i["articulation"]["kind"]] for i in items if i.get("articulation")}):
+                part.insert(start, expressions.TextExpression(marking))
             if name == "voice" and lyrics:
                 near = [line for line in lyrics if abs(line["start"]-min(i["start"] for i in items)) < .3]
                 if near:

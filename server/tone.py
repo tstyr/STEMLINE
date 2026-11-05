@@ -8,6 +8,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy.signal import stft
+from server.articulations import ArticulationMap, STRINGS, KINDS, clipped_note, uses_articulations, articulated_midi
 
 PARTS = {"acoustic_guitar", "clean_electric_guitar", "distorted_electric_guitar",
          "acoustic_bass", "electric_bass", "synth_lead", "synth_pad", "synth_strings", "drums"}
@@ -64,6 +65,9 @@ class Profile(BaseModel):
     chain: list[Processor] = Field(min_length=1, max_length=5)
     note_map: dict[int, int] = Field(default_factory=dict, max_length=128)
     midi_channel: int | None = Field(default=None, ge=1, le=16)
+    articulations: dict[str, ArticulationMap] = Field(default_factory=dict, max_length=12)
+    pitch_bend_range: int = Field(default=2, ge=1, le=24)
+    send_bend_range: bool = False
 
     @model_validator(mode="after")
     def valid(self):
@@ -77,6 +81,16 @@ class Profile(BaseModel):
             raise ValueError("ドラムのノート番号は0〜127で指定してください")
         if not any(p.search for p in self.chain):
             raise ValueError("少なくとも1つの探索パラメータが必要です")
+        if self.articulations:
+            if set(self.instruments)-STRINGS or set(self.articulations)-KINDS-{"normal"}:
+                raise ValueError("奏法マップは対応するギター・ベースの奏法名で指定してください")
+            normal = self.articulations.get("normal")
+            switches = any(p.keyswitch is not None for p in self.articulations.values())
+            controllers = set().union(*(set(p.cc) for p in self.articulations.values()))
+            if (switches or controllers) and (not normal or switches and normal.keyswitch is None or not controllers <= set(normal.cc)):
+                raise ValueError("normalにキースイッチと、使用する全CCの戻し値を指定してください")
+            if self.send_bend_range and controllers & {6,38,100,101}:
+                raise ValueError("ベンド範囲のRPNと奏法CCが重複しています")
         return self
 
 
@@ -115,7 +129,7 @@ def clip_notes(notes, body):
     crossing = any(n["instrument"] == body.instrument and n["start"] < body.start < n["end"] for n in notes)
     if crossing and body.instrument != "drums":
         raise ValueError("音の途中から始まっています。開始位置をノートの開始より前にしてください")
-    seq = [{**n, "start": n["start"]-body.start, "end": min(n["end"], body.end)-body.start}
+    seq = [clipped_note(n, body.start, body.end, body.start)
            for n in notes if n["instrument"] == body.instrument and body.start <= n["start"] < body.end]
     if not seq or len(seq) > 256:
         raise ValueError("区間内の対象ノートを1〜256音にしてください")
@@ -150,8 +164,7 @@ class DemoRequest(BaseModel):
 def demo_notes(notes, instrument, start, end):
     """Two seconds of pre-roll for held notes, without editing project notes."""
     origin = max(0, start-2)
-    seq = [{**n, "start": max(n["start"], origin)-origin,
-            "end": min(n["end"], end)-origin}
+    seq = [clipped_note(n, origin, end, origin)
            for n in notes if n["instrument"] == instrument and n["end"] > origin and n["start"] < end]
     if not seq or len(seq) > 1024:
         raise ValueError("各パートのデモ区間を1〜1024音にしてください")
@@ -168,6 +181,9 @@ def phrase_midi(notes, profile):
     import io
     import mido
     from server.music import midi_bytes
+    if uses_articulations(notes, profile):
+        from server.music import Note
+        return articulated_midi([Note.model_validate(n).model_dump() for n in notes], profile)
     data = midi_bytes(playback_notes(notes, profile))
     midi = mido.MidiFile(file=io.BytesIO(data))
     for track in midi.tracks:

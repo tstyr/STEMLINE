@@ -11,6 +11,7 @@ import numpy as np
 import soundfile as sf
 
 from server.tone import Profile, distance, features, drum_distance, drum_features, phrase_midi, proposals
+from server.articulations import uses_articulations, LEAD
 
 SR = 44100
 
@@ -121,7 +122,8 @@ class VSTChain:
                 self._set(i, index, setting.values[value])
         synth = self.processors[0]
         synth.clear_midi()
-        if "drums" in self.profile.instruments or self.profile.midi_channel is not None:
+        expressive = uses_articulations(notes, self.profile)
+        if expressive or "drums" in self.profile.instruments or self.profile.midi_channel is not None:
             # add_midi_note uses channel 1; load a real MIDI for drum channel 10
             # and custom kit maps. Import the entire phrase to preserve chords.
             with tempfile.TemporaryDirectory(prefix="stemline-tone-midi-") as temporary:
@@ -131,9 +133,14 @@ class VSTChain:
         else:
             for n in notes:
                 synth.add_midi_note(n["pitch"], n["velocity"], n["start"], n["end"]-n["start"])
-        self.engine.render(seconds)
-        audio = self.engine.get_audio()
-        return np.asarray(audio, dtype=np.float32)
+        lead = LEAD if expressive else 0
+        self.engine.render(seconds+lead)
+        audio = np.asarray(self.engine.get_audio(), dtype=np.float32)[:, round(lead*SR):]
+        count = round(seconds*SR)
+        # DawDreamer may round non-integral durations down by one sample.
+        if count-2 <= audio.shape[1] < count:
+            audio = np.pad(audio, ((0,0),(0,count-audio.shape[1])))
+        return audio[:, :count]
 
     def _set(self, processor, index, value):
         if self.processors[processor].set_parameter(index, value) is False:

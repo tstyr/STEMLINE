@@ -1,10 +1,12 @@
 """Canonical note format and MIDI export. Times are seconds, programs are zero-based."""
 import io
 import re
+import json
 from collections import defaultdict
 
 import mido
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, model_serializer
+from server.articulations import Articulation, STRINGS, BASSES
 
 # Representative GM programs match MuScriptor's MT3_FULL_PLUS groups.
 PROGRAMS = dict(zip(
@@ -43,13 +45,30 @@ class Note(BaseModel):
     start: float = Field(ge=0, le=1200, allow_inf_nan=False)
     end: float = Field(gt=0, le=1201, allow_inf_nan=False)
     velocity: int = Field(default=80, ge=1, le=127)
+    articulation: Articulation | None = None
 
     @model_validator(mode="after")
     def valid(self):
         program_for(self.instrument)
         if self.end <= self.start:
             raise ValueError("終了時刻は開始時刻より後にしてください")
+        if self.articulation:
+            if self.instrument not in STRINGS:
+                raise ValueError("奏法はギター・ベースのノートに指定してください")
+            if self.articulation.kind in {"slap", "pop"} and self.instrument not in BASSES:
+                raise ValueError("スラップ・ポップはベース専用です")
+            if self.articulation.kind == "slide" and not 0 < abs(self.articulation.target_pitch-self.pitch) <= 24:
+                raise ValueError("スライドの到達音高は元の音から1〜24半音にしてください")
         return self
+
+    @model_serializer(mode="wrap")
+    def compact(self, handler):
+        value = handler(self)
+        if self.articulation is None:
+            value.pop("articulation", None)
+        else:
+            value["articulation"] = self.articulation.model_dump(exclude_defaults=True)
+        return value
 
 
 def midi_bytes(notes: list[dict], bpm: float = 120, lyrics: list[dict] | None = None, timeline=None) -> bytes:
@@ -97,6 +116,7 @@ def midi_bytes(notes: list[dict], bpm: float = 120, lyrics: list[dict] | None = 
         for n in group:
             by_pitch[n.pitch].append(n)
         events = []
+        annotations = []
         for pitch, seq in by_pitch.items():
             seq.sort(key=lambda n: n.start)
             for i, n in enumerate(seq):
@@ -106,10 +126,15 @@ def midi_bytes(notes: list[dict], bpm: float = 120, lyrics: list[dict] | None = 
                 start_tick = round(mapping.to_beats(n.start)*480)
                 end_tick = max(start_tick + 1, round(mapping.to_beats(end)*480))
                 events += [(start_tick, 1, pitch, n.velocity), (end_tick, 0, pitch, 0)]
+                if n.articulation:
+                    annotations.append((start_tick, mido.MetaMessage("text", text="STEMLINE_ARTICULATION:"+json.dumps(
+                        {"pitch": pitch, "articulation": n.articulation.model_dump(exclude_defaults=True)}, ensure_ascii=True))))
         previous = 0
-        for tick, on, pitch, velocity in sorted(events):
-            track.append(mido.Message("note_on" if on else "note_off", channel=channel,
-                                      note=pitch, velocity=velocity, time=tick - previous))
+        messages = [(tick, on, mido.Message("note_on" if on else "note_off", channel=channel,
+                                           note=pitch, velocity=velocity)) for tick,on,pitch,velocity in sorted(events)]
+        messages.extend((tick,-1,message) for tick,message in annotations)
+        for tick, _, message in sorted(messages, key=lambda item:(item[0],item[1])):
+            track.append(message.copy(time=tick-previous))
             previous = tick
         mid.tracks.append(track)
     output = io.BytesIO()
