@@ -15,6 +15,13 @@ def context():
     return app
 
 
+def server_port():
+    value = int(os.environ.get("STEMLINE_PORT", "8765"))
+    if not 1 <= value <= 65535:
+        raise ValueError("STEMLINE_PORT must be between 1 and 65535")
+    return value
+
+
 def tailscale_checks():
     executable = shutil.which("tailscale")
     if not executable and os.name == "nt":
@@ -36,7 +43,8 @@ def tailscale_checks():
         def targets(value):
             if isinstance(value, dict):
                 proxy = value.get("Proxy", "")
-                if isinstance(proxy, str) and proxy.rstrip("/") in {"http://127.0.0.1:8765", "http://localhost:8765", "http://[::1]:8765"}:
+                port = server_port()
+                if isinstance(proxy, str) and proxy.rstrip("/") in {f"http://127.0.0.1:{port}", f"http://localhost:{port}", f"http://[::1]:{port}"}:
                     return True
                 return any(targets(child) for child in value.values())
             if isinstance(value, list):
@@ -78,7 +86,7 @@ def checklist():
         item("models", "採譜モデルのローカル保存", "ok" if any(models.values()) else "attention", " / ".join(f"{s}: {'保存あり' if found else '未検出'}" for s, found in models.items()), "初回の短い音源でモデルを取得して解析。別のキャッシュ先を使う場合はそちらを確認"),
         item("gpu", "GPUの検出", "ok" if info.get("device") == "cuda" else "attention", (info.get("gpu") or "CPU")+(f" / {info['vram_gb']} GiB" if info.get("vram_gb") else ""), "scripts/Check-Gpu.py と短い音源で推論を確認。外部GPUを使う場合はローカルGPU不要", True),
         item("tailscale", "Tailscaleログイン", "ok" if tailscale["logged_in"] else "attention" if tailscale["checked"] else "unknown", "ログイン状態の読み取りのみ。外出先端末との疎通は未確認です。", "処理PCと利用端末を同じTailscaleネットワークに接続"),
-        item("serve", "Tailscale Serve", "ok" if tailscale["serving"] else "attention" if tailscale["checked"] else "unknown", "127.0.0.1:8765へのプロキシ設定を確認します。", "scripts/Connect-Tailscale.ps1 を実行し、スマホのモバイル回線から接続確認"),
+        item("serve", "Tailscale Serve", "ok" if tailscale["serving"] else "attention" if tailscale["checked"] else "unknown", f"127.0.0.1:{server_port()}へのプロキシ設定を確認します。", f"scripts/Connect-Tailscale.ps1 -Port {server_port()} を実行し、スマホのモバイル回線から接続確認"),
         item("pdf", "楽譜PDFの変換", "ok" if find_musescore() else "attention", "MuseScoreの検出です。MusicXML・MIDIの出力には不要です。", "PDFを使う場合はMuseScore 4を導入", True),
         item("sleep", "電源・スリープと自動起動", "manual", "Webからは自動確認していません。", "処理PCのスリープ設定を確認。必要なら scripts/Register-Startup.ps1 を実行"),
         item("inference", "実際の解析・外出先からの操作", "manual", "このチェックリストはGPU推論・歌唱精度・外部接続の成功を保証しません。", "30秒音源の解析、MIDI取得、歌詞同期を端末から確認"),

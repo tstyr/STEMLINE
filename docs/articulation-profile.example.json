@@ -1,0 +1,22 @@
+[
+  {
+    "id": "shinyguitar-mute",
+    "name": "sfizz / Shinyguitar (configure paths and state)",
+    "instruments": ["clean_electric_guitar", "distorted_electric_guitar"],
+    "chain": [
+      {
+        "plugin": "C:/Program Files/Common Files/VST3/sfizz.vst3",
+        "state": "C:/STEMLINE/tone-states/shinyguitar.state",
+        "parameters": [{"name": "Controller 101", "normalized_value": 0.9}],
+        "search": [{"name": "Volume", "values": [0.85, 0.90, 0.93]}]
+      }
+    ],
+    "pitch_bend_range": 2,
+    "send_bend_range": false,
+    "articulations": {
+      "normal": {"cc": {"110": 0}},
+      "palm_mute": {"cc": {"110": 96}, "gate": 0.85},
+      "staccato": {"gate": 0.4}
+    }
+  }
+]

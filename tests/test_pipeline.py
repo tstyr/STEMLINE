@@ -48,7 +48,7 @@ def pipeline(tmp_path, monkeypatch):
 
 def execute(job, **kwargs):
     runner.run(job, Options(**kwargs).model_dump(), lambda **event: None)
-    return json.loads((job/'result.json').read_text())
+    return json.loads((job/'result.json').read_text(encoding="utf-8"))
 
 
 def test_default_separates_first_routes_parts_and_loads_model_once(pipeline):

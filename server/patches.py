@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from server import budget
 from server.music import PROGRAMS, Note
+from server.articulations import clipped_note
 from server.options import Options, needs_stems
 
 router = APIRouter(prefix="/api")
@@ -148,9 +149,9 @@ def merge_plan(app, job_id, child_id):
         removed += 1
         # Preserve both outside portions of a sustained note crossing the selected boundaries.
         if note["start"] < start:
-            merged.append({**note, "end": start})
+            merged.append(clipped_note(note,note["start"],start))
         if note["end"] > end:
-            merged.append({**note, "start": end})
+            merged.append(clipped_note(note,end,note["end"]))
     additions = []
     for note in notes_for(child):
         if note["instrument"] in parts and note["start"] < end-start:

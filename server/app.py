@@ -218,6 +218,8 @@ async def lifespan(app):
     thread.start()
     yield
     STOP.set()
+    from server.tones import shutdown as shutdown_tones
+    shutdown_tones()
     with PROCESS_LOCK:
         for process in PROCESSES.values():
             if process.poll() is None:
@@ -289,9 +291,11 @@ def logout(request: Request):
 
 @app.get("/api/system")
 def system():
+    from server.setup import server_port
+    port = server_port()
     return {"engine": probe(), "instruments": [{"id": n, "label": LABELS.get(n, n)} for n in PROGRAMS],
             "providers": remote.available_providers(),
-            "connection": {"scheme": "Tailscale Serve → 127.0.0.1:8765", "port": 8765},
+            "connection": {"scheme": f"Tailscale Serve → 127.0.0.1:{port}", "port": port},
             "accuracy_verified": False}
 
 
@@ -623,8 +627,13 @@ from server.studio import router as studio_router
 from server.patches import router as patches_router
 from server.projects import router as projects_router
 from server.setup import router as setup_router
+from server.tones import router as tones_router
+from server.tone_demos import router as tone_demos_router
 app.include_router(studio_router)
 app.include_router(patches_router)
 app.include_router(projects_router)
 app.include_router(setup_router)
+app.include_router(tones_router)
+app.include_router(tone_demos_router)
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
+

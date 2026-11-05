@@ -173,7 +173,7 @@ def test_benchmark_generates_instrument_metrics_and_measures_same_clip(tmp_path)
     (tmp_path/'truth.mid').write_bytes(midi_bytes([note()]))
     manifest = tmp_path/'manifest.json'
     manifest.write_text(json.dumps({'dataset_kind':'synthetic-test-only', 'songs':[
-        {'id':'synthetic', 'audio':path.name,'reference':'truth.mid','duration':1}]}))
+        {'id':'synthetic', 'audio':path.name,'reference':'truth.mid','duration':1}]}), encoding="utf-8")
     seen = []
     def execute(directory, options, python):
         seen.append((options['mode'], (directory/'audio.wav').read_bytes()))

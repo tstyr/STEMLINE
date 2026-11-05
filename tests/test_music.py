@@ -84,7 +84,7 @@ def test_positive_synthetic_result_does_not_claim_goal_achieved(tmp_path):
     (tmp_path / "bad.mid").write_bytes(midi_bytes([note(pitch=70)]))
     manifest = {"baseline": {"source": "https://muscriptor.kyutai.org/"}, "candidate": {"kind": "automatic"},
                 "songs": [{"id": f"synthetic-{i}", "reference": "truth.mid", "baseline": "bad.mid", "candidate": "truth.mid"} for i in range(3)]}
-    path = tmp_path / "manifest.json";path.write_text(json.dumps(manifest))
+    path = tmp_path / "manifest.json";path.write_text(json.dumps(manifest), encoding="utf-8")
     result = evaluate(path, bootstrap_samples=100)
     assert result["onset_micro_f1_gain"] == 1
     assert not result["automatic_metric_gate_pass"]  # fewer than 20 test recordings

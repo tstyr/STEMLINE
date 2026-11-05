@@ -2,6 +2,7 @@
 .venv
 .engine
 .env
+.codex-remote-attachments
 output
 .git
 **/__pycache__

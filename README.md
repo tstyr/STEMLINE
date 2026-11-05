@@ -7,6 +7,7 @@
 
 v0.3の出力・テンポ・専門処理・範囲編集・歌詞再同期・TAB・GPU管理・再開は [Studioの操作手順](docs/studio-v03.md) を参照してください。
 v0.4の部分再採譜・プロジェクト保存/復元・導入チェックリスト・外部GPU予算は [ワークスペースの追加機能](docs/workspace-v04.md) を参照してください。精度分析はデバッグ用にまとめています。
+[Windows実機でのCPU検証記録](docs/windows-cpu-verification.md)：small/mediumの実推論、編集・復元・修正候補のAPI確認と実測RAM。GPUと実曲精度は未検証です。
 
 ## 現在の実装
 
@@ -20,6 +21,8 @@ v0.4の部分再採譜・プロジェクト保存/復元・導入チェックリ
 - 楽器・区間を指定した別ジョブでの再採譜、変更内容の確認・反映、競合検出と反映の取り消し。
 - 音源・採譜候補・編集・歌詞・テンポ・解析設定のプロジェクトZIP保存と、別プロジェクトへの復元。
 - 読み取り専用の導入チェックリスト、外部GPUの予算確保・新規送信停止・手入力による料金確認。
+- 分離音と採譜MIDIを使い、登録済みVST音源・エフェクトの近い設定を探索する「音色合わせ」（実験的）。シンセ・ギター・ベース・ドラムに対応し、最大3候補の試聴・設定ZIPを出力します。探索済み候補で最大30秒を複数パート再演奏し、分離ボーカルを重ねたWAVも作成できます。帯域別の強弱・左右の広がりを原音に合わせ、VST設定はstateと明示的なパラメータ値で復元します。[導入と制限](docs/tone-matching.md)。
+- ギター・ベースの[奏法指定](docs/articulations.md)：パームミュート、ハンマリング/プリング、単音のスライド/ベンド/ビブラート、スラップ等をノートへ手動指定。音源ごとのキースイッチ・CC登録でVST再生に反映し、プロジェクトや楽譜にも注記を保存します。奏法の自動判定ではありません。
 
 外部GPUと歌詞の設定は [追加機能の手順](docs/cloud-and-lyrics.md) を参照してください。
 外部GPUは既定で無効です。契約・APIキー・ワーカー配置後に利用を開始できます。有料APIへの接続試験は未実施です。
@@ -43,6 +46,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup.ps1
 # まずCPUで疎通。モデルと依存関係のダウンロードには時間・空き容量が必要
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithLyrics
 ```
+
+8765番を別アプリが使用している場合は、`Setup.ps1 -NoStart` で準備し、`Start.ps1 -Port 8876` で起動します。`Connect-Tailscale.ps1` と `Register-Startup.ps1` にも同じ `-Port 8876` を指定してください。起動スクリプトは選択したポートを診断用の `STEMLINE_PORT` に設定し、別アプリのポートを変更・停止しません。
 
 Hugging Faceで使うモデルの利用条件に同意し、処理PCのターミナルでログインします。
 トークンはチャットやWeb UIへ貼らず、CLIの入力欄に入力してください。
@@ -130,8 +135,9 @@ MIDI変換は「stem分離して採譜」が標準です。Demucsが必要で、
 保存先は `.data`（環境変数 `STEMLINE_DATA` で変更可）。AI環境を別場所に置く場合は `STEMLINE_ENGINE_PYTHON` を設定します。
 サーバー再起動後はログインし直します。解析結果は保持し、中断した解析は手動再実行できます。
 v0.3ではテンポ・拍子推定、テンポ変更の手動補正、楽譜MusicXML・PDF・TABに対応します。
-PDFにはMuseScore 4が必要です。本格的な楽器音源再生・音色の忠実な復元は未実装です。
+PDFにはMuseScore 4が必要です。音色合わせは別途VST・初期state・探索パラメータの登録が必要で、忠実な復元精度とWindows実機互換性は未検証です。既存のMIDI試聴は簡易音源のままです。
 
 配布ZIPの作成：`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Make-Package.ps1`
 
 MuScriptorのモデルはCC BY-NC 4.0。初期構成は個人の非商用利用向けです。
+

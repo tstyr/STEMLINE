@@ -7,7 +7,11 @@ __pycache__/
 *.zip
 *.egg-info/
 .env
+.codex-remote-attachments/
 output/
 evaluation/private/
 evaluation/manifest.json
 evaluation/report.json
+
+.tones/
+tone-states/

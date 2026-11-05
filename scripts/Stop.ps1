@@ -9,5 +9,11 @@ $expectedPython = (Resolve-Path -LiteralPath (Join-Path $projectRoot '.venv/Scri
 if ($serverProcess.ExecutablePath -ne $expectedPython -or $serverProcess.CommandLine -notmatch 'uvicorn server\.app:app') {
     throw 'The recorded PID does not match this project server. It has not been stopped.'
 }
-Stop-Process -Id $serverPid
+# Windows venv launchers can keep the real Python server in a child process.
+# Stop only children of this verified launcher that run the same app and arguments.
+$serverChildren = @(Get-CimInstance Win32_Process | Where-Object {
+    $_.ParentProcessId -eq $serverPid -and $_.CommandLine -match 'uvicorn server\.app:app'
+})
+foreach ($serverChild in $serverChildren) { Stop-Process -Id $serverChild.ProcessId -ErrorAction Stop }
+Stop-Process -Id $serverPid -ErrorAction SilentlyContinue
 Write-Host 'STEMLINE stopped. Remote jobs can continue on the provider; check its console if one was running.'

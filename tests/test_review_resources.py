@@ -108,7 +108,7 @@ def test_oom_retries_once_with_short_chunks_and_reuses_recovery(tmp_path,monkeyp
     result=transcribe_cached(**kwargs)
     assert calls==[40,35,15] and resets==[1]
     assert len(result)==2 and result[1]['start']==31
-    recovery=json.loads((tmp_path/'recovery.json').read_text())
+    recovery=json.loads((tmp_path/'recovery.json').read_text(encoding="utf-8"))
     assert recovery['recovered']
     again=transcribe_cached(**kwargs)
     assert again==result and calls==[40,35,15]
@@ -126,7 +126,7 @@ def test_oom_retry_stops_after_one_failure(tmp_path,monkeypatch):
     with pytest.raises(ResourceLimit):
         transcribe_cached(lambda:object(),tmp_path/'audio.wav',['voice'],'voice',Cache(tmp_path),{},lambda **kw:None,0,1)
     assert len(calls)==2
-    assert not json.loads((tmp_path/'recovery.json').read_text())['automatic_retry']
+    assert not json.loads((tmp_path/'recovery.json').read_text(encoding="utf-8"))['automatic_retry']
 
 
 def test_unrelated_engine_error_is_not_treated_as_memory_shortage(tmp_path,monkeypatch):

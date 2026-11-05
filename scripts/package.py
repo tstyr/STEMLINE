@@ -13,7 +13,8 @@ for name in folders:
     for path in (root / name).rglob("*"):
         if not path.is_file() or "__pycache__" in path.parts or path.suffix in {".pyc", ".log"}:
             continue
-        if name == "evaluation" and path.name not in {"__init__.py", "compare.py", "manifest.example.json"}:
+        if name == "evaluation" and (path.parent != root/"evaluation" or path.name not in {
+                "__init__.py", "compare.py", "pipeline.py", "manifest.example.json", "pipeline.example.json"}):
             continue
         if path.is_symlink() or not path.resolve().is_relative_to(root):
             raise RuntimeError(f"External path is not packaged: {path.name}")

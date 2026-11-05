@@ -49,7 +49,7 @@ def test_project_roundtrip_preserves_edits_words_timeline_and_never_submits(work
     assert client.put(f"/api/jobs/{identifier}/lyrics", json=lyrics).status_code == 200
     assert client.put(f"/api/jobs/{identifier}/timeline", json={"bpm": 97, "changes": [{"time": 3, "bpm": 110}]}).status_code == 200
     folder = server.DATA/"jobs"/identifier
-    (folder/"remote.json").write_text(json.dumps({"id": "private-remote-id", "api_key": "never-export-provider-key"}))
+    (folder/"remote.json").write_text(json.dumps({"id": "private-remote-id", "api_key": "never-export-provider-key"}), encoding="utf-8")
     response = client.get(f"/api/jobs/{identifier}/project")
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -328,6 +328,27 @@ def test_legacy_demo_audio_is_normalized_for_partial_gpu_jobs(tmp_path):
     assert rate == 44100 and audio.shape == (35280, 2)
 
 
+def test_custom_port_is_used_by_system_and_tailscale_diagnostics(workspace, monkeypatch):
+    from server import setup
+    monkeypatch.setenv('STEMLINE_PORT', '8876')
+    monkeypatch.setattr(setup.shutil, 'which', lambda _: '/test/tailscale')
+    proxy = ['http://127.0.0.1:8876']
+    class Output:
+        returncode = 0
+        stdout = ''
+    def run(args, **kwargs):
+        result = Output()
+        result.stdout = json.dumps({'BackendState':'Running'} if args[1]=='status' else {'Web':{'/':{'Proxy':proxy[0]}}})
+        return result
+    monkeypatch.setattr(setup.subprocess, 'run', run)
+    assert setup.tailscale_checks()['serving'] is True
+    assert workspace.get('/api/system').json()['connection']['port'] == 8876
+    checks = workspace.get('/api/setup/checklist').json()['checks']
+    assert '8876' in next(c for c in checks if c['id']=='serve')['detail']
+    proxy[0] = 'http://127.0.0.1:8765'
+    assert setup.tailscale_checks()['serving'] is False
+
+
 def test_refined_stems_and_optimization_options_survive_project_roundtrip(workspace, server):
     import numpy as np
     import soundfile as sf
@@ -383,7 +404,7 @@ def test_resource_preview_is_local_and_memory_retry_preserves_checkpoints(worksp
         conn.execute('UPDATE jobs SET status=?,options=? WHERE id=?',('failed',json.dumps(options),identifier))
     (directory/'checkpoints').mkdir()
     saved=directory/'checkpoints'/'kept.json'
-    saved.write_text('[]')
+    saved.write_text('[]', encoding="utf-8")
     server.atomic_json(directory/'recovery.json',{'kind':'out_of_memory','message':'test recovery'})
     job=workspace.get(f'/api/jobs/{identifier}').json()
     assert job['recovery']['kind']=='out_of_memory'
@@ -391,8 +412,8 @@ def test_resource_preview_is_local_and_memory_retry_preserves_checkpoints(worksp
     assert result.status_code==200
     updated=server.get_job(identifier)['options']
     assert updated['model']=='small' and updated['chunk_seconds']==30 and updated['memory_safe']
-    assert json.loads((directory/'options.json').read_text())==updated
-    assert saved.read_text()=='[]'
+    assert json.loads((directory/'options.json').read_text(encoding="utf-8"))==updated
+    assert saved.read_text(encoding="utf-8")=='[]'
 
 
 def test_memory_retry_never_resubmits_external_job_with_changed_options(workspace,server):

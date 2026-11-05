@@ -1,5 +1,7 @@
 # 検証記録
 
+2026-11-05のWindows実機・small/mediumのCPU実推論と196テストの結果は [windows-cpu-verification.md](windows-cpu-verification.md) を参照してください。以下はv0.4初期実装時の記録です。
+
 実施日：2026-10-31 / 対象：STEMLINE 0.4.0
 
 ## 実施済み
