@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101719"><title>STEMLINE — 音を、ノートに。</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><script src="/app.js" defer></script><script src="/studio.js" defer></script><script src="/workspace.js" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><script src="/app.js" defer></script><script src="/studio.js" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -76,7 +76,7 @@
         <div class="seek-row"><span id="windowLabel">0:00</span><input id="windowStart" type="range" min="0" max="1" step="0.1" value="0" aria-label="ピアノロールの表示開始位置"><span id="durationLabel"></span></div>
         <fieldset id="noteInspector" disabled><legend>選択したノート</legend><div class="inspector-grid"><label>楽器<select id="noteInstrument"></select></label><label>音高 / MIDI<input id="notePitch" type="number" min="0" max="127"></label><label>開始（秒）<input id="noteStart" type="number" min="0" step="0.01"></label><label>終了（秒）<input id="noteEnd" type="number" min="0.01" step="0.01"></label><button id="applyNote" class="secondary">反映</button><button id="deleteNote" class="text-button danger">削除</button></div></fieldset>
         <div class="editor-footer"><span id="saveState">未編集</span><span>ZIPには楽器別MIDI・全体MIDI・ノートJSONを含みます</span></div>
-        <div id="projectTools"></div><div id="studioPanel"></div><section id="lyricsPanel" class="lyrics-panel" hidden>
+        <div id="projectTools"></div><div id="studioPanel"></div><div id="tonePanel"></div><section id="lyricsPanel" class="lyrics-panel" hidden>
           <div class="section-title"><span class="step">04</span><h2>歌詞と同期</h2><span id="lyricsMethod" class="muted"></span></div>
           <div id="currentLyric" class="current-lyric" aria-live="off">音声を再生すると、現在の歌詞を表示します。</div>
           <p class="hint">行をクリックすると、その位置へ移動します。文字や行の時刻を直すと、その行の単語単位の同期は解除されます。</p>
@@ -100,3 +100,4 @@
   </section>
 </main>
 </body></html>
+

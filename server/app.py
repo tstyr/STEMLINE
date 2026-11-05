@@ -217,6 +217,8 @@ async def lifespan(app):
     thread.start()
     yield
     STOP.set()
+    from server.tones import shutdown as shutdown_tones
+    shutdown_tones()
     with PROCESS_LOCK:
         for process in PROCESSES.values():
             if process.poll() is None:
@@ -597,8 +599,11 @@ from server.studio import router as studio_router
 from server.patches import router as patches_router
 from server.projects import router as projects_router
 from server.setup import router as setup_router
+from server.tones import router as tones_router
 app.include_router(studio_router)
 app.include_router(patches_router)
 app.include_router(projects_router)
 app.include_router(setup_router)
+app.include_router(tones_router)
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
+

@@ -1,0 +1,144 @@
+"""Local, bounded sound matching. No trained-model accuracy claim is made."""
+import hashlib
+import json
+import math
+from pathlib import Path
+from typing import Literal
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from scipy.signal import stft
+
+PARTS = {"acoustic_guitar", "clean_electric_guitar", "distorted_electric_guitar",
+         "acoustic_bass", "electric_bass", "synth_lead", "synth_pad", "synth_strings"}
+SOURCES = {"bass", "guitar", "other", "accompaniment"}
+
+
+class Setting(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=160)
+    # Explicit finite choices handle switches as well as continuous controls.
+    values: list[float] = Field(min_length=1, max_length=32)
+
+    @model_validator(mode="after")
+    def valid(self):
+        if any(not math.isfinite(v) or not 0 <= v <= 1 for v in self.values):
+            raise ValueError("VSTパラメータは0〜1の有限値で指定してください")
+        if len(set(self.values)) != len(self.values):
+            raise ValueError("パラメータ候補が重複しています")
+        return self
+
+
+class Processor(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    plugin: str = Field(min_length=1, max_length=1000)
+    state: str = Field(min_length=1, max_length=1000)
+    search: list[Setting] = Field(default_factory=list, max_length=16)
+
+    @model_validator(mode="after")
+    def valid(self):
+        if not Path(self.plugin).is_absolute() or not Path(self.state).is_absolute():
+            raise ValueError("プラグインと初期stateは絶対パスで指定してください")
+        names = [s.name for s in self.search]
+        if len(names) != len(set(names)):
+            raise ValueError("探索するパラメータ名が重複しています")
+        return self
+
+
+class Profile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(pattern=r"^[a-z0-9_-]{1,50}$")
+    name: str = Field(min_length=1, max_length=100)
+    instruments: list[str] = Field(min_length=1, max_length=8)
+    chain: list[Processor] = Field(min_length=1, max_length=5)
+
+    @model_validator(mode="after")
+    def valid(self):
+        if set(self.instruments) - PARTS:
+            raise ValueError("対応するギター・ベース・シンセの楽器名を指定してください")
+        if not any(p.search for p in self.chain):
+            raise ValueError("少なくとも1つの探索パラメータが必要です")
+        return self
+
+
+class MatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    instrument: str
+    source: Literal["bass", "guitar", "other", "accompaniment"]
+    profile_id: str = Field(pattern=r"^[a-z0-9_-]{1,50}$")
+    start: float = Field(default=0, ge=0, le=1200, allow_inf_nan=False)
+    end: float = Field(gt=0, le=1200, allow_inf_nan=False)
+    trials: int = Field(default=24, ge=3, le=96)
+
+    @model_validator(mode="after")
+    def valid(self):
+        if self.instrument not in PARTS or not .25 <= self.end-self.start <= 12:
+            raise ValueError("対象楽器と0.25〜12秒の区間を指定してください")
+        return self
+
+
+def load_profiles(path):
+    if not Path(path).exists():
+        return []
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, list) or len(raw) > 32:
+        raise ValueError("音色プロファイルは32件以内の配列で指定してください")
+    profiles = [Profile.model_validate(p) for p in raw]
+    if len({p.id for p in profiles}) != len(profiles):
+        raise ValueError("音色プロファイルIDが重複しています")
+    return profiles
+
+
+def clip_notes(notes, body):
+    # Do not fabricate attacks for notes already sounding at the left boundary.
+    crossing = any(n["instrument"] == body.instrument and n["start"] < body.start < n["end"] for n in notes)
+    if crossing:
+        raise ValueError("音の途中から始まっています。開始位置をノートの開始より前にしてください")
+    seq = [{**n, "start": n["start"]-body.start, "end": min(n["end"], body.end)-body.start}
+           for n in notes if n["instrument"] == body.instrument and body.start <= n["start"] < body.end]
+    if not seq or len(seq) > 256:
+        raise ValueError("区間内の対象ノートを1〜256音にしてください")
+    return seq
+
+
+def fingerprint(notes, body):
+    return hashlib.sha256(json.dumps(clip_notes(notes, body), sort_keys=True).encode()).hexdigest()
+
+
+def features(audio, sr):
+    """Level-invariant multiresolution log spectra and relative RMS envelope."""
+    y = np.asarray(audio, dtype=np.float64)
+    if y.ndim == 2:
+        y = np.mean(y, axis=0)
+    if y.ndim != 1 or len(y) < 2048 or not np.all(np.isfinite(y)):
+        raise ValueError("比較できる有限の音声がありません")
+    rms = float(np.sqrt(np.mean(y*y)))
+    if rms < 1e-7:
+        raise ValueError("音声が無音です。区間・音域・音源設定を確認してください")
+    y = y/rms
+    spectra = []
+    for size in (512, 2048):
+        _, _, z = stft(y, fs=sr, nperseg=size, noverlap=size-size//4, boundary="zeros")
+        spectra.append(np.log1p(20*np.abs(z)))
+    frames = y[:len(y)//512*512].reshape(-1, 512)
+    envelope = np.log1p(np.sqrt(np.mean(frames*frames, axis=1)))
+    return spectra, envelope
+
+
+def distance(reference, candidate):
+    spectra, envelope = candidate
+    if any(a.shape != b.shape for a, b in zip(reference[0], spectra)) or envelope.shape != reference[1].shape:
+        raise ValueError("比較音声の長さが一致しません")
+    return float(sum(np.mean(np.abs(a-b)) for a, b in zip(reference[0], spectra))/2
+                 + .25*np.mean(np.abs(reference[1]-envelope)))
+
+
+def proposals(best, dimensions, trial, rng):
+    if trial == 0:
+        return tuple(-1 for _ in dimensions)  # Preserve the complete configured baseline.
+    if trial < 8:
+        return tuple(int(rng.integers(len(d))) for d in dimensions)
+    choice = list(best)
+    index = int(rng.integers(len(dimensions)))
+    choice[index] = int(rng.integers(len(dimensions[index])))
+    return tuple(choice)

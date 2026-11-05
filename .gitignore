@@ -11,3 +11,6 @@ output/
 evaluation/private/
 evaluation/manifest.json
 evaluation/report.json
+
+.tones/
+tone-states/
