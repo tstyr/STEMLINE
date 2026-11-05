@@ -52,7 +52,7 @@ window.Tones = (() => {
     if ([...$('toneProfile').options].some(p => p.value === old)) $('toneProfile').value = old;
     const sourceValid = [...$('toneSource').selectedOptions].some(option => !option.disabled);
     const selectedProfile=config.profiles.find(p=>p.id===$('toneProfile').value);
-    $('toneArtHint').textContent=selectedProfile ? '登録済みの奏法: '+((selectedProfile.articulations||[]).map(k=>ART_LABELS[k]||k).join(' / ')||'なし')+'。単音のベンド・スライド・ビブラートは音源と同じベンド範囲（'+(selectedProfile.pitch_bend_range||2)+'半音）で再生します。' : '';
+    $('toneArtHint').textContent=selectedProfile && STRING_PARTS.has(part) ? '登録済みの奏法: '+((selectedProfile.articulations||[]).map(k=>ART_LABELS[k]||k).join(' / ')||'なし')+'。単音のベンド・スライド・ビブラートは音源と同じベンド範囲（'+(selectedProfile.pitch_bend_range||2)+'半音）で再生します。' : '';
     $('toneRun').disabled = !config.ready || !$('toneProfile').value || !sourceValid || current?.status === 'running' || demoCurrent?.status === 'running';
     updateDemoButton();
   }
