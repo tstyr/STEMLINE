@@ -48,6 +48,9 @@ def fingerings(notes, settings=None):
         for (index, note), (string, fret) in zip(group, best):
             assigned[index] = {"string": string or None, "fret": fret if string else None, "pitch": note["pitch"],
                                "start": note["start"], "end": note["end"]}
+            if note.get("articulation"):
+                from copy import deepcopy
+                assigned[index]["articulation"] = deepcopy(note["articulation"])
             if not string:
                 warnings.append(f"{note['start']:.2f}秒の音高{note['pitch']}を同時に運指できません")
         fretted = [f for s, f in best if s and f > 0]

@@ -13,6 +13,7 @@ window.Tones = (() => {
       <label>探索回数<select id="toneTrials"><option value="12">12回</option><option value="24" selected>24回</option><option value="48">48回</option><option value="96">96回</option></select></label>
     </div>
     <p class="hint">音が鳴り始める前から0.25〜12秒を指定。ドラムは分離したdrumsとドラム用音源を選びます。otherには複数楽器が残る場合があります。ギターは「伴奏の追加分離」でguitarを用意すると比較しやすくなります。</p>
+    <p id="toneArtHint" class="hint"></p>
     <div class="studio-buttons"><button id="toneRun" class="secondary" disabled>近い音色を探す</button><button id="toneCancel" class="text-button" hidden>探索を中止</button><button id="toneRefresh" class="text-button">導入状態・履歴を更新</button></div>
     <p id="toneStatus" class="studio-status" role="status"></p>
     <div id="toneResults"></div><div id="toneHistory" class="studio-buttons"></div>
@@ -50,6 +51,8 @@ window.Tones = (() => {
     }
     if ([...$('toneProfile').options].some(p => p.value === old)) $('toneProfile').value = old;
     const sourceValid = [...$('toneSource').selectedOptions].some(option => !option.disabled);
+    const selectedProfile=config.profiles.find(p=>p.id===$('toneProfile').value);
+    $('toneArtHint').textContent=selectedProfile ? '登録済みの奏法: '+((selectedProfile.articulations||[]).map(k=>ART_LABELS[k]||k).join(' / ')||'なし')+'。単音のベンド・スライド・ビブラートは音源と同じベンド範囲（'+(selectedProfile.pitch_bend_range||2)+'半音）で再生します。' : '';
     $('toneRun').disabled = !config.ready || !$('toneProfile').value || !sourceValid || current?.status === 'running' || demoCurrent?.status === 'running';
     updateDemoButton();
   }
@@ -59,6 +62,7 @@ window.Tones = (() => {
     else $('toneSource').value = [...$('toneSource').options].find(p => ($('tonePart').value === 'drums') === (p.value === 'drums'))?.value || '';
     choices();
   };
+  $('toneProfile').onchange=choices;
   function render(data, job) {
     current = data; $('toneCancel').hidden = data?.status !== 'running'; choices();
     $('toneResults').replaceChildren();

@@ -55,6 +55,7 @@ def capabilities():
         return {"ready": False, "profiles": [], "message": "処理PCの音色プロファイル設定を確認してください"}
     ready = probe() if available else False
     public = [{"id": p.id, "name": p.name, "instruments": p.instruments,
+               "articulations": sorted(set(p.articulations)-{"normal"}), "pitch_bend_range": p.pitch_bend_range,
                "available": all(Path(c.plugin).exists() and Path(c.state).is_file() for c in p.chain)} for p in available]
     return {"ready": ready and any(p["available"] for p in public), "profiles": public,
             "message": "実験的な音色探索です。処理PC上の音源・エフェクトを使います。" if ready
@@ -140,6 +141,10 @@ def create(job_id: str, body: MatchRequest):
         if not all(Path(p.plugin).exists() and Path(p.state).is_file() for p in profile.chain):
             raise ValueError("処理PCにプラグインまたは初期stateがありません")
         seq = clip_notes(notes, body)
+        from server.articulations import uses_articulations
+        if uses_articulations(seq, profile):
+            from server.tone import phrase_midi
+            phrase_midi(seq, profile)  # Fail before starting native code on unsupported techniques.
         source = app.DATA/"jobs"/job_id/f"stem_{body.source}.wav"
         if not source.is_file():
             raise ValueError("選択した分離音がありません。分離・伴奏の追加分離を実行してください")
@@ -250,8 +255,12 @@ def download(job_id: str, run_id: str):
         from server.tone import Profile, phrase_midi
         profile = Profile.model_validate(request["profile"])
         archive.writestr("playback.mid", phrase_midi(request["notes"], profile))
+        from server.articulations import uses_articulations, LEAD
         archive.writestr("playback.json", json.dumps({"note_map": profile.note_map,
-                          "midi_channel": profile.midi_channel or (10 if "drums" in profile.instruments else 1)}))
+                          "midi_channel": profile.midi_channel or (10 if "drums" in profile.instruments else 1),
+                          "lead_seconds": LEAD if uses_articulations(request["notes"], profile) else 0,
+                          "pitch_bend_range": profile.pitch_bend_range, "send_bend_range": profile.send_bend_range,
+                          "articulations": profile.model_dump()["articulations"]}))
         for candidate in data["result"]["candidates"]:
             child = folder/candidate["id"]
             for path in child.iterdir():
@@ -260,6 +269,8 @@ def download(job_id: str, run_id: str):
         archive.writestr("README.txt", "探索結果は実験的です。stateはDawDreamer専用形式で、DAW共通プリセットではありません。\n"
                           "settings.jsonのnormalized_valueは0〜1のホスト値です。実単位・ノブ表示値とは異なります。\n"
                           "同じプラグイン・バージョンと元のサンプルライブラリが必要です。\n"
+                          "奏法付きplayback.midには0.2秒の準備区間があります（playback.jsonのlead_secondsを参照）。VSTデモでは除去済みです。\n"
+                          "phrase.midは通常のノートと奏法注記、playback.midは音源固有のキースイッチ・CC・ベンドを含みます。\n"
                           "音源・エフェクト本体は含みません。プロジェクトZIPとは別に保存してください。\n")
     return Response(buffer.getvalue(), media_type="application/zip",
                     headers={"Content-Disposition": 'attachment; filename="stemline-tones.zip"'})

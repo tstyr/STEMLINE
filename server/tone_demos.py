@@ -80,6 +80,10 @@ def create(job_id: str, body: DemoRequest):
             if not isinstance(settings, list) or len(settings) != len(profile.chain):
                 raise ValueError("候補のsettings.jsonを復元できません。音色探索を再実行してください")
             seq, preroll = demo_notes(notes, instrument, body.start, body.end)
+            from server.articulations import uses_articulations
+            if uses_articulations(seq, profile):
+                from server.tone import phrase_midi
+                phrase_midi(seq, profile)
             layers.append({"instrument": instrument, "source": source, "run_id": selected.run_id,
                            "candidate": selected.candidate, "profile": profile.model_dump(),
                            "settings": settings, "notes": seq, "preroll": preroll})
