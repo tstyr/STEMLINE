@@ -113,7 +113,13 @@ def run(job_dir, options, emit):
             targets = [(stem, instruments) for stem, instruments in targets
                        if instruments and not activity.get(stem, {}).get("silent", False)]
             for i, (stem, instruments) in enumerate(targets):
-                notes = transcribe_cached(load_model, job_dir/f"stem_{stem}.wav", instruments,
+                # A broad accompaniment list is a conditioning prompt, not just
+                # an output filter. It can suppress guitars or hallucinate parts.
+                # Discover instruments first, then enforce the routing boundary.
+                automatic = (options.get("accompaniment_auto", True) and
+                             stem in {"other", "accompaniment"} and not chosen)
+                conditioning = [] if automatic else instruments
+                notes = transcribe_cached(load_model, job_dir/f"stem_{stem}.wav", conditioning,
                     stem+"の採譜", cache, settings, emit, .21+i*.29/len(targets), .21+(i+1)*.29/len(targets), activity=activity.get(stem), reset_model=reset_model)
                 separated.extend(n for n in notes if n["instrument"] in instruments)
                 record_resources(stem+"採譜後")
@@ -150,7 +156,7 @@ def run(job_dir, options, emit):
               "separation": {**separation_config, "refine_other": bool(options.get("refine_other"))} if need_stems else None,
               "activity": activity, "runtime": runtime, "resources":resource_report,
               "recovery_events":getattr(cache,"resource_events",[]),
-              "note": "分離後の採譜を標準にしています。精度は実曲で比較してください。自動選択・専門処理は実験的です。"}
+              "note": "伴奏の楽器を自動判別してから振り分けます。分離候補と原曲候補の優劣は音源で変わるため、比較モードも確認してください。"}
     if do_lyrics:
         from server.lyrics import extract
         lyric_settings = {k: v for k, v in options.items() if k.startswith("lyrics_")}

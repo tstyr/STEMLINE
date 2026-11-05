@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from evaluation.multtipop import preserve, validate_pair
+from evaluation.multtipop import prepare, preserve, validate_pair
 from server.music import midi_bytes
 
 
@@ -48,3 +48,11 @@ def test_resumed_download_never_overwrites_different_local_content(tmp_path):
     with pytest.raises(ValueError, match="既存ファイル"):
         preserve(path, b"different")
     assert path.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize('identifiers,split', [(['../escape'],'test'), (['same','same'],'test'), (['valid'],'train'), ([], 'dev')])
+def test_dataset_selection_validated_before_network_or_files(tmp_path, identifiers, split):
+    output = tmp_path/'data'
+    with pytest.raises(ValueError):
+        prepare(output, song_ids=identifiers, split=split)
+    assert not output.exists()

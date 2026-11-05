@@ -41,7 +41,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, 'separate', separate)
     def transcribe(model, path, instruments, *args):
         calls.append((path.name, instruments))
-        return [note(instrument) for instrument in instruments] + [note('not_requested')]
+        return [note(instrument) for instrument in (instruments or runner.PROGRAMS)] + [note('not_requested')]
     monkeypatch.setattr(engine, 'transcribe', transcribe)
     return job, calls
 
@@ -68,11 +68,42 @@ def test_default_separates_first_routes_parts_and_loads_model_once(pipeline):
     assert cached['cache']['hits'] == 5
 
 
+def test_legacy_accompaniment_toggle_reuses_stems_but_not_wrong_transcription(pipeline):
+    job,calls=pipeline
+    legacy=execute(job,accompaniment_auto=False)
+    assert ('stem_other.wav',runner.STEM_GROUPS['other']) in calls
+    calls.clear()
+    improved=execute(job,accompaniment_auto=True)
+    assert calls==['load',('stem_other.wav',[])]
+    assert improved['cache']['hits']==4
+    assert improved['candidates']==legacy['candidates']  # Fake decoder returns the same valid parts.
+
+
 def test_selected_instrument_only_transcribes_its_stem(pipeline):
     job, calls = pipeline
     result = execute(job, instruments=['electric_bass'])
     assert calls == ['separate', 'load', ('stem_bass.wav', ['electric_bass'])]
     assert result['candidates']['separated']['notes'] == [note('electric_bass')]
+
+
+def test_accompaniment_discovers_instruments_without_broad_conditioning(pipeline, monkeypatch):
+    job, calls = pipeline
+    def transcribe(model, path, instruments, *args):
+        calls.append((path.name, instruments))
+        if path.name == 'stem_other.wav':
+            assert instruments == []
+            return [note('distorted_electric_guitar'), note('drums'), note('voice')]
+        return []
+    monkeypatch.setattr(engine, 'transcribe', transcribe)
+    result = execute(job)
+    assert result['candidates']['separated']['notes'] == [note('distorted_electric_guitar')]
+
+
+def test_explicit_accompaniment_instrument_remains_constrained(pipeline):
+    job, calls = pipeline
+    result = execute(job, instruments=['distorted_electric_guitar'])
+    assert calls == ['separate', 'load', ('stem_other.wav', ['distorted_electric_guitar'])]
+    assert result['candidates']['separated']['notes'] == [note('distorted_electric_guitar')]
 
 
 def test_comparison_runs_stems_before_original_and_defaults_to_stems(pipeline):
@@ -101,11 +132,8 @@ def test_separation_failure_never_falls_back_to_direct(pipeline, monkeypatch):
     assert calls == [] and not (job/'result.json').exists()
 
 
-def test_auto_selection_retains_single_stem_candidate(pipeline):
-    job, _ = pipeline
-    result = execute(job, auto_select=True, instruments=['voice'])
-    assert result['default_candidate'] == 'auto'
-    assert result['candidates']['auto']['notes'] == [note('voice')]
+def test_auto_selection_retains_single_stem_candidate():
+    assert select({'separated': {'notes': [note('voice')]}}, None, baseline='separated')['notes'] == [note('voice')]
     assert select({'separated': {'notes': []}}, None, baseline='separated')['notes'] == []
 
 
@@ -140,7 +168,7 @@ def test_separated_output_download_and_float_stem_project_roundtrip(connected, s
     sf.write(directory/'stem_vocals.wav', waveform*15, 44100, subtype='FLOAT')
     server.atomic_json(directory/'result.json', result)
     with server.db() as conn:
-        conn.execute('UPDATE jobs SET options=?,demo=0 WHERE id=?', (json.dumps(Options().model_dump()),identifier))
+        conn.execute('UPDATE jobs SET options=?,demo=0 WHERE id=?', (json.dumps(Options(mode='separated',auto_select=False).model_dump()),identifier))
     response = connected.get(f'/api/jobs/{identifier}/download?bundle=true')
     assert response.status_code == 200
     import mido

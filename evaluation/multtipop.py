@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -53,10 +54,14 @@ def validate_pair(folder, metadata):
     return expected, len(notes)
 
 
-def prepare(output, download_audio=False):
+def prepare(output, download_audio=False, song_ids=SONGS, split="dev"):
     import httpx
     import imageio_ffmpeg
 
+    if split not in {"dev", "test"} or not song_ids or len(set(song_ids)) != len(song_ids):
+        raise ValueError("splitと重複しない音源IDを確認してください")
+    if any(not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", identifier) for identifier in song_ids):
+        raise ValueError("音源IDの形式を確認してください")
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     if download_audio and not shutil.which("uvx"):
@@ -71,15 +76,15 @@ def prepare(output, download_audio=False):
             shutil.copy2(ffmpeg, local_ffmpeg)
     songs, provenance = [], []
     with httpx.Client(follow_redirects=True, timeout=30, trust_env=False) as client:
-        for identifier in SONGS:
+        for identifier in song_ids:
             folder = output / identifier
             folder.mkdir(exist_ok=True)
             for name in ("meta.json", "aligned.mid"):
-                response = client.get(f"{BASE}/dev/{identifier}/{name}")
+                response = client.get(f"{BASE}/{split}/{identifier}/{name}")
                 response.raise_for_status()
                 preserve(folder / name, response.content)
             metadata = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
-            if metadata["split_name"] != "dev" or metadata["id"] != identifier:
+            if metadata["split_name"] != split or metadata["id"] != identifier:
                 raise ValueError("metadataのIDまたはsplitが一致しません")
             # Validate references before downloading a copyrighted audio excerpt.
             if digest(folder / "aligned.mid") != metadata["aligned_midi_checksum"]:
@@ -109,18 +114,20 @@ def prepare(output, download_audio=False):
             songs.append({"id": identifier, "audio": f"{identifier}/audio.wav",
                 "reference": f"{identifier}/aligned.mid", "start": 0,
                 "duration": duration, "instruments": []})
-            provenance.append({"id": identifier, "metadata_url": f"{BASE}/dev/{identifier}/meta.json",
+            provenance.append({"id": identifier, "metadata_url": f"{BASE}/{split}/{identifier}/meta.json",
                 "youtube": youtube, "reference_sha256": digest(folder / "aligned.mid"),
                 "metadata_sha256": digest(folder / "meta.json"), "audio_sha256": digest(recording),
                 "reference_notes": count, "duration": duration})
             print(f"{identifier}: {duration:.3f}s / reference {count} notes", flush=True)
-    manifest = {"dataset_kind": "real-recordings-development-MulTTiPop", "songs": songs}
-    record = {"repository": REPOSITORY, "revision": REVISION, "split": "dev",
+    kind = "development" if split == "dev" else "test-holdout"
+    manifest = {"dataset_kind": f"real-recordings-{kind}-MulTTiPop", "songs": songs}
+    record = {"repository": REPOSITORY, "revision": REVISION, "split": split,
         "source": "https://gclef-cmu.org/multtipop/", "midi_license": "CC-BY-4.0",
         "audio_license": "Original recording copyrights; local evaluation only; do not redistribute",
         "reference_policy": "Original aligned MIDI unchanged; reject unclosed notes",
         "limitations": ["Aligned community MIDI may omit or duplicate parts and use surrogate GM programs",
-            "Three selected development excerpts are not a held-out representative benchmark",
+            ("Three selected development excerpts are not a held-out representative benchmark" if split == "dev"
+             else "Selected test excerpts alone are not a representative full benchmark"),
             "This dataset and its reference MIDI must not be used to train models"], "songs": provenance}
     for name, data in (("manifest.json", manifest), ("provenance.json", record)):
         preserve(output / name, (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
@@ -131,8 +138,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--download-audio", action="store_true")
+    parser.add_argument("--split", choices=["dev", "test"], default="dev")
+    parser.add_argument("--song-ids", nargs="+", default=SONGS)
     args = parser.parse_args()
-    prepare(args.output, args.download_audio)
+    prepare(args.output, args.download_audio, args.song_ids, args.split)
 
 
 if __name__ == "__main__":

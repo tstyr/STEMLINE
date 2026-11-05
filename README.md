@@ -9,6 +9,7 @@ v0.3の出力・テンポ・専門処理・範囲編集・歌詞再同期・TAB�
 v0.4の部分再採譜・プロジェクト保存/復元・導入チェックリスト・外部GPU予算は [ワークスペースの追加機能](docs/workspace-v04.md) を参照してください。精度分析はデバッグ用にまとめています。
 [Windows実機でのCPU検証記録](docs/windows-cpu-verification.md)：small/mediumの合成音での実推論、編集・復元・修正候補のAPI確認と実測RAM。GPUは未検証です。
 [実録音バンド曲と対応MIDIの比較](docs/band-benchmark.md)：MulTTiPopの3区間を使い、直接採譜とstem分離後の採譜をCPUで測定する手順と結果。
+[伴奏判別のF1修正と6区間の再測定](docs/f1-improvement.md)：元の3曲で改善、追加testでは退行も確認。従来方式との切り替えと全測定値を記録しています。
 
 ## 現在の実装
 

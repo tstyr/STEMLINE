@@ -363,7 +363,7 @@ def test_refined_stems_and_optimization_options_survive_project_roundtrip(worksp
     with server.db() as conn:
         conn.execute('UPDATE jobs SET demo=0,options=? WHERE id=?',(json.dumps({
             'mode':'separated','separation_quality':'quality','refine_other':True,
-            'skip_silence':False,'silence_db':-100}),identifier))
+            'skip_silence':False,'silence_db':-100,'accompaniment_auto':False}),identifier))
     response=client.get(f'/api/jobs/{identifier}/project?include_stems=true')
     assert response.status_code==200
     restored=client.post('/api/projects/import',files={'file':('project.zip',response.content)})
@@ -372,8 +372,26 @@ def test_refined_stems_and_optimization_options_survive_project_roundtrip(worksp
     assert set(job['result']['stems'])=={'piano','guitar','accompaniment'}
     assert job['options']['separation_quality']=='quality' and job['options']['refine_other']
     assert job['options']['skip_silence'] is False and job['options']['silence_db']==-100
+    assert job['options']['accompaniment_auto'] is False
     for stem in job['result']['stems']:
         assert client.get(f'/api/jobs/{job["id"]}/audio?stem={stem}').status_code==200
+
+
+def test_legacy_project_without_accompaniment_setting_preserves_legacy_policy(workspace):
+    import io
+    import zipfile
+    identifier=demo(workspace)
+    exported=workspace.get(f'/api/jobs/{identifier}/project')
+    buffer=io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(exported.content)) as source, zipfile.ZipFile(buffer,'w') as target:
+        metadata=json.loads(source.read('project.json'))
+        metadata['options'].pop('accompaniment_auto',None)
+        target.writestr('project.json',json.dumps(metadata))
+        target.writestr('audio.wav',source.read('audio.wav'))
+    response=workspace.post('/api/projects/import',files={'file':('legacy.zip',buffer.getvalue())})
+    assert response.status_code==201
+    restored=workspace.get('/api/jobs/'+response.json()['id']).json()
+    assert restored['options']['accompaniment_auto'] is False
 
 
 def test_priority_review_accepts_unsaved_notes_and_keeps_job_files(workspace,server):

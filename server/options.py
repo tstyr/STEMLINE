@@ -29,6 +29,7 @@ class Options(BaseModel):
     lyrics_source: Literal["original", "vocals"] = "original"
     separation_quality: Literal["fast", "standard", "quality"] = "standard"
     refine_other: bool = False
+    accompaniment_auto: bool = True
     skip_silence: bool = True
     silence_db: float = Field(default=-80, ge=-120, le=-40, allow_inf_nan=False)
     specialists: bool = False

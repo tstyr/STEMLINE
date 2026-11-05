@@ -101,7 +101,7 @@ def export_project(job_id: str, include_stems: bool = False):
         folder = app.DATA/"jobs"/job_id
         names = {"audio.wav"} | ({n for n in STEMS if (folder/n).is_file()} if include_stems else set())
         # Whitelisted data only: no access keys, provider state, executable files, logs or model weights.
-        options = Options.model_validate({**job["options"], "mode": job["options"].get("mode") if job["options"].get("mode") in {"separated", "direct", "compare"} else "direct",
+        options = Options.model_validate({**job["options"], "accompaniment_auto": job["options"].get("accompaniment_auto", False), "mode": job["options"].get("mode") if job["options"].get("mode") in {"separated", "direct", "compare"} else "direct",
                                           "remote_consent": False}).model_dump()
         result = clean_result(job["result"], job["duration"])
         result["stems"] = [n[5:-4] for n in sorted(names & STEMS)]
@@ -153,7 +153,8 @@ def restore(app, archive_path):
             if not isinstance(metadata.get("options"), dict) or not isinstance(metadata.get("sha256"), dict):
                 raise ValueError("解析設定・ハッシュの形式が不正です")
             # Validate options before creating files; restored jobs are completed, never submitted.
-            options = Options.model_validate({**metadata["options"], "remote_consent": False}).model_dump()
+            options = Options.model_validate({**metadata["options"],
+                "accompaniment_auto": metadata["options"].get("accompaniment_auto", False), "remote_consent": False}).model_dump()
             directory.mkdir()
             for name in set(names)-{"project.json"}:
                 with archive.open(name) as source, (directory/name).open("wb") as destination:

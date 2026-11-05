@@ -65,7 +65,7 @@ def benchmark(manifest_path, output, variants, model='small', device='auto', eng
     for name, options in variants.items():
         if name == 'direct' or not name.replace('-', '').replace('_', '').isalnum():
             raise ValueError('比較候補名を確認してください')
-        selected = Options.model_validate({**options, 'model': model, 'device': device, 'mode': 'separated',
+        selected = Options.model_validate({'auto_select': False, **options, 'model': model, 'device': device, 'mode': 'separated',
             'backend': 'local', 'task': 'midi', 'remote_consent': False, 'use_cache': cache_mode=='warm'})
         configurations[name] = selected.model_dump()
     if output.exists() and any(output.iterdir()):
@@ -151,11 +151,14 @@ def main():
     parser.add_argument('--refine-other', action='store_true')
     parser.add_argument('--specialists', action='store_true')
     parser.add_argument('--auto-select', action='store_true')
+    parser.add_argument('--legacy-accompaniment', action='store_true',
+                        help='Compare the previous broad accompaniment conditioning instead of automatic discovery')
     parser.add_argument('--chunk-seconds', type=int, choices=[0, 30, 60], default=0)
     parser.add_argument('--cache-mode', choices=['cold', 'warm'], default='cold')
     parser.add_argument('--engine-python')
     args = parser.parse_args()
     variants = {quality: {'separation_quality': quality, 'refine_other': args.refine_other,
+        'accompaniment_auto': not args.legacy_accompaniment,
         'specialists': args.specialists, 'auto_select': args.auto_select, 'chunk_seconds': args.chunk_seconds} for quality in args.qualities}
     result = benchmark(args.manifest, args.output, variants, args.model, args.device, args.engine_python, args.cache_mode)
     for name, delta in result['delta_vs_direct'].items():

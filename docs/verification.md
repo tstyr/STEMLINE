@@ -2,6 +2,7 @@
 
 2026-11-05のWindows実機・small/mediumのCPU実推論と196テストの結果は [windows-cpu-verification.md](windows-cpu-verification.md) を参照してください。以下はv0.4初期実装時の記録です。
 同日の実録音バンド3区間と正解MIDIによる比較は [band-benchmark.md](band-benchmark.md) を参照してください。取得データの整合性検証を追加した後の自動テストは199件成功しました。
+伴奏判別修正後の207テストと、dev/test計6区間の結果は [f1-improvement.md](f1-improvement.md) に記録しています。
 
 実施日：2026-10-31 / 対象：STEMLINE 0.4.0
 
