@@ -3,6 +3,8 @@ import argparse
 import json
 import shutil
 import tempfile
+import hashlib
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +13,28 @@ import soundfile as sf
 from server.tone import Profile, distance, features, drum_distance, drum_features, phrase_midi, proposals
 
 SR = 44100
+
+
+@lru_cache(maxsize=32)
+def _code_digest(files):
+    digest = hashlib.sha256()
+    for filename, relative, _, _ in files:
+        digest.update(relative.encode())
+        with open(filename, "rb") as stream:
+            for chunk in iter(lambda: stream.read(1024*1024), b""):
+                digest.update(chunk)
+    return digest.hexdigest()
+
+
+def plugin_digest(path):
+    """Hash native code, not sample libraries. Cache until size/mtime changes."""
+    path = Path(path)
+    files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file() and
+             (p.suffix.lower() in {".so", ".dll", ".vst3"} or "MacOS" in p.parts))
+    if not files:
+        return None
+    return _code_digest(tuple((str(p.resolve()), p.name if p == path else p.relative_to(path).as_posix(),
+                               p.stat().st_size, p.stat().st_mtime_ns) for p in files))
 
 
 def write_json(path, value):
@@ -27,26 +51,74 @@ class VSTChain:
         self.processors = [self.engine.make_plugin_processor(f"tone_{i}", p.plugin) for i, p in enumerate(profile.chain)]
         self.profile = profile
         self.controls = []
+        self.bindings = []
+        self.parameter_indices = []
+        self.plugin_digests = [plugin_digest(p.plugin) for p in profile.chain]
+        self.active_parameters = {}
         graph = []
         for i, (processor, config) in enumerate(zip(self.processors, profile.chain)):
             if processor.load_state(config.state) is False:
                 raise ValueError("初期stateを読み込めませんでした")
             descriptions = processor.get_parameters_description()
+            bindings = {}
+            for item in descriptions:
+                # Some VSTs expose a dynamic display label (e.g. "FX A1 -")
+                # separately from the stable host name ("FX A1 Param 1").
+                for name in {item["name"], processor.get_parameter_name(item["index"])}:
+                    indices = bindings.setdefault(name, [])
+                    if item["index"] not in indices:
+                        indices.append(item["index"])
+            self.bindings.append(bindings)
+            self.parameter_indices.append({p["index"] for p in descriptions})
+            for setting in config.parameters:
+                if len(bindings.get(setting.name, [])) != 1:
+                    raise ValueError(f"固定パラメータ名を一意に特定できません: {setting.name}")
             for setting in config.search:
-                matching = [p for p in descriptions if p["name"] == setting.name]
+                matching = bindings.get(setting.name, [])
                 if len(matching) != 1:
                     raise ValueError(f"探索パラメータ名を一意に特定できません: {setting.name}")
-                self.controls.append((i, matching[0]["index"], setting))
+                self.controls.append((i, matching[0], setting))
             graph.append((processor, [] if i == 0 else [self.processors[i-1].get_name()]))
         self.engine.load_graph(graph)
 
-    def render(self, choice, notes, seconds):
+    def render(self, choice, notes, seconds, *, settings=None):
+        self.active_parameters = {}
         for processor, config in zip(self.processors, self.profile.chain):
             if processor.load_state(config.state) is False:
                 raise ValueError("初期stateを読み込めませんでした")
+        for i, config in enumerate(self.profile.chain):
+            for setting in config.parameters:
+                self._set(i, self.bindings[i][setting.name][0], setting.normalized_value)
+        if settings is not None:
+            if not isinstance(settings, list) or len(settings) != len(self.processors):
+                raise ValueError("保存した音色設定のチェーンが一致しません")
+            for i, snapshot in enumerate(settings):
+                if snapshot.get("plugin") != Path(self.profile.chain[i].plugin).name:
+                    raise ValueError("保存した音源とプロファイルの音源が一致しません")
+                values = snapshot.get("parameters")
+                if not isinstance(values, list) or len(values) > 8192:
+                    raise ValueError("保存したパラメータ値が不正です")
+                for item in values:
+                    from server.tone import ParameterValue
+                    setting = ParameterValue.model_validate({k: item[k] for k in ("name", "normalized_value")})
+                    if setting.name.startswith(("MIDI Ch.", "MIDI CC ")):
+                        continue
+                    indices = self.bindings[i].get(setting.name, [])
+                    if len(indices) != 1:
+                        # Dynamic VST display names can differ after loading a
+                        # patch. An exact native-code identity makes its stored
+                        # index safe; never guess across plugin versions.
+                        index = item.get("index")
+                        if (snapshot.get("plugin_sha256") and
+                                snapshot["plugin_sha256"] == self.plugin_digests[i] and
+                                isinstance(index, int) and index in self.parameter_indices[i]):
+                            indices = [index]
+                        else:
+                            raise ValueError(f"保存パラメータ名を一意に特定できません。音色探索を再実行してください: {setting.name}")
+                    self._set(i, indices[0], setting.normalized_value)
         for value, (i, index, setting) in zip(choice, self.controls):
             if value >= 0:
-                self.processors[i].set_parameter(index, setting.values[value])
+                self._set(i, index, setting.values[value])
         synth = self.processors[0]
         synth.clear_midi()
         if "drums" in self.profile.instruments or self.profile.midi_channel is not None:
@@ -63,14 +135,22 @@ class VSTChain:
         audio = self.engine.get_audio()
         return np.asarray(audio, dtype=np.float32)
 
+    def _set(self, processor, index, value):
+        if self.processors[processor].set_parameter(index, value) is False:
+            raise ValueError("音色パラメータを適用できませんでした")
+        self.active_parameters[processor, index] = float(value)
+
     def save(self, folder):
         settings = []
         for i, (processor, config) in enumerate(zip(self.processors, self.profile.chain)):
             if processor.save_state(str(folder/f"processor-{i}.state")) is False:
                 raise ValueError("音色stateを保存できませんでした")
             settings.append({"plugin": Path(config.plugin).name, "state": f"processor-{i}.state",
+                             "plugin_sha256": plugin_digest(config.plugin),
                              "parameters": [{"index": int(index), "name": processor.get_parameter_name(index),
-                                             "normalized_value": float(value)} for index, value in processor.get_patch()]})
+                                             "normalized_value": self.active_parameters.get((i, index), float(value))}
+                                            for index, value in processor.get_patch()
+                                            if not processor.get_parameter_name(index).startswith(("MIDI Ch.", "MIDI CC "))]})
         write_json(folder/"settings.json", settings)
 
 
@@ -142,12 +222,16 @@ def match(folder, renderer_factory=VSTChain):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-dir", type=Path)
+    parser.add_argument("--demo-dir", type=Path)
     parser.add_argument("--probe", action="store_true")
     parser.add_argument("--inspect", type=Path)
     parser.add_argument("--save-state", type=Path)
     parser.add_argument("--edit", action="store_true")
     args = parser.parse_args()
-    if args.run_dir:
+    if args.demo_dir:
+        from server.tone_demo import render_demo
+        render_demo(args.demo_dir)
+    elif args.run_dir:
         match(args.run_dir)
     else:
         import dawdreamer as daw

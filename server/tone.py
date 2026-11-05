@@ -29,11 +29,19 @@ class Setting(BaseModel):
         return self
 
 
+class ParameterValue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=160)
+    normalized_value: float = Field(ge=0, le=1, allow_inf_nan=False)
+
+
 class Processor(BaseModel):
     model_config = ConfigDict(extra="forbid")
     plugin: str = Field(min_length=1, max_length=1000)
     state: str = Field(min_length=1, max_length=1000)
     search: list[Setting] = Field(default_factory=list, max_length=16)
+    # Apply these after every state reload (some VSTs omit host automation).
+    parameters: list["ParameterValue"] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
     def valid(self):
@@ -42,6 +50,9 @@ class Processor(BaseModel):
         names = [s.name for s in self.search]
         if len(names) != len(set(names)):
             raise ValueError("探索するパラメータ名が重複しています")
+        names = [s.name for s in self.parameters]
+        if len(names) != len(set(names)):
+            raise ValueError("固定パラメータ名が重複しています")
         return self
 
 
@@ -109,6 +120,42 @@ def clip_notes(notes, body):
     if not seq or len(seq) > 256:
         raise ValueError("区間内の対象ノートを1〜256音にしてください")
     return seq
+
+
+class DemoLayer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    candidate: str = Field(pattern=r"^candidate-\d{1,3}$")
+
+
+class DemoRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start: float = Field(default=0, ge=0, le=1200, allow_inf_nan=False)
+    end: float = Field(gt=0, le=1200, allow_inf_nan=False)
+    layers: list[DemoLayer] = Field(min_length=1, max_length=9)
+    include_vocals: bool = True
+    vocal_gain_db: float = Field(default=0, ge=-12, le=12, allow_inf_nan=False)
+    strength: float = Field(default=.65, ge=0, le=.85, allow_inf_nan=False)
+    stereo: bool = True
+
+    @model_validator(mode="after")
+    def valid(self):
+        if not .25 <= self.end-self.start <= 30:
+            raise ValueError("デモは0.25〜30秒の区間を指定してください")
+        if len({(p.run_id, p.candidate) for p in self.layers}) != len(self.layers):
+            raise ValueError("同じ音色候補が重複しています")
+        return self
+
+
+def demo_notes(notes, instrument, start, end):
+    """Two seconds of pre-roll for held notes, without editing project notes."""
+    origin = max(0, start-2)
+    seq = [{**n, "start": max(n["start"], origin)-origin,
+            "end": min(n["end"], end)-origin}
+           for n in notes if n["instrument"] == instrument and n["end"] > origin and n["start"] < end]
+    if not seq or len(seq) > 1024:
+        raise ValueError("各パートのデモ区間を1〜1024音にしてください")
+    return seq, start-origin
 
 
 def playback_notes(notes, profile):
