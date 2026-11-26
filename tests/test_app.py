@@ -119,6 +119,42 @@ def test_real_audio_upload_clips_and_removes_original(connected, server, monkeyp
     assert not list((server.DATA / "jobs" / job_id).glob("upload*"))
 
 
+def test_metadata_full_song_and_preview_use_actual_audio_duration(connected, server, monkeypatch):
+    monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu", "demucs": True})
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as audio:
+        audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        audio.writeframes(bytes(2 * 8000 * 61))
+    file = ("song.wav", buffer.getvalue(), "audio/wav")
+    response = connected.post("/api/audio/metadata", files={"file": file})
+    assert response.status_code == 200 and response.json()["duration"] == 61
+
+    for scope, start, duration in [("full", 0, 61), ("preview", 59, 2)]:
+        response = connected.post("/api/jobs", files={"file": file}, data={
+            "analysis_range": scope, "options": '{"start":59,"duration":30}'})
+        assert response.status_code == 201
+        job_id = response.json()["id"]
+        connected.post(f"/api/jobs/{job_id}/cancel")
+        job = server.get_job(job_id)
+        assert job["duration"] == duration
+        assert (job["options"]["start"], job["options"]["duration"]) == (start, duration)
+
+
+def test_old_large_failure_offers_medium_retry_without_changing_clip(connected, server):
+    import json
+
+    job_id = connected.post("/api/demo").json()["id"]
+    options = {"model": "large", "chunk_seconds": 0, "start": 12, "duration": 8}
+    server.update(job_id, status="failed", options=json.dumps(options), error="ModelDownloadError: gated")
+    job = connected.get(f"/api/jobs/{job_id}").json()
+    assert job["model_access_error"] and "medium" in job["error"]
+    response = connected.post(f"/api/jobs/{job_id}/retry", json={"model": "medium", "chunk_seconds": None})
+    assert response.status_code == 200
+    connected.post(f"/api/jobs/{job_id}/cancel")
+    options = server.get_job(job_id)["options"]
+    assert (options["model"], options["chunk_seconds"], options["start"], options["duration"]) == ("medium", 0, 12, 8)
+
+
 def test_invalid_audio_is_rejected_and_partial_directory_cleaned(connected, server, monkeypatch):
     monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu", "demucs": True})
     before = set((server.DATA / "jobs").iterdir())

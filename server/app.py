@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import tempfile
 import time
 import uuid
 import wave
@@ -36,6 +37,8 @@ CONFIG = DATA / "config.json"
 if not CONFIG.exists():
     CONFIG.write_text(json.dumps({"access_key": secrets.token_urlsafe(32)}), encoding="utf-8")
 ACCESS_KEY = json.loads(CONFIG.read_text(encoding="utf-8"))["access_key"]
+AUDIO_SUFFIXES = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aiff", ".aif", ".opus", ".webm"}
+MAX_AUDIO_BYTES = 250 * 1024 * 1024
 SESSIONS: dict[str, float] = {}
 LOGIN_ATTEMPTS: dict[str, list[float]] = {}
 STOP = threading.Event()
@@ -160,6 +163,8 @@ def worker():
                 for line in process.stdout:
                     if line.startswith("@@"):
                         data = json.loads(line[2:])
+                        if isinstance(data.get("error"), str):
+                            errors.append(redact(data["error"]))
                         if "progress" in data and get_job(job_id)["status"] == "running":
                             update(job_id, progress=max(get_job(job_id)["progress"], min(0.99, float(data["progress"]))), stage=data["stage"])
                     else:
@@ -329,9 +334,58 @@ def jobs():
         return [dict(row) for row in conn.execute("SELECT id,name,status,progress,stage,created,duration,demo FROM jobs ORDER BY created DESC LIMIT 100")]
 
 
+def audio_filename(file):
+    name = (file.filename or "audio.wav").replace("\\", "/").split("/")[-1]
+    suffix = Path(name).suffix.lower()
+    if suffix not in AUDIO_SUFFIXES:
+        raise HTTPException(422, "対応する音声ファイルを選択してください")
+    return name[:180], suffix
+
+
+async def save_audio_upload(file, destination):
+    size = 0
+    with destination.open("wb") as handle:
+        while chunk := await file.read(1024 * 1024):
+            size += len(chunk)
+            if size > MAX_AUDIO_BYTES:
+                raise HTTPException(413, "音源は250 MB以内にしてください")
+            handle.write(chunk)
+
+
+@app.post("/api/audio/metadata")
+async def audio_metadata(file: UploadFile = File(...)):
+    """Use FFmpeg for formats for which the browser can't read duration."""
+    _, suffix = audio_filename(file)
+    def inspect(path):
+        import imageio_ffmpeg
+        process = command([imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-hide_banner", "-i", str(path)],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        try:
+            _, output = process.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.communicate()
+            raise HTTPException(422, "音源の長さを読み取れませんでした") from None
+        match = re.search(rb"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", output)
+        if not match or not re.search(rb"Stream #.*: Audio:", output):
+            raise HTTPException(422, "音源の長さを読み取れませんでした")
+        hours, minutes, seconds = map(float, match.groups())
+        return hours * 3600 + minutes * 60 + seconds
+
+    with tempfile.TemporaryDirectory(prefix="stemline-metadata-", dir=DATA) as temporary:
+        path = Path(temporary) / ("audio" + suffix)
+        await save_audio_upload(file, path)
+        return {"duration": await asyncio.to_thread(inspect, path)}
+
+
 @app.get("/api/jobs/{job_id}")
 def detail(job_id: str):
     job = get_job(job_id)
+    error = job.get("error") or ""
+    if job["options"].get("model") == "large" and (
+            "ModelDownloadError" in error or "large の取得権限" in error):
+        job["model_access_error"] = True
+        job["error"] = "large の取得権限がありません。mediumで再実行するか、Hugging Faceでlargeの利用条件を確認してください。"
     directory = DATA / "jobs" / job_id
     if job["status"] == "done":
         job["result"] = json.loads((directory / "result.json").read_text(encoding="utf-8"))
@@ -353,12 +407,18 @@ def detail(job_id: str):
 
 
 @app.post("/api/jobs", status_code=201)
-async def create_job(file: UploadFile = File(...), options: str = Form(...)):
+async def create_job(file: UploadFile = File(...), options: str = Form(...),
+                     analysis_range: Literal["segment", "full", "preview"] = Form("segment")):
     try:
         selected = Options.model_validate_json(options)
     except ValueError:
         raise HTTPException(422, "解析設定を確認してください")
     opts = selected.model_dump()
+    full = analysis_range == "full"
+    start = 0 if full else selected.start
+    limit = 1200 if selected.backend == "local" else 300
+    if analysis_range == "preview" and selected.duration > 60:
+        raise HTTPException(422, "プレビューは60秒以内にしてください")
     if selected.model not in {"small", "medium", "large"} or selected.device not in {"auto", "cpu", "cuda"} or selected.mode not in {"separated", "direct", "compare"}:
         raise HTTPException(422, "未対応の解析設定です")
     if set(selected.instruments) - set(PROGRAMS):
@@ -393,33 +453,24 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...)):
             remote.configuration(selected.backend)
         except remote.RemoteError as error:
             raise HTTPException(503, str(error))
-        if selected.duration > 300:
+        if not full and selected.duration > limit:
             raise HTTPException(422, "外部GPUは1回300秒以内で指定してください。音声サイズによってはさらに短縮が必要です")
     with db() as conn:
         count = conn.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('queued','running')").fetchone()[0]
     if count >= 3:
         raise HTTPException(429, "解析待ちが3件あります。完了後に追加してください")
-    name = (file.filename or "audio.wav").replace("\\", "/").split("/")[-1][:180]
-    suffix = Path(name).suffix.lower()
-    if suffix not in {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aiff", ".aif", ".opus", ".webm"}:
-        raise HTTPException(422, "対応する音声ファイルを選択してください")
+    name, suffix = audio_filename(file)
     job_id = uuid.uuid4().hex
     directory = DATA / "jobs" / job_id
     directory.mkdir()
     upload = directory / ("upload" + suffix)
     try:
-        size = 0
-        with upload.open("wb") as handle:
-            while chunk := await file.read(1024 * 1024):
-                size += len(chunk)
-                if size > 250 * 1024 * 1024:
-                    raise HTTPException(413, "音源は250MB以内にしてください")
-                handle.write(chunk)
+        await save_audio_upload(file, upload)
         def normalize():
             import imageio_ffmpeg
             process = command([imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-v", "error", "-y",
-                               "-ss", str(selected.start), "-i", str(upload), "-t", str(selected.duration),
-                               "-vn", "-ac", "2", "-ar", "44100", str(directory / "audio.wav")],
+                               "-ss", str(start), "-i", str(upload), "-t", str(limit + 1 if full else selected.duration),
+                               "-map", "0:a:0", "-vn", "-ac", "2", "-ar", "44100", str(directory / "audio.wav")],
                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             try:
                 _, error = process.communicate(timeout=180)
@@ -434,6 +485,9 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...)):
         duration = await asyncio.to_thread(normalize)
         if duration < 0.1:
             raise HTTPException(422, "指定した区間に音声がありません")
+        if full and duration > limit:
+            raise HTTPException(422, f"全曲解析は{limit // 60}分までです。プレビューで区間を指定してください。")
+        opts.update(start=start, duration=duration)
         atomic_json(directory / "options.json", opts)
         budget.enqueue(sys.modules[__name__], job_id, name, opts, duration)
     except Exception:
@@ -472,7 +526,7 @@ def cancel(job_id: str):
 
 class MemoryRetry(BaseModel):
     memory_safe: Literal[True] = True
-    chunk_seconds: Literal[30,60] = 30
+    chunk_seconds: Literal[30,60] | None = 30
     model: Literal["small","medium","large"] | None = None
 
 

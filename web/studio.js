@@ -42,8 +42,8 @@ window.Studio=(()=>{
   $('resourcePlan').onclick=async()=>{
     try{
       const result=await api('/system/resources/plan',json('POST',{...options(),model:$('model').value,device:$('device').value,
-        mode:document.querySelector('input[name=mode]:checked').value,backend:$('backend').value,
-        task:$('task').value,lyrics_source:$('lyricsSource').value,duration:Number($('clipDuration').value)}));
+        mode:$('analysisMode').value,backend:$('backend').value,
+        task:$('task').value,lyrics_source:$('lyricsSource').value,duration:estimatedAnalysisDuration()}));
       const size=value=>value==null?'不明':(value/1024**2).toFixed(0)+' MiB';
       $('resourcePlanStatus').textContent=result.local?'音声バッファ下限 '+size(result.audio_buffer_lower_bound_bytes)+' / 空きRAM '+size(result.available_ram_bytes)+' / 分離音声 '+size(result.output_audio_bytes)+' / 作業用 '+size(result.working_audio_bytes)+' / キャッシュ追加見込 '+size(result.cache_copy_estimate_bytes)+'。'+result.warnings.join(' '):result.notice;
     }catch(error){$('resourcePlanStatus').textContent=error.message;}

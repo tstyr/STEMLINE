@@ -11,6 +11,34 @@ def emit(**data):
     print("@@" + json.dumps(data, ensure_ascii=False), flush=True)
 
 
+class ModelAccessError(RuntimeError):
+    pass
+
+
+def check_large_model_access(options):
+    if options.get("model") != "large" or options.get("task") == "lyrics":
+        return
+
+    from huggingface_hub import get_hf_file_metadata, hf_hub_url, try_to_load_from_cache
+    from huggingface_hub.errors import GatedRepoError, HfHubHTTPError, OfflineModeIsEnabled, RepositoryNotFoundError
+
+    repo, filename = "MuScriptor/muscriptor-large", "model.safetensors"
+    cached = try_to_load_from_cache(repo, filename)
+    if isinstance(cached, str) and Path(cached).is_file():
+        return
+    emit(progress=0.01, stage="large の利用権限を確認しています")
+    try:
+        get_hf_file_metadata(hf_hub_url(repo, filename), timeout=10)
+    except (GatedRepoError, RepositoryNotFoundError):
+        raise ModelAccessError("large の取得権限がありません。mediumで再実行できます。") from None
+    except HfHubHTTPError as error:
+        if error.response is not None and error.response.status_code in {401, 403}:
+            raise ModelAccessError("large の取得権限がありません。mediumで再実行できます。") from None
+        raise
+    except OfflineModeIsEnabled:
+        raise ModelAccessError("large が保存されていません。オンラインで取得するか、mediumを選んでください。") from None
+
+
 def probe():
     result = {"muscriptor": bool(importlib.util.find_spec("muscriptor")),
               "lyrics": bool(importlib.util.find_spec("stable_whisper")),
@@ -49,6 +77,7 @@ def run(job_dir, options):
     from server.runner import run as execute
     (job_dir/"recovery.json").unlink(missing_ok=True)
     try:
+        check_large_model_access(options)
         return execute(job_dir, options, emit)
     except (RuntimeError,MemoryError) as error:
         from server.resources import ResourceLimit, is_oom, write_recovery
@@ -70,4 +99,8 @@ if __name__ == "__main__":
         probe()
     else:
         directory = Path(args.job_dir).resolve()
-        run(directory, json.loads((directory / "options.json").read_text(encoding="utf-8")))
+        try:
+            run(directory, json.loads((directory / "options.json").read_text(encoding="utf-8")))
+        except ModelAccessError as error:
+            emit(error=str(error))
+            sys.exit(1)

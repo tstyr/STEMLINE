@@ -14,13 +14,21 @@ function json(method, body){return {method,headers:{'Content-Type':'application/
 function label(instrument){return state.system?.instruments.find(i=>i.id===instrument)?.label||instrument;}
 function option(value,text){const item=document.createElement('option');item.value=value;item.textContent=text;return item;}
 function timeLabel(seconds){return Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');}
-function view(settings){$('workspaceView').hidden=settings;$('settingsView').hidden=!settings;$('workspaceTab').classList.toggle('active',!settings);$('settingsTab').classList.toggle('active',settings);}
+function view(settings){
+  $('workspaceView').hidden=settings;
+  $('settingsView').hidden=!settings;
+  $('workspaceTab').classList.toggle('active',!settings);
+  $('settingsTab').classList.toggle('active',settings);
+  $('breadcrumb').textContent=settings?'設定':state.job?'解析結果':'新しい解析';
+  for(const id of ['analysisForm','projectImportPanel','workspaceFooter'])$(id).hidden=!!state.job;
+}
 $('workspaceTab').onclick=()=>view(false);$('settingsTab').onclick=()=>view(true);
 $('loginDialog').addEventListener('cancel',e=>e.preventDefault());
 $('loginForm').onsubmit=async e=>{e.preventDefault();try{await api('/session',json('POST',{key:$('accessKey').value}));$('accessKey').value='';$('loginDialog').close();$('loginError').textContent='';await initialize();}catch(error){$('loginError').textContent=error.message;}};
 $('logout').onclick=async()=>{try{await api('/session',{method:'DELETE'});location.reload();}catch(e){toast(e.message);}};
 async function initialize(){
-  state.system=await api('/system');
+  const [system]=await Promise.all([api('/system'),refreshJobs()]);
+  state.system=system;
   if($('loginDialog').open)$('loginDialog').close();
   $('logout').hidden=!!state.system.local_access;
   $('instrumentOptions').replaceChildren();$('noteInstrument').replaceChildren();
@@ -29,21 +37,21 @@ async function initialize(){
     wrapper.append(check,document.createTextNode(i.label));$('instrumentOptions').append(wrapper);
     $('noteInstrument').append(option(i.id,i.label));
   }
-  renderSystem();await refreshJobs();await window.Workspace?.initialize();
+  renderSystem();await window.Workspace?.initialize();
   clearInterval(state.poll);state.poll=setInterval(poll,2500);
 }
 function renderSystem(){
   const engine=state.system.engine;
-  $('serverStatus').textContent=engine.gpu||'CPU / '+(engine.engine_ready?'エンジン導入済み':'エンジン未導入');
+  $('serverStatus').textContent=engine.error?'診断に失敗':engine.gpu||'CPU / '+(engine.engine_ready?'エンジン導入済み':'エンジン未導入');
   $('engineBanner').hidden=engine.engine_ready;
-  $('engineBanner').textContent='採譜エンジンは未導入です。操作デモで画面を確認できます。処理PCへの導入手順は「接続・設定」にあります。';
+  $('engineBanner').textContent=engine.error?'エンジンの診断に失敗しました。設定から再診断できます。':'採譜エンジンを導入してください。';
   const items=[['採譜エンジン',engine.engine_ready?'導入済み（推論は未検証）':'未導入'],['歌詞エンジン',engine.lyrics?'導入済み（歌唱精度は未検証）':'未導入'],['音源分離',engine.demucs?'導入済み':'未導入'],['処理デバイス',engine.gpu||'CPU'],['GPUランタイム',engine.runtime||'未検出'],['Hugging Face',engine.hf_login?'ログイン情報あり（モデル権限は未検証）':'未ログイン'],['現在の接続先',location.origin]];
   $('diagnostics').replaceChildren();for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;$('diagnostics').append(dt,dd);}
   const old=$('backend').value;$('backend').replaceChildren(option('local','自分の処理PC'));$('providerDiagnostics').replaceChildren();
   for(const provider of state.system.providers||[]){const item=option(provider.id,provider.name+(provider.configured?'':' · 未設定'));item.disabled=!provider.configured;$('backend').append(item);const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=provider.name;dd.textContent=provider.configured?'設定済み / '+provider.destination+'（実接続は未検証）':'未設定・送信しません';$('providerDiagnostics').append(dt,dd);}
   if([...$('backend').options].some(o=>o.value===old&&!o.disabled))$('backend').value=old;renderOptions();
 }
-function renderOptions(){const remote=$('backend').value!=='local';$('remoteNotice').hidden=!remote;$('remoteDestination').textContent='送信先：'+(state.system?.providers.find(p=>p.id===$('backend').value)?.destination||'未設定')+'。利用するGPUサービスの料金が発生します。';$('lyricsSettings').hidden=$('task').value==='midi';$('lyricsTextLabel').hidden=$('lyricsMode').value!=='align';if($('lyricsMode').value==='align'&&$('lyricsLanguage').value==='auto')$('lyricsLanguage').value='ja';$('model').disabled=$('task').value==='lyrics';$('device').disabled=remote;}
+function renderOptions(){const remote=$('backend').value!=='local';$('remoteNotice').hidden=!remote;$('budgetSummary').hidden=!remote;$('remoteDestination').textContent='送信先：'+(state.system?.providers.find(p=>p.id===$('backend').value)?.destination||'未設定')+'。利用するGPUサービスの料金が発生します。';$('lyricsSettings').hidden=$('task').value==='midi';$('lyricsTextLabel').hidden=$('lyricsMode').value!=='align';if($('lyricsMode').value==='align'&&$('lyricsLanguage').value==='auto')$('lyricsLanguage').value='ja';$('model').disabled=$('task').value==='lyrics';$('device').disabled=remote;renderRange();}
 $('backend').onchange=()=>{$('remoteConsent').checked=false;renderOptions();};$('task').onchange=renderOptions;$('lyricsMode').onchange=renderOptions;
 $('probe').onclick=async()=>{const button=$('probe');button.disabled=true;try{state.system.engine=await api('/system/probe',{method:'POST'});renderSystem();toast('診断を更新しました');}catch(e){toast(e.message);}finally{button.disabled=false;}};
 async function refreshJobs(){state.jobs=await api('/jobs');renderJobs();}
@@ -53,8 +61,79 @@ function renderJobs(){
 }
 async function poll(){try{await refreshJobs();if(state.job&&['running','queued'].includes(state.job.status)){const item=await api('/jobs/'+state.job.id);renderJob(item);}}catch(e){if(!$('loginDialog').open)toast(e.message);}}
 function leaveEdits(){return (!state.dirty&&!state.lyricsDirty)||confirm('未保存の編集があります。変更を破棄しますか？');}
-$('newJob').onclick=()=>{if(!leaveEdits())return;stopMidi();state.job=null;state.dirty=false;state.lyricsDirty=false;$('jobPanel').hidden=true;$('breadcrumb').textContent='新しい解析';renderJobs();view(false);};
-function chooseFile(file){if(!file)return;state.file=file;$('fileName').textContent=file.name;}
+$('newJob').onclick=()=>{if(!leaveEdits())return;stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;$('jobPanel').hidden=true;renderJobs();view(false);};
+
+let durationRead;
+function rangeMode(){return document.querySelector('input[name=analysisRange]:checked').value;}
+function fullLimit(){return $('backend').value==='local'?1200:300;}
+function formatDuration(seconds){return seconds>0&&seconds<1?`${seconds.toFixed(2)} 秒`:timeLabel(seconds);}
+function estimatedAnalysisDuration(){
+  if(rangeMode()==='full')return Math.min(state.fileDuration||fullLimit(),fullLimit());
+  const requested=Number($('clipDuration').value);
+  return state.fileDuration?Math.min(requested,Math.max(0,state.fileDuration-Number($('clipStart').value))):requested;
+}
+function renderRange(){
+  const full=rangeMode()==='full';
+  $('previewFields').hidden=full;
+  const duration=state.fileDuration;
+  const start=Number($('clipStart').value), length=Number($('clipDuration').value);
+  $('rangeStatus').textContent=full
+    ? (duration>fullLimit()?`上限は${fullLimit()/60}分です。プレビューを選択してください。`:`上限 ${fullLimit()/60} 分`)
+    : (duration && start>=duration?'開始位置が音源の範囲外です。':
+       duration && length>0?`解析 ${formatDuration(start)} 〜 ${formatDuration(Math.min(start+length,duration))}`:'最大60秒');
+}
+$('analysisRange').addEventListener('input',renderRange);
+renderRange();
+
+function browserAudioDuration(file, signal){
+  return new Promise(resolve=>{
+    const audio=new Audio();
+    const url=URL.createObjectURL(file);
+    audio.preload='metadata';
+    function finish(duration){
+      clearTimeout(timer);
+      signal.removeEventListener('abort',onError);
+      audio.onloadedmetadata=null;
+      audio.onerror=null;
+      audio.removeAttribute('src');
+      audio.load();
+      URL.revokeObjectURL(url);
+      resolve(Number.isFinite(duration)&&duration>0?duration:null);
+    }
+    const onError=()=>finish(null);
+    const timer=setTimeout(onError,5000);
+    audio.onloadedmetadata=()=>finish(audio.duration);
+    audio.onerror=onError;
+    signal.addEventListener('abort',onError,{once:true});
+    audio.src=url;
+  });
+}
+
+async function chooseFile(file){
+  if(!file)return;
+  durationRead?.abort();
+  const controller=new AbortController();
+  durationRead=controller;
+  state.file=file.size<=250*1024*1024?file:null;
+  state.fileDuration=null;
+  $('fileName').textContent=file.name;
+  $('submitError').hidden=true;
+  $('clipStart').value=0;
+  $('fileDuration').textContent=state.file?'長さを読み取り中…':'250 MB以内の音源を選択してください';
+  renderRange();
+  if(!state.file)return;
+  let duration=await browserAudioDuration(file,controller.signal);
+  if(controller.signal.aborted)return;
+  if(duration===null){
+    const form=new FormData();
+    form.append('file',file);
+    try{duration=(await api('/audio/metadata',{method:'POST',body:form,signal:controller.signal})).duration;}catch{ /* The server validates the audio when the job is submitted. */ }
+  }
+  if(controller.signal.aborted)return;
+  state.fileDuration=duration;
+  $('fileDuration').textContent=duration?`長さ ${formatDuration(duration)}`:'長さは解析時に読み取ります';
+  renderRange();
+}
 $('file').onchange=e=>chooseFile(e.target.files[0]);
 $('dropzone').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();}};
 for(const name of ['dragenter','dragover'])$('dropzone').addEventListener(name,e=>{e.preventDefault();$('dropzone').classList.add('dragover');});
@@ -62,33 +141,51 @@ for(const name of ['dragleave','drop'])$('dropzone').addEventListener(name,e=>{e
 $('run').onclick=async()=>{
   if(!state.file){toast('音源ファイルを選択してください');return;}
   if(!leaveEdits())return;
-  const button=$('run');button.disabled=true;button.textContent='音源を送信しています…';
+  const button=$('run');button.disabled=true;button.textContent='音源を読み込み中…';
+  $('submitError').hidden=true;
   try{
-    const opts={model:$('model').value,device:$('device').value,mode:document.querySelector('input[name=mode]:checked').value,instruments:[...$('instrumentOptions').querySelectorAll('input:checked')].map(i=>i.value),start:Number($('clipStart').value),duration:Number($('clipDuration').value),backend:$('backend').value,remote_consent:$('remoteConsent').checked,task:$('task').value,lyrics_mode:$('lyricsMode').value,lyrics_text:$('lyricsText').value,lyrics_language:$('lyricsLanguage').value,lyrics_model:$('lyricsModel').value,lyrics_source:$('lyricsSource').value,...(window.Studio?.options()||{})};
+    const range=rangeMode(), full=range==='full';
+    const start=full?0:Number($('clipStart').value), duration=full?60:Number($('clipDuration').value);
+    if(full&&state.fileDuration>fullLimit())throw Error(`全曲解析は${fullLimit()/60}分までです。プレビューを選択してください。`);
+    if(!full&&(start<0||start>86400||duration<.1||duration>60||(state.fileDuration&&start>=state.fileDuration)))throw Error('開始位置は音源の範囲内、長さは0.1〜60秒で指定してください。');
+    const opts={model:$('model').value,device:$('device').value,mode:$('analysisMode').value,instruments:[...$('instrumentOptions').querySelectorAll('input:checked')].map(i=>i.value),start,duration,backend:$('backend').value,remote_consent:$('remoteConsent').checked,task:$('task').value,lyrics_mode:$('lyricsMode').value,lyrics_text:$('lyricsText').value,lyrics_language:$('lyricsLanguage').value,lyrics_model:$('lyricsModel').value,lyrics_source:$('lyricsSource').value,...(window.Studio?.options()||{})};
     if(opts.backend!=='local'&&!opts.remote_consent)throw Error('外部への送信と料金を確認してください');
-    const form=new FormData();form.append('file',state.file);form.append('options',JSON.stringify(opts));
+    const form=new FormData();form.append('file',state.file);form.append('options',JSON.stringify(opts));form.append('analysis_range',range);
     const result=await api('/jobs',{method:'POST',body:form});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();
-  }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent='解析を開始 →';}
+  }catch(e){$('submitError').textContent=e.message;$('submitError').hidden=false;}finally{button.disabled=false;button.textContent='解析を開始';}
 };
 $('demo').onclick=async()=>{if(!leaveEdits())return;try{const result=await api('/demo',{method:'POST'});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();}catch(e){toast(e.message);}};
 async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);view(false);renderJobs();$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
 function renderJob(job){
   const first=state.job?.id!==job.id||state.job.status!=='done';state.job=job;
-  $('jobPanel').hidden=false;$('breadcrumb').textContent=job.name;$('jobTitle').textContent=job.name;
+  $('jobPanel').hidden=false;$('jobTitle').textContent=job.name;
   const provider=job.options.backend==='runpod'?'RunPod · ':job.options.backend==='http'?'GPU API · ':'';
   $('jobBadge').textContent=job.demo?'操作デモ':provider+({done:'完了',running:'処理中',queued:'解析待ち',failed:'失敗',cancelled:'中止',interrupted:'中断'}[job.status]||job.status);
   $('stage').textContent=job.stage;$('progress').value=job.progress;
   $('jobProgress').hidden=!['running','queued'].includes(job.status);
   $('editor').hidden=job.status!=='done';$('jobError').hidden=!job.error;$('jobError').textContent=job.error||'';
-  $('retry').hidden=!['failed','cancelled','interrupted'].includes(job.status);
+  const modelAccess=job.status==='failed'&&job.model_access_error;
+  $('modelAccessHelp').hidden=!modelAccess;
+  $('retry').hidden=modelAccess||!['failed','cancelled','interrupted'].includes(job.status);
   $('memoryRetry').hidden=!(['failed','cancelled','interrupted'].includes(job.status)&&job.options.backend!=='runpod'&&job.options.backend!=='http'&&job.options.task!=='lyrics'&&job.recovery);
   const resources=job.resources||job.result?.resources,observations=resources?.observations||[],last=observations.at(-1);
   const mib=value=>value==null?'不明':(value/1024**2).toFixed(0)+' MiB';
-  $('jobResources').textContent=(last?'処理中のRAMピーク '+mib(last.peak_process_ram_bytes)+' / GPUピーク '+mib(last.gpu?.peak_allocated_bytes)+'。':'')+(job.recovery?.message||'');
+  $('jobResources').textContent=job.recovery?.message||'';
+  $('jobDiagnostics').parentElement.hidden=!last;
+  $('jobDiagnostics').textContent=last?'RAM '+mib(last.peak_process_ram_bytes)+' / VRAM '+mib(last.gpu?.peak_allocated_bytes):'';
   if(job.status==='done'&&first)loadEditor();
 }
 $('cancel').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/cancel',{method:'POST'});renderJob(await api('/jobs/'+state.job.id));}catch(e){toast(e.message);}};
 $('retry').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/retry',{method:'POST'});renderJob(await api('/jobs/'+state.job.id));}catch(e){toast(e.message);}};
+$('retryMedium').onclick=async()=>{
+  const button=$('retryMedium'), id=state.job.id;
+  button.disabled=true;
+  try{
+    await api(`/jobs/${id}/retry`,json('POST',{model:'medium',chunk_seconds:null}));
+    if(state.job?.id===id)renderJob(await api(`/jobs/${id}`));
+    await refreshJobs();
+  }catch(e){toast(e.message);}finally{button.disabled=false;}
+};
 $('memoryRetry').onclick=async()=>{try{await api('/jobs/'+state.job.id+'/retry',json('POST',{memory_safe:true,chunk_seconds:30,model:'small'}));renderJob(await api('/jobs/'+state.job.id));}catch(error){toast(error.message);}};
 function loadEditor(){
   const job=state.job;state.history=[];state.selected=-1;state.tracks={};state.dirty=false;state.lyricsDirty=false;
