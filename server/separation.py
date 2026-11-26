@@ -25,7 +25,7 @@ def shift_seed(seed):
         random.setstate(state)
 
 
-def separate(job_dir, device, config=None, refine=False, on_window=None):
+def separate(job_dir, device, config=None, refine=False, on_window=None, *, source=None, vocals_only=False):
     import numpy as np
     import soundfile as sf
     import torch
@@ -34,7 +34,7 @@ def separate(job_dir, device, config=None, refine=False, on_window=None):
     config = config or settings()
     model = get_model(config['model'])
     model.eval()
-    source = job_dir / ('stem_other.wav' if refine else 'audio.wav')
+    source = source if source is not None else job_dir / ('stem_other.wav' if refine else 'audio.wav')
     info = sf.info(source)
     rate = info.samplerate
     if rate != model.samplerate or info.channels != model.audio_channels:
@@ -58,7 +58,7 @@ def separate(job_dir, device, config=None, refine=False, on_window=None):
     required = {'guitar', 'piano', 'other'} if refine else {'vocals', 'bass', 'drums', 'other'}
     if not required <= set(model.sources):
         raise RuntimeError('分離モデルが必要なパートを返しませんでした')
-    names = ['guitar', 'piano', 'accompaniment'] if refine else list(model.sources)
+    names = ['vocals'] if vocals_only else ['guitar', 'piano', 'accompaniment'] if refine else list(model.sources)
     window = round(config.get('window_seconds',60)*rate) or count
     context = rate*7 if window < count else 0
     # Each model invocation and its output tensors are bounded by window+14s.
@@ -83,7 +83,8 @@ def separate(job_dir, device, config=None, refine=False, on_window=None):
                     tensors = {'guitar':tensors['guitar'], 'piano':tensors['piano'],
                         'accompaniment':np.sum([value for name,value in tensors.items()
                                               if name not in {'guitar','piano'}],axis=0)}
-                for name,values in tensors.items():
+                for name in names:
+                    values = tensors[name]
                     if len(values)!=right-left or not np.isfinite(values).all():
                         raise RuntimeError('分離音声の長さ・値が不正です')
                     destinations[name].write(values[start-left:stop-left])

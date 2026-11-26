@@ -39,3 +39,27 @@ def test_audio_export_resolves_only_saved_parts_and_trusted_chains(connected, se
     assert connected.post(base, json={"formats":["opposite"]}).status_code == 422
     assert connected.post(base, json={"formats":["wav"], "plugin":"arbitrary.vst3"}).status_code == 422
     assert connected.post(base, json={"formats":["wav"]}).status_code == 409
+    assert connected.post(base, json={"formats":["wav"], "part":"acoustic_piano", "include_vocals":True}).status_code == 422
+
+
+def test_vocal_mix_adds_original_vocal_once_and_keeps_part_tracks(tmp_path):
+    voice = np.zeros((SR, 2), dtype=np.float32)
+    voice[SR//2:, 0] = .2
+    stem = tmp_path/"vocals.wav"
+    sf.write(stem, voice, SR, subtype="FLOAT")
+    (tmp_path/"request.json").write_text(json.dumps({
+        "duration": 1, "tracks": [{"instrument": "acoustic_piano"}], "formats": ["wav"],
+        "vocals": str(stem),
+    }))
+
+    def accompaniment(track, duration):
+        return np.full((1, round(duration*SR)), .1, dtype=np.float32)
+
+    render(tmp_path, accompaniment)
+    with zipfile.ZipFile(tmp_path/"audio.zip") as archive:
+        assert set(archive.namelist()) == {"vocals.wav", "acoustic_piano.wav", "mix.wav"}
+        samples = {name: sf.read(io.BytesIO(archive.read(name+".wav")), always_2d=True)[0]
+                   for name in ("vocals", "acoustic_piano", "mix")}
+    assert np.allclose(samples["mix"], samples["vocals"]+samples["acoustic_piano"], atol=1e-6)
+    assert np.allclose(samples["vocals"][:SR], voice, atol=1e-6)
+    assert not samples["vocals"][SR:].any()

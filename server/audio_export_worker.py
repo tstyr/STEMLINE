@@ -1,5 +1,6 @@
 """Render MIDI on the processing PC, with one native plugin chain in memory."""
 import argparse
+from functools import partial
 import gc
 import json
 from pathlib import Path
@@ -46,13 +47,69 @@ def render_track(track, duration):
     return np.asarray(engine.get_audio(), dtype=np.float32)
 
 
+def add_audio(archive, temporary, name, formats, blocks, channels, gain):
+    files = []
+    for extension in formats:
+        filename = f"{name}.{extension}"
+        audio_format, subtype = FORMATS[extension]
+        with sf.SoundFile(temporary, mode="w", samplerate=SR, channels=channels,
+                          format=audio_format, subtype=subtype) as output:
+            for block in blocks():
+                output.write(block*gain)
+        archive.write(temporary, filename)
+        temporary.unlink()
+        files.append(filename)
+    return files
+
+
+def vocal_blocks(path, song_frames, frames):
+    with sf.SoundFile(path) as source:
+        if (source.samplerate != SR or source.channels not in (1, 2)
+                or abs(source.frames-song_frames) > 2):
+            raise ValueError("分離ボーカルと採譜結果の長さが一致しません")
+        for start in range(0, frames, SR):
+            length = min(SR, frames-start)
+            audio = source.read(min(length, max(0, song_frames-start)), dtype="float32", always_2d=True)
+            if not np.isfinite(audio).all():
+                raise ValueError("分離ボーカルに不正なサンプルがあります")
+            if source.channels == 1:
+                audio = np.repeat(audio, 2, axis=1)
+            yield np.pad(audio, ((0, length-len(audio)), (0, 0)))
+
+
+def mix_blocks(file):
+    return sf.blocks(file, blocksize=SR, dtype="float32", always_2d=True)
+
+
+def add_to_mix(path, audio, gain):
+    with sf.SoundFile(path, mode="r+") as mix:
+        for start in range(0, audio.shape[1], SR):
+            part = audio[:, start:start+SR].T
+            mix.seek(start)
+            combined = mix.read(len(part), dtype="float32", always_2d=True) + part*gain
+            mix.seek(start)
+            mix.write(combined)
+
+
 def render(folder, renderer=render_track):
     request = json.loads((folder/"request.json").read_bytes())
     frames = round((request["duration"]+TAIL)*SR)
     duration = frames/SR
     tracks = request["tracks"]
+    formats = request["formats"]
+    vocals = request.get("vocals")
+    temporary = folder/"track.tmp"
+    mix = folder/"mix-work.wav"
     names = []
     with zipfile.ZipFile(folder/"audio.tmp", "w", allowZip64=True) as archive:
+        if vocals:
+            song_frames = round(request["duration"]*SR)
+            blocks = partial(vocal_blocks, vocals, song_frames, frames)
+            with sf.SoundFile(mix, mode="w", samplerate=SR, channels=2, subtype="FLOAT") as storage:
+                for block in blocks():
+                    storage.write(block)
+            peak = max(float(np.max(np.abs(block))) for block in mix_blocks(mix))
+            names.extend(add_audio(archive, temporary, "vocals", formats, blocks, 2, min(1, .93/max(peak, 1e-7))))
         for index, track in enumerate(tracks, 1):
             part = track["instrument"]
             write_json(folder/"progress.json", {"completed_tracks": index-1, "total_tracks": len(tracks), "current_track": part})
@@ -68,19 +125,20 @@ def render(folder, renderer=render_track):
             if not np.isfinite(peak) or peak < 1e-7:
                 raise ValueError(f"{part} のVST出力が無音、または不正です")
             gain = min(1, .93/peak)
-            for extension in request["formats"]:
-                name = f"{part}.{extension}"
-                audio_format, subtype = FORMATS[extension]
-                temporary = folder/"track.tmp"
-                with sf.SoundFile(temporary, mode="w", samplerate=SR, channels=audio.shape[0],
-                                  format=audio_format, subtype=subtype) as output:
-                    for start in range(0, frames, SR):
-                        output.write(audio[:, start:start+SR].T*gain)
-                archive.write(temporary, name)
-                temporary.unlink()
-                names.append(name)
+            def blocks():
+                return (audio[:, start:start+SR].T for start in range(0, frames, SR))
+
+            names.extend(add_audio(archive, temporary, part, formats, blocks, audio.shape[0], gain))
+            if vocals:
+                add_to_mix(mix, audio, gain)
             del audio
             gc.collect()
+        if vocals:
+            write_json(folder/"progress.json", {"phase": "mix", "completed_tracks": len(tracks), "current_track": None})
+            peak = max(float(np.max(np.abs(block))) for block in mix_blocks(mix))
+            names.extend(add_audio(archive, temporary, "mix", formats, partial(mix_blocks, mix), 2,
+                                   min(1, .93/max(peak, 1e-7))))
+            mix.unlink()
     (folder/"audio.tmp").replace(folder/"audio.zip")
     write_json(folder/"progress.json", {"completed_tracks": len(tracks), "total_tracks": len(tracks), "current_track": None})
     write_json(folder/"result.json", {"files": names, "sample_rate": SR, "duration": duration})

@@ -26,6 +26,7 @@ class ExportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     formats: set[Literal["wav", "flac", "mp3"]] = Field(min_length=1, max_length=3)
     part: str | None = Field(default=None, max_length=50)
+    include_vocals: bool = False
 
 
 def routes(parts):
@@ -82,11 +83,23 @@ def history(job_id: str):
 @router.post("/jobs/{job_id}/audio-exports", status_code=201)
 def create(job_id: str, body: ExportRequest):
     app, job, notes, _, _ = completed(job_id)
+    if body.include_vocals and body.part is not None:
+        raise HTTPException(422, "分離ボーカルを重ねるには全パートを選んでください")
     groups = defaultdict(list)
     for note in notes:
         if body.part is None or note["instrument"] == body.part:
             groups[note["instrument"]].append(note)
-    if not groups:
+    root = app.DATA/"jobs"/job_id
+    vocals = None
+    needs_vocals = False
+    if body.include_vocals:
+        groups.pop("voice", None)
+        stem = root/"stem_vocals.wav"
+        vocals = stem if "vocals" in job["result"].get("stems", []) and stem.is_file() else root/"export-vocals.wav"
+        needs_vocals = not vocals.is_file()
+        if needs_vocals and not app.probe().get("demucs"):
+            raise HTTPException(409, "処理PCにボーカル分離エンジンがありません")
+    if not groups and not vocals:
         raise HTTPException(422, "書き出すノートがありません")
     try:
         chains = dict(routes(sorted(groups)))
@@ -98,7 +111,8 @@ def create(job_id: str, body: ExportRequest):
     if missing:
         raise HTTPException(409, "音源が未設定です。処理PCで scripts/Install-AudioExport.ps1 を実行してください")
     # Reserve enough space for uncompressed stereo 24-bit audio and an encoder scratch file.
-    needed = (job["duration"]+2)*44100*2*3*(len(chains)*len(body.formats)+1)
+    output_parts = len(chains)+2*body.include_vocals
+    needed = (job["duration"]+2)*44100*2*(3*(output_parts*len(body.formats)+1)+8*body.include_vocals)
     if needed > shutil.disk_usage(app.DATA).free:
         raise HTTPException(507, "書き出し先の空き容量を確保してください")
     with tones.LOCK:
@@ -107,31 +121,68 @@ def create(job_id: str, body: ExportRequest):
         if not tones.probe():
             raise HTTPException(409, "処理PCのVSTエンジンをセットアップしてください")
         run_id = uuid.uuid4().hex
-        folder = app.DATA/"jobs"/job_id/"audio-exports"/run_id
+        folder = root/"audio-exports"/run_id
         folder.mkdir(parents=True)
         data = {"id": run_id, "status": "running", "created": time.time(),
-                "formats": sorted(body.formats), "parts": {part: chain["name"] for part, chain in chains.items()}}
+                "formats": sorted(body.formats), "include_vocals": body.include_vocals,
+                "phase": "vocals" if needs_vocals else "render",
+                "parts": {part: chain["name"] for part, chain in chains.items()}}
         app.atomic_json(folder/"request.json", {"formats": data["formats"], "duration": job["duration"],
+            "vocals": str(vocals) if vocals else None,
             "tracks": [{**chain, "instrument": part, "notes": groups[part]} for part, chain in chains.items()]})
         app.atomic_json(folder/"status.json", data)
+        command = ([app.engine_python(), "-m", "server.export_vocals", str(root/"audio.wav"), str(folder), str(vocals)]
+                   if needs_vocals else render_command(folder))
         try:
-            process = app.command([tones.python(), "-m", "server.audio_export_worker", str(folder)],
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
-                                  encoding="utf-8", errors="replace", env={**os.environ, "PYTHONUTF8": "1"})
+            process = start(command)
         except OSError:
             data.update(status="failed", error="VSTエンジンを起動できませんでした")
             app.atomic_json(folder/"status.json", data)
             raise HTTPException(409, data["error"]) from None
         tones.ACTIVE[str(folder)] = process
-        threading.Thread(target=monitor, args=(folder, process), daemon=True).start()
+        threading.Thread(target=monitor, args=(folder, process, needs_vocals), daemon=True).start()
     return data
 
 
-def monitor(folder, process):
+def render_command(folder):
+    return [tones.python(), "-m", "server.audio_export_worker", str(folder)]
+
+
+def start(command):
+    return tones.context().command(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                                    encoding="utf-8", errors="replace", env={**os.environ, "PYTHONUTF8": "1"})
+
+
+def monitor(folder, process, needs_vocals):
+    app = tones.context()
     try:
+        if needs_vocals:
+            _, error = process.communicate(timeout=3600)
+            with tones.LOCK:
+                current = tones.read_status(folder)
+                if current["status"] != "running":
+                    return
+                if process.returncode:
+                    raise RuntimeError(error or "ボーカル音源分離に失敗しました")
+                (folder/"progress.json").unlink(missing_ok=True)
+                process = start(render_command(folder))
+                tones.ACTIVE[str(folder)] = process
+                current.update(phase="render")
+                app.atomic_json(folder/"status.json", current)
         tones.monitor(folder, process, timeout=3600, timeout_message="音声書き出しが1時間の上限に達しました")
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+        with tones.LOCK:
+            current = tones.read_status(folder)
+            if current["status"] == "running":
+                current.update(status="failed", error=app.redact(str(error)))
+                app.atomic_json(folder/"status.json", current)
     finally:
-        for name in ("audio.tmp", "track.tmp"):
+        with tones.LOCK:
+            tones.ACTIVE.pop(str(folder), None)
+        for name in ("audio.tmp", "track.tmp", "mix-work.wav", "stem_vocals.wav"):
             (folder/name).unlink(missing_ok=True)
 
 

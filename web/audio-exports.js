@@ -33,10 +33,17 @@ async function loadAudioExports() {
 
 function renderAudioExport(job, run) {
   const running=run?.status==='running';
-  $('audioExportStart').disabled=running||$('audioExportPart').options.length===1;
+  const part=$('audioExportPart');
+  const vocals=$('audioExportVocals');
+  vocals.disabled=part.value!=='';
+  $('audioExportStart').disabled=running||(part.options.length===1&&!vocals.checked);
   $('audioExportCancel').hidden=!running;
   $('audioExportStatus').textContent=running
-    ? run.current_track
+    ? run.phase==='vocals'
+      ? (run.vocal_window?`ボーカルを分離中 · ${run.vocal_window}/${run.vocal_windows}`:'ボーカル分離を起動しています')
+      : run.phase==='mix'
+      ? 'ボーカルと伴奏をミックスしています'
+      : run.current_track
       ? `${run.completed_tracks+1}/${run.total_tracks} · ${label(run.current_track)} · ${run.parts[run.current_track]}`
       : 'VSTを起動しています'
     : run?.error||({done:'書き出し完了',cancelled:'中止しました',interrupted:'中断しました',failed:'書き出しに失敗しました'}[run?.status]||'');
@@ -66,7 +73,8 @@ $('audioExportStart').onclick=async()=>{
   const job=state.job.id;
   const version=++exportVersion;
   const format=$('audioExportFormat').value;
-  const body={part:$('audioExportPart').value||null, formats:format==='all'?['wav','flac','mp3']:[format]};
+  const part=$('audioExportPart').value||null;
+  const body={part, include_vocals:!part&&$('audioExportVocals').checked, formats:format==='all'?['wav','flac','mp3']:[format]};
   $('audioExportStart').disabled=true;
   try {
     if (state.dirty) await save();
@@ -82,6 +90,9 @@ $('audioExportStart').onclick=async()=>{
 };
 
 $('audioExportPanel').ontoggle=()=>{if ($('audioExportPanel').open) loadAudioExports();};
+for (const id of ['audioExportPart','audioExportVocals']) $(id).onchange=()=>{
+  if (state.job?.status==='done') renderAudioExport(state.job.id,exportRun);
+};
 
 $('audioExportCancel').onclick=async()=>{
   const job=state.job.id;
