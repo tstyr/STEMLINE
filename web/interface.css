@@ -66,6 +66,11 @@ input:not([type=radio]):not([type=checkbox]):not([type=range]), select, textarea
 .editor-details .studio-section:first-child { margin-top: 10px; padding-top: 10px; }
 .error-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 12px 0; }
 .error-actions a { color: var(--accent); text-decoration: underline; }
+#jobProgress .progress-row { gap: 12px; color: var(--text); }
+#jobProgress button { flex: none; }
+#jobProgress progress { display: block; margin: 9px 0; }
+#progressDetail, .progress-meta { font-size: 12px; color: var(--muted); }
+.progress-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-variant-numeric: tabular-nums; }
 #submitError { margin-top: 12px; }
 .roll-wrap { background: var(--surface); }
 .editor-top { margin-bottom: 14px; }

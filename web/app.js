@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const state = {file:null, system:null, jobs:[], job:null, notes:[], selected:-1, dirty:false, lyrics:null, lyricsDirty:false, history:[], context:null, nodes:[], tracks:{}, poll:null};
+const state = {file:null, system:null, jobs:[], job:null, notes:[], selected:-1, dirty:false, lyrics:null, lyricsDirty:false, history:[], context:null, nodes:[], tracks:{}, poll:null, lastProgressChange:null};
 const colors = ['#b5e2ce','#b8b0e7','#e4c38f','#83becf','#d8a3b7','#b8ca7d'];
 let toastTimer;
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5000);}
@@ -38,6 +38,8 @@ async function initialize(){
     $('noteInstrument').append(option(i.id,i.label));
   }
   renderSystem();await window.Workspace?.initialize();
+  const requestedJob=new URLSearchParams(location.search).get('job');
+  if(!state.job&&requestedJob&&/^[a-f0-9]{32}$/.test(requestedJob))await openJob(requestedJob);
   clearInterval(state.poll);state.poll=setInterval(poll,2500);
 }
 function renderSystem(){
@@ -59,9 +61,9 @@ $('probe').onclick=async()=>{const button=$('probe');button.disabled=true;try{st
 async function refreshJobs(){state.jobs=await api('/jobs');renderJobs();}
 function renderJobs(){
   $('jobList').replaceChildren();if(!state.jobs.length){const p=document.createElement('p');p.textContent='解析履歴はここに保存されます。';p.className='muted';$('jobList').append(p);}
-  for(const job of state.jobs){const b=document.createElement('button');b.className='job-link'+(job.id===state.job?.id?' selected':'');const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=job.name;sub.textContent=job.stage;b.append(title,sub);b.onclick=()=>openJob(job.id);$('jobList').append(b);}
+  for(const job of state.jobs){const b=document.createElement('button');b.className='job-link'+(job.id===state.job?.id?' selected':'');const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=job.name;sub.textContent=job.stage.split(' · ')[0]+(job.status==='running'?` · ${(job.progress*100).toFixed(1)}%`:'');b.append(title,sub);b.onclick=()=>openJob(job.id);$('jobList').append(b);}
 }
-async function poll(){try{await refreshJobs();if(state.job&&['running','queued'].includes(state.job.status)){const item=await api('/jobs/'+state.job.id);renderJob(item);}}catch(e){if(!$('loginDialog').open)toast(e.message);}}
+async function poll(){try{await refreshJobs();const job=state.job;if(job&&['running','queued'].includes(job.status)){const item=await api('/jobs/'+job.id);if(state.job===job)renderJob(item);}}catch(e){if(!$('loginDialog').open)toast(e.message);}}
 function leaveEdits(){return (!state.dirty&&!state.lyricsDirty)||confirm('未保存の編集があります。変更を破棄しますか？');}
 $('newJob').onclick=()=>{if(!leaveEdits())return;stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;$('jobPanel').hidden=true;renderJobs();view(false);};
 
@@ -158,13 +160,35 @@ $('run').onclick=async()=>{
 };
 $('demo').onclick=async()=>{if(!leaveEdits())return;try{const result=await api('/demo',{method:'POST'});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();}catch(e){toast(e.message);}};
 async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);view(false);renderJobs();$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
+function renderJobProgress(job, previous){
+  const active=['running','queued'].includes(job.status);
+  $('jobProgress').hidden=!active;
+  if(!active)return;
+
+  if(previous?.id!==job.id||previous.status!==job.status)state.lastProgressChange=null;
+  else if(previous.stage!==job.stage||previous.progress!==job.progress)state.lastProgressChange=performance.now();
+
+  const [stage,...details]=job.stage.split(' · ');
+  $('stage').textContent=stage;
+  $('progressDetail').textContent=details.join(' · ');
+  $('progressDetail').hidden=!details.length;
+  $('progress').value=job.progress;
+  $('progressPercent').textContent=job.status==='running'?`工程の目安 ${(job.progress*100).toFixed(1)}%`:'';
+
+  const started=job.status==='running'&&job.resources?.observations?.[0]?.time;
+  const timing=[];
+  if(started)timing.push(`経過 ${timeLabel(Math.max(0,Date.now()/1000-started))}`);
+  if(state.lastProgressChange!==null)timing.push(`進捗更新から ${timeLabel((performance.now()-state.lastProgressChange)/1000)}`);
+  $('progressTiming').textContent=timing.join(' · ');
+  $('progressTiming').hidden=!timing.length;
+}
 function renderJob(job){
-  const first=state.job?.id!==job.id||state.job.status!=='done';state.job=job;
+  const previous=state.job;
+  const first=previous?.id!==job.id||previous.status!=='done';state.job=job;
   $('jobPanel').hidden=false;$('jobTitle').textContent=job.name;
   const provider=job.options.backend==='runpod'?'RunPod · ':job.options.backend==='http'?'GPU API · ':'';
   $('jobBadge').textContent=job.demo?'操作デモ':provider+({done:'完了',running:'処理中',queued:'解析待ち',failed:'失敗',cancelled:'中止',interrupted:'中断'}[job.status]||job.status);
-  $('stage').textContent=job.stage;$('progress').value=job.progress;
-  $('jobProgress').hidden=!['running','queued'].includes(job.status);
+  renderJobProgress(job,previous);
   $('editor').hidden=job.status!=='done';$('jobError').hidden=!job.error;$('jobError').textContent=job.error||'';
   const modelAccess=job.status==='failed'&&job.model_access_error;
   $('modelAccessHelp').hidden=!modelAccess;

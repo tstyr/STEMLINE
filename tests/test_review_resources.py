@@ -156,11 +156,41 @@ def test_streamed_separation_bounds_input_and_preserves_all_frames(tmp_path,monk
     monkeypatch.setitem(sys.modules,'demucs.apply',types.SimpleNamespace(apply_model=apply))
     source=np.tile(np.sin(2*np.pi*np.arange(20000)/100)[:,None],(1,2)).astype('float32')
     sf.write(tmp_path/'audio.wav',source,1000,subtype='FLOAT')
-    outputs=separate(tmp_path,'cpu',{**settings(),'window_seconds':2})
+    windows=[]
+    outputs=separate(tmp_path,'cpu',{**settings(),'window_seconds':2}, on_window=lambda *values: windows.append(values))
     assert len(lengths)==10 and max(lengths)<=16000
+    assert windows[0]==(0,2,20,1,10) and windows[-1]==(18,20,20,10,10)
     restored=sum(sf.read(tmp_path/f'stem_{name}.wav')[0] for name in outputs)
     assert restored.shape==source.shape
     assert np.max(np.abs(restored-source))<1e-6
+
+
+def test_transcription_reports_blocks_and_notes_without_changing_results(monkeypatch):
+    from server import engine
+
+    class NoteEndEvent(types.SimpleNamespace):
+        pass
+
+    class ProgressEvent(types.SimpleNamespace):
+        pass
+
+    monkeypatch.setitem(sys.modules, 'muscriptor.events', types.SimpleNamespace(
+        NoteEndEvent=NoteEndEvent, ProgressEvent=ProgressEvent))
+    events = [ProgressEvent(completed=0, total=2),
+              NoteEndEvent(start_event=types.SimpleNamespace(instrument='voice', pitch=60, start_time=.2), end_time=.5),
+              ProgressEvent(completed=1, total=2), ProgressEvent(completed=2, total=2)]
+    times = iter([0, 0, 6, 7, 8])
+    monkeypatch.setattr(engine, 'time', types.SimpleNamespace(monotonic=lambda:next(times)))
+    reports = []
+    monkeypatch.setattr(engine, 'emit', lambda **event:reports.append(event))
+    model = types.SimpleNamespace(transcribe=lambda *args, **kwargs:iter(events))
+
+    notes = engine.transcribe(model, 'audio.wav', ['voice'], '採譜', .2, .6)
+
+    assert notes == [{'instrument':'voice','pitch':60,'start':.2,'end':.5,'velocity':80}]
+    assert [event['progress'] for event in reports] == pytest.approx([.2,.2,.4,.6])
+    assert reports[1]['stage'] == '採譜 · 処理ブロック 0/2 完了 · ノート 1 件'
+    assert reports[-1]['stage'] == '採譜 · 処理ブロック 2/2 完了 · ノート 1 件'
 
 
 def test_review_ignores_stems_left_from_older_processing_settings(tmp_path):

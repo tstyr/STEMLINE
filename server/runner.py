@@ -3,6 +3,7 @@ import gc
 import json
 import shutil
 import time
+from functools import partial
 
 from server.cache import Cache
 from server.checkpoint import transcribe_cached
@@ -53,11 +54,17 @@ def run(job_dir, options, emit):
     separation_config["window_seconds"] = resource_plan["separation_window_seconds"]
     stem_settings = {**runtime, **separation_config}
     stems = []
+
+    def report_window(label, begin, end, start, stop, duration, index, total):
+        emit(progress=begin+(end-begin)*start/duration,
+             stage=f"{label} · 区間 {index}/{total}（{start:.0f}〜{stop:.1f}秒）")
+
     if need_stems:
         emit(progress=.03, stage="音源分離・キャッシュを確認しています")
         stems = cache.restore_stems(stem_settings)
         if stems is None:
-            stems = separate(job_dir, device, separation_config)
+            stems = separate(job_dir, device, separation_config,
+                             on_window=partial(report_window, "4パート分離", .03, .12))
             cache.save_stems(stem_settings, stems)
         gc.collect()
         if device == "cuda":
@@ -74,7 +81,8 @@ def run(job_dir, options, emit):
         refined_names = list(REFINED_GROUPS)
         refined = cache.restore_stems(refined_settings, refined_names, stage="refined-stems")
         if refined is None:
-            refined = separate(job_dir, device, refined_config, refine=True)
+            refined = separate(job_dir, device, refined_config, refine=True,
+                               on_window=partial(report_window, "伴奏の追加分離", .12, .20))
             cache.save_stems(refined_settings, refined, stage="refined-stems")
         stems += refined
         groups.pop("other")
@@ -96,7 +104,9 @@ def run(job_dir, options, emit):
             from muscriptor import TranscriptionModel
             emit(progress=.20, stage="採譜モデルを読み込んでいます")
             if device == "cuda" and not isinstance(weights, str):
-                model = load_local_large(weights, device)
+                def report_weights(loaded, total):
+                    emit(progress=.20, stage=f"large を読み込み中 · 重み {loaded}/{total}")
+                model = load_local_large(weights, device, report=report_weights)
             else:
                 model = TranscriptionModel.load_model(weights, device=device,
                           dtype="float16" if device == "cuda" else "float32")
@@ -174,6 +184,7 @@ def run(job_dir, options, emit):
             lyrics = extract(job_dir, options, device, emit)
             cache.put("lyrics", lyric_settings, lyrics)
         result["lyrics"] = lyrics
+    emit(progress=.98, stage="解析結果を保存しています")
     result["cache"] = {"hits": cache.hits, "audio_sha256": cache.audio_hash, "revision": cache.revision,
                        "chunk_seconds": resource_plan["effective_chunk_seconds"],
                        "requested_chunk_seconds": options.get("chunk_seconds",0)}

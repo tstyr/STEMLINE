@@ -63,16 +63,23 @@ def extract(job_dir: Path, options: dict, device: str, emit):
     model = stable_whisper.load_model(size, device=device)
     language = options.get("lyrics_language", "auto")
     mode = options.get("lyrics_mode", "extract")
-    emit(progress=.80, stage="入力歌詞を音声に同期しています" if mode == "align" else "歌詞を抽出・時刻付けしています")
+    stage = "歌詞の同期" if mode == "align" else "歌詞の抽出・時刻付け"
+    emit(progress=.80, stage=stage)
+
+    def report_position(current, total):
+        if total > 0:
+            current = max(0, min(current, total))
+            emit(progress=.80+.17*current/total, stage=f"{stage} · {current:.1f}/{total:.1f}秒")
+
     if mode == "align":
         if language == "auto":
             raise ValueError("入力歌詞の同期には言語を指定してください")
         result = model.align(waveform, options["lyrics_text"], language=language,
-                             original_split=True, verbose=None)
+                             original_split=True, verbose=None, progress_callback=report_position)
     else:
         result = model.transcribe(waveform, language=None if language == "auto" else language,
                                   task="transcribe", condition_on_previous_text=False,
-                                  word_timestamps=True, verbose=None)
+                                  word_timestamps=True, verbose=None, progress_callback=report_position)
     if result is None:
         raise RuntimeError("歌詞を音声に対応付けられませんでした。歌詞・区間・言語を確認してください。")
     raw = result.to_dict()

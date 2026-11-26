@@ -1,5 +1,6 @@
 """Content-bound checkpoints and conservative matching of notes across chunk seams."""
 from bisect import bisect_left
+from math import ceil
 
 from server.activity import analyze, intersects
 from server.cache import digest_file
@@ -65,12 +66,11 @@ def _transcribe_once(load_model, path, instruments, stage, cache, settings, emit
         info = sf.info(path)
         duration, rate = info.duration, info.samplerate
         chunks = []
-        bounds = list(range(0, int(duration)+1, size))
+        bounds = range(0, ceil(duration), size)
         for index, start in enumerate(bounds):
-            if start >= duration:
-                continue
             stop = min(duration, start+size)
             left, right = max(0, start-5), min(duration, stop+5)
+            section = f'{stage} · 区間 {index+1}/{len(bounds)}（{start}〜{stop:.1f}秒）'
             chunk_settings = {**parameters, 'left': left, 'right': right}
             notes = cache.get(stage+'-chunk', chunk_settings)
             if notes is None:
@@ -85,13 +85,13 @@ def _transcribe_once(load_model, path, instruments, stage, cache, settings, emit
                         waveform = source.read(round(right*rate)-round(left*rate), dtype='float32', always_2d=True)
                     sf.write(filename, waveform, rate, subtype='FLOAT')
                     try:
-                        notes = transcribe(load_model(), filename, instruments, stage+f' {index+1}/{len(bounds)}',
+                        notes = transcribe(load_model(), filename, instruments, section,
                             begin+(end-begin)*start/duration, begin+(end-begin)*stop/duration)
                     finally:
                         filename.unlink(missing_ok=True)
                 cache.put(stage+'-chunk', chunk_settings, notes)
             chunks.append((start, stop, left, right, notes))
-            emit(progress=begin+(end-begin)*stop/duration, stage=stage+'：区間チェックポイント保存')
+            emit(progress=begin+(end-begin)*stop/duration, stage=section+' · 区間完了')
         result = merge_chunks(chunks)
     cache.put(stage, parameters, result)
     return result

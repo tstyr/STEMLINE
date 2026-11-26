@@ -25,7 +25,7 @@ def shift_seed(seed):
         random.setstate(state)
 
 
-def separate(job_dir, device, config=None, refine=False):
+def separate(job_dir, device, config=None, refine=False, on_window=None):
     import numpy as np
     import soundfile as sf
     import torch
@@ -69,6 +69,8 @@ def separate(job_dir, device, config=None, refine=False):
         with torch.inference_mode(), shift_seed(config.get('seed',0)):
             for start in range(0,count,window):
                 stop = min(count,start+window)
+                if on_window:
+                    on_window(start/rate, stop/rate, count/rate, start//window+1, len(range(0,count,window)))
                 left,right = max(0,start-context),min(count,stop+context)
                 audio.seek(left)
                 samples = audio.read(right-left,dtype='float32',always_2d=True)

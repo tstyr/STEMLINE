@@ -33,7 +33,7 @@ def pipeline(tmp_path, monkeypatch):
             calls.append('load')
             return object()
     monkeypatch.setitem(sys.modules, 'muscriptor', types.SimpleNamespace(TranscriptionModel=Model))
-    def separate(folder, device, config=None, refine=False):
+    def separate(folder, device, config=None, refine=False, on_window=None):
         calls.append('separate')
         for stem in runner.STEM_GROUPS:
             sf.write(folder/f'stem_{stem}.wav', np.full((4410, 2), 1.25), 44100, subtype='FLOAT')
@@ -124,7 +124,7 @@ def test_explicit_legacy_direct_does_not_require_separation(pipeline):
 
 def test_separation_failure_never_falls_back_to_direct(pipeline, monkeypatch):
     job, calls = pipeline
-    def fail(*args):
+    def fail(*args, **kwargs):
         raise RuntimeError('separation failed')
     monkeypatch.setattr(runner, 'separate', fail)
     with pytest.raises(RuntimeError, match='separation failed'):
@@ -241,7 +241,7 @@ def test_separator_preserves_peaks_and_configures_overlap(tmp_path, monkeypatch,
 def test_refinement_routes_piano_guitar_and_residual_without_duplicates(pipeline, monkeypatch):
     job, calls = pipeline
     original_separate = runner.separate
-    def separate(directory, device, config=None, refine=False):
+    def separate(directory, device, config=None, refine=False, on_window=None):
         if not refine:
             return original_separate(directory, device, config)
         calls.append('refine')
@@ -292,7 +292,7 @@ def test_refinement_preserves_remainder_and_uses_float_output(tmp_path, monkeypa
 
 def test_silent_stems_skip_refinement_and_all_transcription(pipeline, monkeypatch):
     job, calls = pipeline
-    def separate(directory, device, config=None, refine=False):
+    def separate(directory, device, config=None, refine=False, on_window=None):
         assert not refine
         calls.append('separate')
         for name in runner.STEM_GROUPS:

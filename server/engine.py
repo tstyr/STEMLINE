@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -49,7 +50,7 @@ def check_large_model_access(options):
         raise ModelAccessError("large が保存されていません。オンラインで取得するか、mediumを選んでください。") from None
 
 
-def load_local_large(weights_path, device):
+def load_local_large(weights_path, device, report=None):
     """Copy the checkpoint one tensor at a time so the GPU holds just one model."""
     import torch
     from safetensors import safe_open
@@ -65,11 +66,14 @@ def load_local_large(weights_path, device):
         names = upstream._remap_single_codebook_keys({name: name for name in source.keys()})
         if names.keys() != destination.keys():
             raise RuntimeError("large のモデルファイルと採譜エンジンの構成が一致しません")
-        for name, original_name in names.items():
+        total = len(names)
+        for index, (name, original_name) in enumerate(names.items(), 1):
             tensor = torch.from_numpy(source.get_tensor(original_name))
             if tensor.shape != destination[name].shape:
                 raise RuntimeError(f"large のテンソル形状が一致しません: {name}")
             destination[name].copy_(tensor)
+            if report and (index % 32 == 0 or index == total):
+                report(index, total)
 
     tokenizer = upstream.MT3Tokenizer(instrument_vocabulary="MT3_FULL_PLUS", max_shift_steps=1001)
     return upstream.TranscriptionModel(model=model, tokenizer=tokenizer, device=target)
@@ -95,7 +99,15 @@ def probe():
 
 def transcribe(model, audio, instruments, label, progress_start, progress_end):
     from muscriptor.events import NoteEndEvent, ProgressEvent
+
     notes = []
+    completed, total = 0, 0
+    last_update = time.monotonic()
+
+    def report():
+        progress = progress_start + (progress_end - progress_start) * completed / max(1, total)
+        emit(progress=progress, stage=f"{label} · 処理ブロック {completed}/{total} 完了 · ノート {len(notes)} 件")
+
     for event in model.transcribe(str(audio), instruments=instruments or None, batch_size=1,
                                   prelude_forcing=True):
         if isinstance(event, NoteEndEvent):
@@ -103,9 +115,14 @@ def transcribe(model, audio, instruments, label, progress_start, progress_end):
             notes.append({"instrument": start.instrument, "pitch": start.pitch,
                           "start": max(0, start.start_time),
                           "end": max(start.start_time + 0.01, event.end_time), "velocity": 80})
+            now = time.monotonic()
+            if total and now - last_update >= 5:
+                report()
+                last_update = now
         elif isinstance(event, ProgressEvent):
-            emit(progress=progress_start + (progress_end - progress_start) * event.completed / max(1, event.total),
-                 stage=label)
+            completed, total = event.completed, event.total
+            report()
+            last_update = time.monotonic()
     return notes
 
 
