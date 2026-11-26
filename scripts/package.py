@@ -8,7 +8,7 @@ version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["
 output = root / "output" / f"stemline-{version}.zip"
 output.parent.mkdir(exist_ok=True)
 folders = ["server", "web", "evaluation", "scripts", "docs", "tests", "cloud", ".github"]
-files = [root / p for p in ["README.md", "pyproject.toml", "uv.lock", ".python-version", ".gitignore", ".dockerignore"]]
+files = [root / p for p in ["README.md", "Start-STEMLINE.bat", "pyproject.toml", "uv.lock", ".python-version", ".gitignore", ".dockerignore"]]
 for name in folders:
     for path in (root / name).rglob("*"):
         if not path.is_file() or "__pycache__" in path.parts or path.suffix in {".pyc", ".log"}:

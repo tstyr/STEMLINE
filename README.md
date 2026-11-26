@@ -49,6 +49,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithLyrics
 ```
 
+セットアップ後は、フォルダー直下の `Start-STEMLINE.bat` をダブルクリックすると、STEMLINEが起動し、既定のブラウザーが開きます。PC専用の `.data/Start-Local.ps1` がある場合は、そのGPU設定とポートを使います。
+
 8765番を別アプリが使用している場合は、`Setup.ps1 -NoStart` で準備し、`Start.ps1 -Port 8876` で起動します。`Connect-Tailscale.ps1` と `Register-Startup.ps1` にも同じ `-Port 8876` を指定してください。起動スクリプトは選択したポートを診断用の `STEMLINE_PORT` に設定し、別アプリのポートを変更・停止しません。
 
 Hugging Faceで使うモデルの利用条件に同意し、処理PCのターミナルでログインします。
