@@ -76,7 +76,8 @@ $('audioExportStart').onclick=async()=>{
   const version=++exportVersion;
   const format=$('audioExportFormat').value;
   const part=$('audioExportPart').value||null;
-  const body={part, include_vocals:!part&&$('audioExportVocals').checked, formats:format==='all'?['wav','flac','mp3']:[format]};
+  const body={part, include_vocals:!part&&$('audioExportVocals').checked, match_dynamics:$('audioExportDynamics').checked,
+    formats:format==='all'?['wav','flac','mp3']:[format]};
   $('audioExportStart').disabled=true;
   try {
     if (state.dirty) await save();

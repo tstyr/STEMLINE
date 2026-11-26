@@ -14,6 +14,7 @@ import numpy as np
 import soundfile as sf
 
 from server.music import program_for
+from server.performance_mix import blend_gain, expressive_notes, reference_levels
 from server.tone_worker import SR, VSTChain, write_json
 
 FORMATS = {"wav": ("WAV", "PCM_24"), "flac": ("FLAC", "PCM_24"), "mp3": ("MP3", None)}
@@ -140,6 +141,7 @@ def render(folder, renderer=render_track):
     frames = round((request["duration"]+TAIL)*SR)
     duration = frames/SR
     tracks = request["tracks"]
+    levels = reference_levels(tracks, SR)
     formats = request["formats"]
     vocals = request.get("vocals")
     temporary = folder/"track.tmp"
@@ -157,6 +159,7 @@ def render(folder, renderer=render_track):
         for index, track in enumerate(tracks, 1):
             part = track["instrument"]
             write_json(folder/"progress.json", {"completed_tracks": index-1, "total_tracks": len(tracks), "current_track": part})
+            track = {**track, "notes": expressive_notes(track, SR)} if track.get("reference") else track
             windows_sfizz = os.name == "nt" and Path(track.get("plugin", "")).name.lower() == "sfizz.vst3"
             audio = render_isolated(folder, track, duration) if windows_sfizz else renderer(track, duration)
             if audio.ndim != 2 or audio.shape[0] not in (1, 2):
@@ -169,7 +172,7 @@ def render(folder, renderer=render_track):
             peak = max(float(np.max(audio)), -float(np.min(audio)))
             if not np.isfinite(peak) or peak < 1e-7:
                 raise ValueError(f"{part} のVST出力が無音、または不正です")
-            gain = min(1, .93/peak)
+            gain = blend_gain(audio, levels.get(track.get("reference")), peak, SR)
             def blocks():
                 return (audio[:, start:start+SR].T for start in range(0, frames, SR))
 

@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from server import tones
 from server.music import program_for
+from server.review import stem_for
 from server.studio import completed
 
 router = APIRouter(prefix="/api")
@@ -27,6 +28,7 @@ class ExportRequest(BaseModel):
     formats: set[Literal["wav", "flac", "mp3"]] = Field(min_length=1, max_length=3)
     part: str | None = Field(default=None, max_length=50)
     include_vocals: bool = False
+    match_dynamics: bool = True
 
 
 def routes(parts):
@@ -50,11 +52,12 @@ def routes(parts):
         if gm_ready or native_ready:
             amp = selected.get("amp")
             amp = amp if amp and Path(amp).exists() else None
+            amp_name = selected.get("amp_name", Path(amp).stem) if amp else None
             yield part, {"plugin": native if native_ready else plugin,
                          "state": preset if native_ready else state,
                          "general_midi": not native_ready, "amp": amp, "amp_state": selected.get("amp_state"),
                          "name": (selected.get("name", Path(native).stem) if native_ready else "GeneralUser GS")+
-                                 (f" → {Path(amp).stem}" if amp else "")}
+                                 (f" → {amp_name}" if amp_name else "")}
 
 
 def folder_for(job_id, run_id):
@@ -111,6 +114,8 @@ def create(job_id: str, body: ExportRequest):
     missing = groups.keys()-chains.keys()
     if missing:
         raise HTTPException(409, "音源が未設定です。処理PCで scripts/Install-AudioExport.ps1 を実行してください")
+    references = {part: stem_for(part, root, job["result"].get("stems", []))
+                  for part in chains} if body.match_dynamics else {}
     # Reserve enough space for uncompressed stereo 24-bit audio and an encoder scratch file.
     output_parts = len(chains)+2*body.include_vocals
     needed = (job["duration"]+2)*44100*2*(3*(output_parts*len(body.formats)+1)+8*body.include_vocals+4)
@@ -126,11 +131,14 @@ def create(job_id: str, body: ExportRequest):
         folder.mkdir(parents=True)
         data = {"id": run_id, "status": "running", "created": time.time(),
                 "formats": sorted(body.formats), "include_vocals": body.include_vocals,
+                "matched_parts": [part for part, path in references.items() if path],
                 "phase": "vocals" if needs_vocals else "render",
                 "parts": {part: chain["name"] for part, chain in chains.items()}}
         app.atomic_json(folder/"request.json", {"formats": data["formats"], "duration": job["duration"],
             "vocals": str(vocals) if vocals else None,
-            "tracks": [{**chain, "instrument": part, "notes": groups[part]} for part, chain in chains.items()]})
+            "tracks": [{**chain, "instrument": part, "notes": groups[part],
+                        "reference": str(references[part]) if references.get(part) else None}
+                       for part, chain in chains.items()]})
         app.atomic_json(folder/"status.json", data)
         command = ([app.engine_python(), "-m", "server.export_vocals", str(root/"audio.wav"), str(folder), str(vocals)]
                    if needs_vocals else render_command(folder))

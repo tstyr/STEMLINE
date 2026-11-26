@@ -6,6 +6,7 @@ import numpy as np
 import soundfile as sf
 
 from server.audio_export_worker import SR, render
+from server.performance_mix import blend_gain, expressive_notes, reference_levels
 
 
 def test_audio_export_writes_stereo_formats_with_aligned_tail(tmp_path):
@@ -63,3 +64,26 @@ def test_vocal_mix_adds_original_vocal_once_and_keeps_part_tracks(tmp_path):
     assert np.allclose(samples["mix"], samples["vocals"]+samples["acoustic_piano"], atol=1e-6)
     assert np.allclose(samples["vocals"][:SR], voice, atol=1e-6)
     assert not samples["vocals"][SR:].any()
+
+
+def test_reference_adds_performance_dynamics_without_editing_notes(tmp_path):
+    path = tmp_path/"drums.wav"
+    source = np.zeros(4*SR, dtype=np.float32)
+    notes = []
+    for i in range(10):
+        start = .1+.3*i
+        index = round(start*SR)
+        samples = np.arange(SR//20)/SR
+        source[index:index+len(samples)] = .006*(i+1)*np.sin(2*np.pi*80*samples)
+        notes.append({"pitch":36,"start":start,"end":start+.1,"velocity":80})
+    notes[2]["velocity"] = 92
+    sf.write(path, source, SR, subtype="FLOAT")
+    track = {"instrument":"drums","reference":str(path),"notes":notes}
+    adapted = expressive_notes(track, SR)
+    assert adapted[0]["velocity"] < 80 < adapted[-1]["velocity"]
+    assert adapted[2] == notes[2] and notes[-1]["velocity"] == 80
+    assert [n["start"] for n in adapted] == [n["start"] for n in notes]
+    target = reference_levels([track, track], SR)[str(path)]
+    assert np.isclose(target, np.sqrt(np.mean(source**2)/2))
+    provisional = np.full((2,SR), .2, dtype=np.float32)
+    assert np.isclose(blend_gain(provisional, .06, .2, SR), .3)

@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111318"><title>STEMLINE</title>
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-5"><script src="/app.js?v=20261126-7" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
-  <script src="/audio-exports.js?v=20261126-3" defer></script>
+  <script src="/audio-exports.js?v=20261127-1" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -97,6 +97,7 @@
             <label>形式<select id="audioExportFormat"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3">MP3</option><option value="all">WAV・FLAC・MP3</option></select></label>
           </div>
           <label class="studio-check"><input id="audioExportVocals" type="checkbox" checked>分離ボーカルを伴奏に重ねる</label>
+          <label class="studio-check"><input id="audioExportDynamics" type="checkbox" checked>分離音を参考に強弱・音量を調整</label>
           <div class="studio-buttons"><button id="audioExportStart" class="primary" disabled>演奏を書き出す</button><button id="audioExportCancel" class="text-button" hidden>中止</button></div>
           <p id="audioExportStatus" class="hint" role="status"></p>
           <div id="audioExportFiles" class="studio-buttons"></div>
