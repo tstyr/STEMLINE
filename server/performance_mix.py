@@ -1,5 +1,5 @@
 """Extract performance dynamics and mix levels from aligned reference stems."""
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -20,10 +20,21 @@ def drum_group(pitch):
     return "cymbal"
 
 
+def active_seconds(notes):
+    duration = end = 0.
+    for note in sorted(notes, key=lambda note: note["start"]):
+        duration += max(0., note["end"] - max(end, note["start"]))
+        end = max(end, note["end"])
+    return duration
+
+
 def reference_levels(tracks, rate):
-    sources = Counter(track["reference"] for track in tracks if track.get("reference"))
+    sources = defaultdict(list)
+    for track in tracks:
+        if path := track.get("reference"):
+            sources[path].append(track)
     levels = {}
-    for path, count in sources.items():
+    for path, group in sources.items():
         with sf.SoundFile(path) as audio:
             if audio.samplerate != rate:
                 raise ValueError("比較する分離音声のサンプルレートが一致しません")
@@ -31,7 +42,12 @@ def reference_levels(tracks, rate):
             for block in audio.blocks(blocksize=rate, dtype="float32"):
                 power += np.square(block, dtype=np.float64).sum()
                 samples += block.size
-        levels[path] = float(np.sqrt(power/max(1, samples)/count))
+        weights = [active_seconds(track["notes"]) for track in group]
+        total = sum(weights)
+        source_power = power / max(1, samples)
+        for track, weight in zip(group, weights):
+            share = weight / total if total else 1 / len(group)
+            levels[track["instrument"]] = float(np.sqrt(source_power * share))
     return levels
 
 

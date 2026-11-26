@@ -172,7 +172,7 @@ def render(folder, renderer=render_track):
             peak = max(float(np.max(audio)), -float(np.min(audio)))
             if not np.isfinite(peak) or peak < 1e-7:
                 raise ValueError(f"{part} のVST出力が無音、または不正です")
-            gain = blend_gain(audio, levels.get(track.get("reference")), peak, SR)
+            gain = blend_gain(audio, levels.get(part), peak, SR)
             def blocks():
                 return (audio[:, start:start+SR].T for start in range(0, frames, SR))
 

@@ -83,7 +83,9 @@ def test_reference_adds_performance_dynamics_without_editing_notes(tmp_path):
     assert adapted[0]["velocity"] < 80 < adapted[-1]["velocity"]
     assert adapted[2] == notes[2] and notes[-1]["velocity"] == 80
     assert [n["start"] for n in adapted] == [n["start"] for n in notes]
-    target = reference_levels([track, track], SR)[str(path)]
-    assert np.isclose(target, np.sqrt(np.mean(source**2)/2))
+    sparse = {**track, "instrument": "acoustic_guitar", "notes": notes[:1]}
+    levels = reference_levels([track, sparse], SR)
+    assert np.isclose(levels["drums"], np.sqrt(np.mean(source**2)*10/11))
+    assert np.isclose(levels["acoustic_guitar"], np.sqrt(np.mean(source**2)/11))
     provisional = np.full((2,SR), .2, dtype=np.float32)
     assert np.isclose(blend_gain(provisional, .06, .2, SR), .3)

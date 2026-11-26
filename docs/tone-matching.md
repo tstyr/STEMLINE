@@ -179,4 +179,4 @@ Windowsでは以下を `.data/audio-vst/dedicated` の下に置きます。プ�
 
 `scripts/Install-AudioExport.ps1` の実行後、`.tones/Scripts/python.exe scripts/Configure-DedicatedAudioVst.py` で専用音源を登録できます。ドラムキットの未収録打点の一部は、近い音色の打点に割り当てます。ギターのアンプは既存の書き出し設定を使用します。
 
-TONE3000とそのファクトリープリセットを導入済みの場合、`.tones/Scripts/python.exe scripts/Configure-AudioAmps.py` でクリーンギター、歪みギター、エレキベースに専用のアンプチェーンを設定できます。「分離音を参考に強弱・音量を調整」では、利用可能な分離音を使って初期ベロシティと書き出し音量を調整します。
+TONE3000とそのファクトリープリセットを導入済みの場合、`.tones/Scripts/python.exe scripts/Configure-AudioAmps.py` でクリーンギター、歪みギター、エレキベースに専用のアンプチェーンを設定できます。「分離音を参考に強弱・音量を調整」では、利用可能な分離音を使って初期ベロシティと書き出し音量を調整します。同じ分離音を参照する楽器には、ノートが鳴っている時間に応じて音量を配分します。
