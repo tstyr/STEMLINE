@@ -44,9 +44,44 @@ class Lyrics(BaseModel):
     edited: bool = False
 
 
+def load_lyrics_model(size, device):
+    import stable_whisper
+
+    if size != "large-v3" or device != "cuda":
+        return stable_whisper.load_model(size, device=device)
+
+    import os
+    import torch
+    import whisper
+    from stable_whisper.whisper_word_level.original_whisper import modify_model
+    from server.cache import digest_file
+
+    url = whisper._MODELS[size]
+    root = Path(os.environ.get("XDG_CACHE_HOME", Path.home()/".cache"))/"whisper"
+    weights = root/f"{size}.pt"
+    if not weights.is_file() or digest_file(weights) != url.split("/")[-2]:
+        weights = Path(whisper._download(url, str(root), in_memory=False))
+    checkpoint = torch.load(weights, map_location="cpu", mmap=True, weights_only=True)
+    # The regular loader briefly holds both the checkpoint and an FP32 model in RAM.
+    dtype = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(torch.float16)
+        with torch.device(device):
+            model = whisper.Whisper(whisper.ModelDimensions(**checkpoint["dims"]))
+    finally:
+        torch.set_default_dtype(dtype)
+    for layer in model.modules():
+        if isinstance(layer, torch.nn.LayerNorm):
+            layer.float()
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.set_alignment_heads(whisper._ALIGNMENT_HEADS[size])
+    model.alignment_heads = model.alignment_heads.to(device)
+    modify_model(model)
+    return model.eval()
+
+
 def extract(job_dir: Path, options: dict, device: str, emit):
     import soundfile as sf
-    import stable_whisper
     import torch
     import torchaudio.functional as AF
 
@@ -60,7 +95,7 @@ def extract(job_dir: Path, options: dict, device: str, emit):
     waveform = mono.numpy()
     size = options.get("lyrics_model", "small")
     emit(progress=.76, stage="歌詞モデルを読み込んでいます（初回はダウンロード）")
-    model = stable_whisper.load_model(size, device=device)
+    model = load_lyrics_model(size, device)
     language = options.get("lyrics_language", "auto")
     mode = options.get("lyrics_mode", "extract")
     stage = "歌詞の同期" if mode == "align" else "歌詞の抽出・時刻付け"

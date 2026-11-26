@@ -26,6 +26,7 @@ from typing import Literal
 
 from server.music import LABELS, PROGRAMS, Note, midi_bytes
 from server.lyrics import Lyrics, export as export_lyrics
+from server.midi_checkpoint import read_midi_checkpoint
 from server import remote, budget
 from server.options import Options, needs_stems
 
@@ -172,7 +173,13 @@ def worker():
                         errors = errors[-25:]
                 code = process.wait()
                 if code != 0:
-                    raise RuntimeError("\n".join(errors) or "エンジンが終了しました")
+                    result = read_midi_checkpoint(directory, options)
+                    if result is None:
+                        raise RuntimeError("\n".join(errors) or "エンジンが終了しました")
+                    if get_job(job_id)["status"] != "running":
+                        continue
+                    result["lyrics_error"] = "歌詞の処理に失敗しました。MIDIは保存済みです。"
+                    atomic_json(directory / "result.json", result)
             status = get_job(job_id)["status"]
             if status != "running":
                 continue
@@ -192,7 +199,8 @@ def worker():
                     raise ValueError("歌詞の時刻が音声の範囲を超えています")
                 result["lyrics"] = lyrics.model_dump()
             atomic_json(directory / "result.json", result)
-            update(job_id, status="done", progress=1, stage="完了")
+            stage = "MIDI完了 · 歌詞は失敗" if result.get("lyrics_error") else "完了"
+            update(job_id, status="done", progress=1, stage=stage)
         except remote.RemoteCancelled as error:
             update(job_id, status="cancelled", stage=str(error))
         except Exception as error:
@@ -395,8 +403,11 @@ def detail(job_id: str):
             job["edited"] = json.loads((directory / "edited.json").read_text(encoding="utf-8"))
         if (directory / "lyrics_edited.json").exists():
             job["lyrics_edited"] = json.loads((directory / "lyrics_edited.json").read_text(encoding="utf-8"))
-    for name in ("resources","recovery"):
-        path = directory/(name+".json")
+    reports = {"resources": "resources.json", "recovery": "recovery.json"}
+    if job["status"] == "running":
+        reports["live_roll"] = "live-roll.json"
+    for name, filename in reports.items():
+        path = directory/filename
         if path.is_file():
             try:
                 job[name] = json.loads(path.read_text(encoding="utf-8"))

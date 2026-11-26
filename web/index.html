@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111318"><title>STEMLINE</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-3"><script src="/app.js?v=20261126-5" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-4"><script src="/app.js?v=20261126-6" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -80,6 +80,11 @@
         <progress id="progress" aria-label="解析の工程進捗" max="1" value="0"></progress>
         <div class="progress-meta"><span id="progressPercent"></span><span id="progressTiming" hidden></span></div>
       </div>
+      <section id="liveRollPanel" class="live-roll" hidden aria-labelledby="liveRollTitle">
+        <div class="section-title"><h2 id="liveRollTitle">採譜中のピアノロール</h2><span id="liveRollStage" class="muted"></span></div>
+        <div class="roll-wrap"><canvas id="liveRoll" role="img" aria-label="直近に検出したノートのピアノロール"></canvas></div>
+      </section>
+      <p id="lyricsFailure" class="banner" role="status" hidden></p>
       <pre id="jobError" class="error" hidden></pre><div id="modelAccessHelp" class="error-actions" hidden><button id="retryMedium" class="primary">mediumで再実行</button><a href="https://huggingface.co/MuScriptor/muscriptor-large" target="_blank" rel="noopener noreferrer">largeの利用条件</a></div><button id="retry" class="secondary" hidden>同じ設定で再実行</button><button id="memoryRetry" class="secondary" hidden>small・30秒区間で再実行</button><p id="jobResources" class="hint" role="status"></p><details class="job-diagnostics"><summary>処理情報</summary><p id="jobDiagnostics" class="hint"></p></details>
       <div id="editor" hidden>
         <div id="demoNotice" class="banner" hidden>操作デモです。合成音・既知のノート・字幕表示例を使用しています。</div>

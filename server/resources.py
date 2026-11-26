@@ -110,8 +110,9 @@ def ensure(plan):
 
 def is_oom(error):
     text = str(error).lower()
-    return isinstance(error, MemoryError) or type(error).__name__ == 'OutOfMemoryError' or any(
-        marker in text for marker in ('cuda out of memory','hip out of memory','cuda error: out of memory'))
+    return isinstance(error, MemoryError) or getattr(error, 'winerror', None) == 1455 or type(error).__name__ == 'OutOfMemoryError' or any(
+        marker in text for marker in ('cuda out of memory','hip out of memory','cuda error: out of memory',
+                                      'defaultcpuallocator: not enough memory', 'os error 1455'))
 
 
 def write_recovery(directory, data):

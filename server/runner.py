@@ -7,6 +7,7 @@ from functools import partial
 
 from server.cache import Cache
 from server.checkpoint import transcribe_cached
+from server.midi_checkpoint import read_midi_checkpoint, save_midi_checkpoint
 from server.music import PROGRAMS
 from server.options import needs_stems
 
@@ -47,6 +48,41 @@ def run(job_dir, options, emit):
     if do_midi and device == "cpu" and options["model"] == "large":
         raise RuntimeError("largeのCPU実行は無効です")
     cache = Cache(job_dir, options.get("use_cache", True))
+    result = read_midi_checkpoint(job_dir, options)
+    if result is None:
+        result = process_audio(job_dir, options, device, cache, resource_plan, record_resources, emit)
+        if do_midi and do_lyrics:
+            save_midi_checkpoint(job_dir, options, result)
+    else:
+        emit(progress=.75, stage="保存済みの採譜を復元しました")
+
+    if do_lyrics:
+        from server.lyrics import extract
+        lyric_settings = {k: v for k, v in options.items() if k.startswith("lyrics_")}
+        lyric_settings.update(device=device, torch=torch.__version__)
+        lyrics = cache.get("lyrics", lyric_settings)
+        if lyrics is None:
+            lyrics = extract(job_dir, options, device, emit)
+            cache.put("lyrics", lyric_settings, lyrics)
+        result["lyrics"] = lyrics
+    emit(progress=.98, stage="解析結果を保存しています")
+    result["cache"] = {"hits": cache.hits, "audio_sha256": cache.audio_hash, "revision": cache.revision,
+                       "chunk_seconds": resource_plan["effective_chunk_seconds"],
+                       "requested_chunk_seconds": options.get("chunk_seconds", 0)}
+    result["warnings"] = (["区間再開モードは5秒の重複を設けますが、境界をまたぐ長い音の精度は別途確認が必要です。"]
+                          if resource_plan["effective_chunk_seconds"] else [])
+    record_resources("完了")
+    result["resources"] = resource_report
+    temporary = job_dir/"result.tmp"
+    temporary.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(job_dir/"result.json")
+    emit(progress=1, stage="完了")
+
+
+def process_audio(job_dir, options, device, cache, resource_plan, record_resources, emit):
+    import torch
+
+    do_midi = options.get("task", "midi") in {"midi", "both"}
     mode = options.get("mode", "separated")
     need_stems = needs_stems(options)
     runtime = {"device": device, "torch": torch.__version__}
@@ -169,29 +205,9 @@ def run(job_dir, options, emit):
                                             for stem, instruments in groups.items() if stem in stems for instrument in instruments},
                                         cache=cache)
     default = "auto" if "auto" in candidates else "separated" if do_midi and mode != "direct" else "direct"
-    result = {"candidates": candidates, "default_candidate": default,
-              "device": device, "model": options["model"] if do_midi else "none", "stems": stems or [],
-              "separation": {**separation_config, "refine_other": bool(options.get("refine_other"))} if need_stems else None,
-              "activity": activity, "runtime": runtime, "resources":resource_report,
-              "recovery_events":getattr(cache,"resource_events",[]),
-              "note": "伴奏の楽器を自動判別してから振り分けます。分離候補と原曲候補の優劣は音源で変わるため、比較モードも確認してください。"}
-    if do_lyrics:
-        from server.lyrics import extract
-        lyric_settings = {k: v for k, v in options.items() if k.startswith("lyrics_")}
-        lyric_settings.update(runtime)
-        lyrics = cache.get("lyrics", lyric_settings)
-        if lyrics is None:
-            lyrics = extract(job_dir, options, device, emit)
-            cache.put("lyrics", lyric_settings, lyrics)
-        result["lyrics"] = lyrics
-    emit(progress=.98, stage="解析結果を保存しています")
-    result["cache"] = {"hits": cache.hits, "audio_sha256": cache.audio_hash, "revision": cache.revision,
-                       "chunk_seconds": resource_plan["effective_chunk_seconds"],
-                       "requested_chunk_seconds": options.get("chunk_seconds",0)}
-    result["warnings"] = (["区間再開モードは5秒の重複を設けますが、境界をまたぐ長い音の精度は別途確認が必要です。"]
-                          if resource_plan["effective_chunk_seconds"] else [])
-    record_resources("完了")
-    temporary = job_dir/"result.tmp"
-    temporary.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-    temporary.replace(job_dir/"result.json")
-    emit(progress=1, stage="完了")
+    return {"candidates": candidates, "default_candidate": default,
+            "device": device, "model": options["model"] if do_midi else "none", "stems": stems or [],
+            "separation": {**separation_config, "refine_other": bool(options.get("refine_other"))} if need_stems else None,
+            "activity": activity, "runtime": runtime,
+            "recovery_events":getattr(cache,"resource_events",[]),
+            "note": "伴奏の楽器を自動判別してから振り分けます。分離候補と原曲候補の優劣は音源で変わるため、比較モードも確認してください。"}

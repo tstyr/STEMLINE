@@ -1,5 +1,7 @@
 import io
 import json
+import time
+from types import SimpleNamespace
 
 import mido
 import pytest
@@ -64,3 +66,26 @@ def test_alignment_requires_text_and_language_before_upload(connected):
     result = connected.post("/api/jobs", files={"file": ("a.wav", b"invalid")},
                             data={"options": '{"task":"lyrics","lyrics_mode":"align","lyrics_text":"example"}'})
     assert result.status_code == 422
+
+
+def test_lyrics_engine_failure_keeps_completed_midi_downloadable(connected, server, monkeypatch):
+    from server.midi_checkpoint import save_midi_checkpoint
+
+    job_id = connected.post("/api/demo").json()["id"]
+    directory = server.DATA/"jobs"/job_id
+    job = server.detail(job_id)
+    candidate = job["result"]["candidates"]["direct"]
+    options = {**job["options"], "task": "both"}
+    save_midi_checkpoint(directory, options, {"default_candidate": "direct", "candidates": {"direct": candidate}})
+    monkeypatch.setattr(server, "command", lambda *a, **kw: SimpleNamespace(
+        stdout=["RuntimeError: DefaultCPUAllocator: not enough memory\n"], wait=lambda: 1, poll=lambda: 1))
+    server.update(job_id, options=json.dumps(options), status="queued", demo=0)
+    deadline = time.monotonic()+5
+    while time.monotonic()<deadline:
+        current = connected.get(f"/api/jobs/{job_id}").json()
+        if current["status"] not in {"running", "queued"}:
+            break
+        time.sleep(.05)
+    assert current["status"] == "done"
+    assert current["result"]["lyrics_error"]
+    assert connected.get(f"/api/jobs/{job_id}/download").content.startswith(b"MThd")

@@ -61,8 +61,12 @@ def load_local_large(weights_path, device, report=None):
     model = upstream._build_model(target, config).eval().to(device=target, dtype=torch.float16)
     model.condition_provider.float()
     destination = model.state_dict()
-    # Stage through NumPy to avoid PyTorch's file-backed storage on Windows ROCm.
-    with torch.no_grad(), safe_open(str(weights_path), framework="np") as source:
+    # Read one tensor at a time without mapping the whole file on Windows.
+    try:
+        checkpoint = safe_open(str(weights_path), framework="np", backend="pread")
+    except TypeError:  # Older safetensors versions do not expose backend selection.
+        checkpoint = safe_open(str(weights_path), framework="np")
+    with torch.no_grad(), checkpoint as source:
         names = upstream._remap_single_codebook_keys({name: name for name in source.keys()})
         if names.keys() != destination.keys():
             raise RuntimeError("large のモデルファイルと採譜エンジンの構成が一致しません")
@@ -97,7 +101,7 @@ def probe():
     emit(**result)
 
 
-def transcribe(model, audio, instruments, label, progress_start, progress_end):
+def transcribe(model, audio, instruments, label, progress_start, progress_end, on_notes=None):
     from muscriptor.events import NoteEndEvent, ProgressEvent
 
     notes = []
@@ -107,6 +111,8 @@ def transcribe(model, audio, instruments, label, progress_start, progress_end):
     def report():
         progress = progress_start + (progress_end - progress_start) * completed / max(1, total)
         emit(progress=progress, stage=f"{label} · 処理ブロック {completed}/{total} 完了 · ノート {len(notes)} 件")
+        if on_notes is not None:
+            on_notes(notes)
 
     for event in model.transcribe(str(audio), instruments=instruments or None, batch_size=1,
                                   prelude_forcing=True):
@@ -116,23 +122,26 @@ def transcribe(model, audio, instruments, label, progress_start, progress_end):
                           "start": max(0, start.start_time),
                           "end": max(start.start_time + 0.01, event.end_time), "velocity": 80})
             now = time.monotonic()
-            if total and now - last_update >= 5:
+            if total and now - last_update >= 2:
                 report()
                 last_update = now
         elif isinstance(event, ProgressEvent):
             completed, total = event.completed, event.total
             report()
             last_update = time.monotonic()
+    if on_notes is not None:
+        on_notes(notes)
     return notes
 
 
 def run(job_dir, options):
     from server.runner import run as execute
     (job_dir/"recovery.json").unlink(missing_ok=True)
+    (job_dir/"live-roll.json").unlink(missing_ok=True)
     try:
         check_large_model_access(options)
         return execute(job_dir, options, emit)
-    except (RuntimeError,MemoryError) as error:
+    except (RuntimeError,MemoryError,OSError) as error:
         from server.resources import ResourceLimit, is_oom, write_recovery
         if isinstance(error,ResourceLimit) or is_oom(error):
             if not (job_dir/"recovery.json").exists():

@@ -1,9 +1,11 @@
 """Content-bound checkpoints and conservative matching of notes across chunk seams."""
 from bisect import bisect_left
+from functools import partial
 from math import ceil
 
 from server.activity import analyze, intersects
 from server.cache import digest_file
+from server.live_roll import write_live_roll
 
 
 def merge_chunks(chunks):
@@ -46,6 +48,7 @@ def merge_chunks(chunks):
 
 
 def _transcribe_once(load_model, path, instruments, stage, cache, settings, emit, begin, end, activity=None):
+    import soundfile as sf
     from server.engine import transcribe
     parameters = {**settings, 'instruments': instruments, 'audio': path.name,
                   'source_sha256': digest_file(path)}
@@ -59,12 +62,12 @@ def _transcribe_once(load_model, path, instruments, stage, cache, settings, emit
         emit(progress=end, stage=stage+'：無音のため省略')
         return cache.put(stage, parameters, [])
     size = settings.get('chunk_seconds', 0)
+    info = sf.info(path)
+    duration, rate = info.duration, info.samplerate
     if not size:
-        result = transcribe(load_model(), path, instruments, stage, begin, end)
+        result = transcribe(load_model(), path, instruments, stage, begin, end,
+                            partial(write_live_roll, cache.job_dir, stage, 0, duration))
     else:
-        import soundfile as sf
-        info = sf.info(path)
-        duration, rate = info.duration, info.samplerate
         chunks = []
         bounds = range(0, ceil(duration), size)
         for index, start in enumerate(bounds):
@@ -86,7 +89,8 @@ def _transcribe_once(load_model, path, instruments, stage, cache, settings, emit
                     sf.write(filename, waveform, rate, subtype='FLOAT')
                     try:
                         notes = transcribe(load_model(), filename, instruments, section,
-                            begin+(end-begin)*start/duration, begin+(end-begin)*stop/duration)
+                            begin+(end-begin)*start/duration, begin+(end-begin)*stop/duration,
+                            partial(write_live_roll, cache.job_dir, section, left, duration))
                     finally:
                         filename.unlink(missing_ok=True)
                 cache.put(stage+'-chunk', chunk_settings, notes)

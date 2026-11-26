@@ -76,6 +76,22 @@ def test_edit_validation_rejects_bad_notes(connected):
         assert response.status_code == 422
 
 
+def test_running_job_exposes_recent_roll_at_chunk_offset(connected, server):
+    from server.live_roll import write_live_roll
+
+    job_id = connected.post("/api/demo").json()["id"]
+    directory = server.DATA/"jobs"/job_id
+    source = [{"instrument": "acoustic_piano", "pitch": 60, "start": 1, "end": 4}]*650
+    write_live_roll(directory, "採譜 · 区間 2/2", 55, 58, source)
+    server.update(job_id, status="running", duration=58)
+    record = connected.get(f"/api/jobs/{job_id}").json()
+    assert len(record["live_roll"]["notes"]) == 640
+    assert record["live_roll"]["notes"][0] == {"instrument": "acoustic_piano", "pitch": 60, "start": 56, "end": 58}
+    assert source[0]["start"] == 1
+    server.update(job_id, status="done")
+    assert "live_roll" not in connected.get(f"/api/jobs/{job_id}").json()
+
+
 def test_missing_engine_reports_unavailable_instead_of_fake_success(connected, server, monkeypatch):
     monkeypatch.setattr(server, "probe", lambda: {"engine_ready": False})
     response = connected.post("/api/jobs", files={"file": ("song.wav", b"RIFF", "audio/wav")},

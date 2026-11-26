@@ -190,6 +190,10 @@ function renderJob(job){
   $('jobBadge').textContent=job.demo?'操作デモ':provider+({done:'完了',running:'処理中',queued:'解析待ち',failed:'失敗',cancelled:'中止',interrupted:'中断'}[job.status]||job.status);
   renderJobProgress(job,previous);
   $('editor').hidden=job.status!=='done';$('jobError').hidden=!job.error;$('jobError').textContent=job.error||'';
+  $('lyricsFailure').textContent=job.result?.lyrics_error||'';
+  $('lyricsFailure').hidden=!job.result?.lyrics_error;
+  $('liveRollPanel').hidden=job.status!=='running'||!job.live_roll;
+  drawLiveRoll();
   const modelAccess=job.status==='failed'&&job.model_access_error;
   $('modelAccessHelp').hidden=!modelAccess;
   $('retry').hidden=modelAccess||!['failed','cancelled','interrupted'].includes(job.status);
@@ -250,11 +254,25 @@ $('bpm').onchange=()=>{state.dirty=true;$('saveState').textContent='未保存の
 let geometry;
 function draw(){
   if(!state.job||$('editor').hidden)return;
-  const canvas=$('roll'),rect=canvas.getBoundingClientRect(),dpr=devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=310*dpr;
-  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=310,left=42,top=25,start=Number($('windowStart').value),span=Number($('zoom').value),filter=$('visibleTrack').value;
-  const filtered=state.notes.filter(n=>filter==='all'||n.instrument===filter);const pitches=filtered.map(n=>n.pitch);
+  const start=Number($('windowStart').value),span=Number($('zoom').value),filter=$('visibleTrack').value;
+  const rendered=drawPianoRoll($('roll'),state.notes,start,span,filter,state.selected);
+  geometry=rendered.geometry;
+  $('noteCount').textContent=state.notes.length+' notes · '+rendered.instruments.length+' parts';$('windowLabel').textContent=timeLabel(start);
+  window.Studio?.afterDraw(rendered.ctx,geometry);
+}
+function drawLiveRoll(){
+  if($('liveRollPanel').hidden)return;
+  const {stage,notes,start,span}=state.job.live_roll;
+  $('liveRollStage').textContent=stage;
+  drawPianoRoll($('liveRoll'),notes,start,span);
+}
+function drawPianoRoll(canvas, notes, start, span, filter='all', selected=null){
+  const {width:w,height:h}=canvas.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  canvas.width=Math.max(1,Math.floor(w*dpr));canvas.height=Math.max(1,Math.floor(h*dpr));
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const left=42,top=25;
+  const filtered=notes.filter(n=>filter==='all'||n.instrument===filter);const pitches=filtered.map(n=>n.pitch);
   const min=Math.max(0,pitches.reduce((a,p)=>Math.min(a,p),48)-3),max=Math.min(127,pitches.reduce((a,p)=>Math.max(a,p),72)+3),row=(h-top)/(max-min+1);
-  geometry={w,h,left,top,start,span,min,max,row,hits:[]};
+  const geometry={w,h,left,top,start,span,min,max,row,hits:[]};
   ctx.fillStyle='#111a18';ctx.fillRect(0,0,w,h);
   const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
   for(let pitch=min;pitch<=max;pitch++){
@@ -265,19 +283,19 @@ function draw(){
     const x=left+(sec-start)/span*(w-left);ctx.fillStyle=sec%5===0?'#39473e':'#253229';ctx.fillRect(x,top,1,h-top);
     if(sec%Math.max(1,Math.floor(span/10))===0){ctx.font='9px system-ui';ctx.fillStyle='#7c9285';ctx.fillText(timeLabel(sec),x+4,15);}
   }
-  const instruments=[...new Set(state.notes.map(n=>n.instrument))];
-  state.notes.forEach((n,i)=>{
+  const instruments=[...new Set(notes.map(n=>n.instrument))];
+  notes.forEach((n,i)=>{
     if((filter!=='all'&&n.instrument!==filter)||n.end<=start||n.start>=start+span)return;
     const x=left+(Math.max(start,n.start)-start)/span*(w-left),width=Math.max(3,(Math.min(start+span,n.end)-Math.max(start,n.start))/span*(w-left)),y=top+(max-n.pitch)*row+1,height=Math.max(2,row-2);
-    ctx.fillStyle=colors[instruments.indexOf(n.instrument)%colors.length];ctx.globalAlpha=state.selected===i?1:.75;ctx.fillRect(x,y,width,height);ctx.globalAlpha=1;
-    if(state.selected===i){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.strokeRect(x-.5,y-.5,width+1,height+1);}
+    ctx.fillStyle=colors[instruments.indexOf(n.instrument)%colors.length];ctx.globalAlpha=selected===i?1:.75;ctx.fillRect(x,y,width,height);ctx.globalAlpha=1;
+    if(selected===i){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.strokeRect(x-.5,y-.5,width+1,height+1);}
     if(n.articulation&&width>25&&height>8){ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.fillText(ART_LABELS[n.articulation.kind]||'',x+2,y+Math.min(height-1,10));}
-    geometry.hits.push({x,y,width,height,i});
+    if(selected!==null)geometry.hits.push({x,y,width,height,i});
   });
-  $('noteCount').textContent=state.notes.length+' notes · '+instruments.length+' parts';$('windowLabel').textContent=timeLabel(start);
-  window.Studio?.afterDraw(ctx,geometry);
+  return {ctx,geometry,instruments};
 }
 new ResizeObserver(draw).observe($('roll'));
+new ResizeObserver(drawLiveRoll).observe($('liveRoll'));
 const ART_LABELS={palm_mute:'P.M.',staccato:'stacc.',harmonic:'harm.',hammer_on:'H',pull_off:'P',slide:'slide',bend:'bend',vibrato:'vib.',slap:'slap',pop:'pop',dead_note:'dead'};
 const STRING_PARTS=new Set(['acoustic_guitar','clean_electric_guitar','distorted_electric_guitar','acoustic_bass','electric_bass']);
 function artControls(){
