@@ -5,7 +5,7 @@ import zipfile
 import numpy as np
 import soundfile as sf
 
-from server.audio_export_worker import SR, render
+from server.audio_export_worker import SR, render, render_track
 from server.performance_mix import blend_gain, expressive_notes, reference_levels
 
 
@@ -89,3 +89,22 @@ def test_reference_adds_performance_dynamics_without_editing_notes(tmp_path):
     assert np.isclose(levels["acoustic_guitar"], np.sqrt(np.mean(source**2)/11))
     provisional = np.full((2,SR), .2, dtype=np.float32)
     assert np.isclose(blend_gain(provisional, .06, .2, SR), .3)
+
+
+def test_export_uses_installed_drum_kit_mapping_without_editing_notes(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    played = []
+    plugin = SimpleNamespace(add_midi_note=lambda *note: played.append(note))
+    engine = SimpleNamespace(make_plugin_processor=lambda *args: plugin,
+                             load_graph=lambda graph: True, render=lambda duration: True,
+                             get_audio=lambda: np.zeros((2, SR), dtype=np.float32))
+    monkeypatch.setitem(sys.modules, "dawdreamer", SimpleNamespace(RenderEngine=lambda *args: engine))
+    note = {"pitch": 44, "velocity": 89, "start": .25, "end": .5}
+    track = {"instrument": "drums", "plugin": "test.vst3", "general_midi": False,
+             "notes": [note], "note_map": {"44": 42}}
+    render_track(track, 1.)
+    render_track({**track, "instrument": "acoustic_piano"}, 1.)
+    assert played == [(42, 89, .25, .25), (44, 89, .25, .25)]
+    assert note["pitch"] == 44

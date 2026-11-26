@@ -45,8 +45,10 @@ def render_track(track, duration):
         graph.append((amp, ["instrument"]))
     if engine.load_graph(graph) is False:
         raise ValueError("VSTの接続に失敗しました")
+    note_map = track.get("note_map", {}) if track["instrument"] == "drums" else {}
     for note in track["notes"]:
-        instrument.add_midi_note(note["pitch"], note["velocity"], note["start"], note["end"]-note["start"])
+        pitch = note_map.get(str(note["pitch"]), note["pitch"])
+        instrument.add_midi_note(pitch, note["velocity"], note["start"], note["end"]-note["start"])
     if engine.render(duration) is False:
         raise ValueError("VSTの書き出しに失敗しました")
     return np.asarray(engine.get_audio(), dtype=np.float32)

@@ -56,6 +56,7 @@ def routes(parts):
             yield part, {"plugin": native if native_ready else plugin,
                          "state": preset if native_ready else state,
                          "general_midi": not native_ready, "amp": amp, "amp_state": selected.get("amp_state"),
+                         "note_map": selected.get("note_map", {}) if part == "drums" and native_ready else {},
                          "name": (selected.get("name", Path(native).stem) if native_ready else "GeneralUser GS")+
                                  (f" → {amp_name}" if amp_name else "")}
 

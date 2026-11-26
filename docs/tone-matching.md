@@ -188,3 +188,11 @@ Guitar Rig 7 の「Heavy Fire Seeker」と [AVL Drumkits の Red Zeppelin 2023](
 ```
 
 `--guitar-sfz` でハムバッカーのDI音源など別のギター用SFZを指定できます。スクリプトはキック、スネア、ハイハットなどとギターの代表音域で音が出ることを確認してから書き出し設定を切り替えます。
+
+ドラムの近接マイクを中心にした構成と、ネック側ピックアップのDIベースを使う場合は、[DrumGizmo MuldjordKit の SFZ 版](https://github.com/sfzinstruments/DrumGizmo.MuldjordKit) と [Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass) をそれぞれ展開します。
+
+```powershell
+.tones/Scripts/python.exe scripts/Configure-RhythmAudioVst.py 'F:/Samples/MuldjordKit/Stereo/DrumGizmo MuldjordKit.sfz' 'F:/Samples/Fashionbass/fashionbass_clean.sfz'
+```
+
+ドラムは近接マイクを軸にオーバーヘッドを加え、アンビエンスとトリガー音を抑えます。ドラムキットの打点割り当ては音声書き出し時に適用されます。ベースは低域を残したDI音を使用します。
