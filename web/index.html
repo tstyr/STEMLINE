@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111318"><title>STEMLINE</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-4"><script src="/app.js?v=20261126-7" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
-  <script src="/audio-exports.js?v=20261126-2" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-5"><script src="/app.js?v=20261126-7" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
+  <script src="/audio-exports.js?v=20261126-3" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -90,6 +90,17 @@
       <div id="editor" hidden>
         <div id="demoNotice" class="banner" hidden>操作デモです。合成音・既知のノート・字幕表示例を使用しています。</div>
         <div class="editor-top"><div><p id="noteCount" class="muted"></p></div><div class="editor-buttons"><button id="playMidi" class="secondary">MIDI試聴</button><button id="stopMidi" class="secondary">停止</button><button id="save" class="secondary">編集を保存</button><button id="download" class="primary">MIDI ZIP</button></div></div>
+        <details id="audioExportPanel" class="result-export">
+          <summary>VST演奏をエクスポート</summary>
+          <div class="studio-grid">
+            <label>パート<select id="audioExportPart"><option value="">全パート</option></select></label>
+            <label>形式<select id="audioExportFormat"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3">MP3</option><option value="all">WAV・FLAC・MP3</option></select></label>
+          </div>
+          <label class="studio-check"><input id="audioExportVocals" type="checkbox" checked>分離ボーカルを伴奏に重ねる</label>
+          <div class="studio-buttons"><button id="audioExportStart" class="primary" disabled>演奏を書き出す</button><button id="audioExportCancel" class="text-button" hidden>中止</button></div>
+          <p id="audioExportStatus" class="hint" role="status"></p>
+          <div id="audioExportFiles" class="studio-buttons"></div>
+        </details>
         <div class="audio-row"><label>比較する音声<select id="audioSource"><option value="original">原曲（解析区間）</option></select></label><audio id="audio" controls preload="metadata"></audio><label class="bpm-label">BPM<input id="bpm" type="number" min="20" max="400" value="120"></label></div>
         <div id="trackList" class="track-list"></div>
         <div class="roll-toolbar"><label>表示パート<select id="visibleTrack"><option value="all">すべての楽器</option></select></label><label>表示範囲<select id="zoom"><option value="10">10秒</option><option value="20" selected>20秒</option><option value="40">40秒</option></select></label><button id="addNote" class="text-button">＋ ノートを追加</button><button id="undo" class="text-button">元に戻す</button></div>
@@ -97,17 +108,6 @@
         <div class="seek-row"><span id="windowLabel">0:00</span><input id="windowStart" type="range" min="0" max="1" step="0.1" value="0" aria-label="ピアノロールの表示開始位置"><span id="durationLabel"></span></div>
         <fieldset id="noteInspector" disabled><legend>選択したノート</legend><div class="inspector-grid"><label>楽器<select id="noteInstrument"></select></label><label>音高 / MIDI<input id="notePitch" type="number" min="0" max="127"></label><label>開始（秒）<input id="noteStart" type="number" min="0" step="0.01"></label><label>終了（秒）<input id="noteEnd" type="number" min="0.01" step="0.01"></label><label>強さ<input id="noteVelocity" type="number" min="1" max="127" value="80"></label><label>ギター・ベースの奏法<select id="noteArticulation"><option value="">通常</option><option value="palm_mute">パームミュート</option><option value="staccato">スタッカート</option><option value="harmonic">ハーモニクス</option><option value="hammer_on">ハンマリング</option><option value="pull_off">プリング</option><option value="slide">スライド</option><option value="bend">ベンド</option><option value="vibrato">ビブラート</option><option value="slap">スラップ（ベース）</option><option value="pop">ポップ（ベース）</option><option value="dead_note">デッドノート</option></select></label><label id="artAmountLabel" hidden>音高変化（半音）<input id="artAmount" type="number" min="-12" max="12" step="0.25" value="2"></label><label id="artTargetLabel" hidden>スライド到達音高 / MIDI<input id="artTarget" type="number" min="0" max="127" value="62"></label><label id="artTransitionLabel" hidden>音高変化の時間（秒）<input id="artTransition" type="number" min="0.01" max="2" step="0.01" value="0.12"></label><label id="artRateLabel" hidden>ビブラート速度（Hz）<input id="artRate" type="number" min="0.1" max="12" step="0.1" value="5"></label><button id="applyNote" class="secondary">反映</button><button id="deleteNote" class="text-button danger">削除</button></div><p class="hint">奏法は手動指定です。音色の確認は対応する音源・奏法マップを登録したVSTデモで行います。簡易MIDI試聴は音程確認用です。通常MIDI・楽譜には奏法注記を保存します。</p></fieldset>
         <div class="editor-footer"><span id="saveState">未編集</span></div>
-        <details id="audioExportPanel" class="editor-details">
-          <summary>VST演奏を書き出す</summary>
-          <div class="studio-grid">
-            <label>パート<select id="audioExportPart"><option value="">全パート</option></select></label>
-            <label>形式<select id="audioExportFormat"><option value="wav">WAV</option><option value="flac">FLAC</option><option value="mp3">MP3</option><option value="all">WAV・FLAC・MP3</option></select></label>
-          </div>
-          <label class="studio-check"><input id="audioExportVocals" type="checkbox" checked>分離ボーカルを伴奏に重ねる</label>
-          <div class="studio-buttons"><button id="audioExportStart" class="primary">演奏を書き出す</button><button id="audioExportCancel" class="text-button" hidden>中止</button></div>
-          <p id="audioExportStatus" class="hint" role="status"></p>
-          <div id="audioExportFiles" class="studio-buttons"></div>
-        </details>
         <div id="studioPanel"></div><details class="editor-details"><summary>プロジェクト保存・部分再採譜</summary><div id="projectTools"></div></details><details class="editor-details"><summary>VST・音色合わせ</summary><div id="tonePanel"></div></details><section id="lyricsPanel" class="lyrics-panel" hidden>
           <div class="section-title"><h2>歌詞と同期</h2><span id="lyricsMethod" class="muted"></span></div>
           <div id="currentLyric" class="current-lyric" aria-live="off">音声を再生すると、現在の歌詞を表示します。</div>

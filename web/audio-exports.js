@@ -54,7 +54,9 @@ function renderAudioExport(job, run) {
   for (const file of ['ZIP', ...run.result.files]) {
     const link=document.createElement('a');
     link.href=file==='ZIP'?base:base+'?file='+encodeURIComponent(file);
-    link.textContent=file==='ZIP'?'まとめて取得（ZIP）':file;
+    link.className=file==='ZIP'?'primary':'secondary';
+    const [part,extension]=file.split('.');
+    link.textContent=file==='ZIP'?'まとめて取得（ZIP）':`${part==='mix'?'ミックス':part==='vocals'?'分離ボーカル':label(part)} · ${extension.toUpperCase()}`;
     links.append(link);
   }
 }

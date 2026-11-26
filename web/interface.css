@@ -78,6 +78,17 @@ input:not([type=radio]):not([type=checkbox]):not([type=range]), select, textarea
 #submitError { margin-top: 12px; }
 .roll-wrap { background: var(--surface); }
 .editor-top { margin-bottom: 14px; }
+.result-export {
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.result-export > summary { color: var(--text); font-size: 13px; font-weight: 600; }
+.result-export .studio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; max-width: 640px; }
+#audioExportFiles .secondary { padding: 6px 9px; overflow-wrap: anywhere; }
+#audioExportFiles .primary { padding: 7px 12px; }
 dialog { border-color: var(--line); }
 dialog::backdrop { background: #0a0c10c9; backdrop-filter: none; }
 #toast { background: #262d3a; color: var(--text); border-color: var(--line); box-shadow: none; }
