@@ -45,14 +45,15 @@ def routes(parts):
             continue
         selected = defaults.get(part, {})
         native = selected.get("plugin")
-        native_ready = native and Path(native).exists()
+        preset = selected.get("state")
+        native_ready = native and Path(native).exists() and (not preset or Path(preset).is_file())
         if gm_ready or native_ready:
             amp = selected.get("amp")
             amp = amp if amp and Path(amp).exists() else None
             yield part, {"plugin": native if native_ready else plugin,
-                         "state": selected.get("state") if native_ready else state,
+                         "state": preset if native_ready else state,
                          "general_midi": not native_ready, "amp": amp, "amp_state": selected.get("amp_state"),
-                         "name": (Path(native).stem if native_ready else "GeneralUser GS")+
+                         "name": (selected.get("name", Path(native).stem) if native_ready else "GeneralUser GS")+
                                  (f" → {Path(amp).stem}" if amp else "")}
 
 
@@ -112,7 +113,7 @@ def create(job_id: str, body: ExportRequest):
         raise HTTPException(409, "音源が未設定です。処理PCで scripts/Install-AudioExport.ps1 を実行してください")
     # Reserve enough space for uncompressed stereo 24-bit audio and an encoder scratch file.
     output_parts = len(chains)+2*body.include_vocals
-    needed = (job["duration"]+2)*44100*2*(3*(output_parts*len(body.formats)+1)+8*body.include_vocals)
+    needed = (job["duration"]+2)*44100*2*(3*(output_parts*len(body.formats)+1)+8*body.include_vocals+4)
     if needed > shutil.disk_usage(app.DATA).free:
         raise HTTPException(507, "書き出し先の空き容量を確保してください")
     with tones.LOCK:
@@ -182,8 +183,13 @@ def monitor(folder, process, needs_vocals):
     finally:
         with tones.LOCK:
             tones.ACTIVE.pop(str(folder), None)
-        for name in ("audio.tmp", "track.tmp", "mix-work.wav", "stem_vocals.wav"):
-            (folder/name).unlink(missing_ok=True)
+        for name in ("audio.tmp", "track.tmp", "mix-work.wav", "stem_vocals.wav",
+                     "isolated-track.json", "isolated-track.wav"):
+            try:
+                (folder/name).unlink(missing_ok=True)
+            except PermissionError:
+                # A cancelled Windows plugin host may still be closing its file.
+                pass
 
 
 @router.get("/jobs/{job_id}/audio-exports/{run_id}")

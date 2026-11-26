@@ -3,7 +3,11 @@ import argparse
 from functools import partial
 import gc
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+import threading
 import zipfile
 
 import numpy as np
@@ -45,6 +49,46 @@ def render_track(track, duration):
     if engine.render(duration) is False:
         raise ValueError("VSTの書き出しに失敗しました")
     return np.asarray(engine.get_audio(), dtype=np.float32)
+
+
+def render_isolated(folder, track, duration):
+    """Some VSTs fail during native teardown on Windows. Render in a fresh host."""
+    request = folder/"isolated-track.json"
+    output = folder/"isolated-track.wav"
+    write_json(request, {"track": track, "duration": duration})
+    process = subprocess.Popen([sys.executable, "-m", "server.audio_export_worker", "--track", str(folder)],
+                               stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+    try:
+        if process.wait() != 0:
+            raise RuntimeError(f"{track['instrument']} のVSTを実行できませんでした")
+        return sf.read(output, dtype="float32", always_2d=True)[0].T
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        process.stdin.close()
+        request.unlink(missing_ok=True)
+        output.unlink(missing_ok=True)
+
+
+def render_child(folder):
+    def finish(code):
+        if os.name == "nt":
+            import ctypes
+            # ExitProcess may re-enter the plugin through Windows DLL detach.
+            ctypes.windll.kernel32.TerminateProcess(ctypes.c_void_p(-1), code)
+        os._exit(code)
+
+    def watch_parent():
+        sys.stdin.buffer.read(1)
+        finish(1)
+
+    threading.Thread(target=watch_parent, daemon=True).start()
+    request = json.loads((folder/"isolated-track.json").read_bytes())
+    audio = render_track(request["track"], request["duration"])
+    sf.write(folder/"isolated-track.wav", audio.T, SR, subtype="FLOAT")
+    # Audio is closed and complete. Skip plugin DLL global destructors.
+    finish(0)
 
 
 def add_audio(archive, temporary, name, formats, blocks, channels, gain):
@@ -113,7 +157,8 @@ def render(folder, renderer=render_track):
         for index, track in enumerate(tracks, 1):
             part = track["instrument"]
             write_json(folder/"progress.json", {"completed_tracks": index-1, "total_tracks": len(tracks), "current_track": part})
-            audio = renderer(track, duration)
+            windows_sfizz = os.name == "nt" and Path(track.get("plugin", "")).name.lower() == "sfizz.vst3"
+            audio = render_isolated(folder, track, duration) if windows_sfizz else renderer(track, duration)
             if audio.ndim != 2 or audio.shape[0] not in (1, 2):
                 raise ValueError(f"{part} のVST出力チャンネル数が不正です")
             if not frames-2 <= audio.shape[1]:
@@ -147,4 +192,6 @@ def render(folder, renderer=render_track):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
-    render(parser.parse_args().folder)
+    parser.add_argument("--track", action="store_true")
+    args = parser.parse_args()
+    (render_child if args.track else render)(args.folder)

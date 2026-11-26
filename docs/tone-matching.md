@@ -165,3 +165,16 @@ VST・サンプル・モデル・実曲音源はリポジトリに含めませ�
 無料音源の機能・音域を超える奏法は再現できません。複数のシンセやギターが同じstemにある場合は区間や分離を見直してください。
 
 自動検証は音響比較・探索・API認証・入力制限・状態管理を対象にします。実曲の音色再現精度、Windows上の無料VST、RX 7600での処理時間は未検証です。
+
+## 専用音源での演奏書き出し
+
+Windowsでは以下を `.data/audio-vst/dedicated` の下に置きます。プラグインやサンプルは処理PCに保存します。
+
+| 音源 | 配置 |
+| --- | --- |
+| [sfizz 1.2.3](https://github.com/sfztools/sfizz-ui/releases/tag/1.2.3) | `sfizz-vst/commoncf/VST3/sfizz.vst3` |
+| [Drumlabooh 14.1.0](https://github.com/psemiletov/drumlabooh/releases/tag/14.1.0) | Windows VST3を `drumlabooh-vst/drumlabooh.vst3`、付属のSixties Basicキットを `sixties-kit` |
+| [Meta Piano・Meta Nylon Guitar](https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681/systems/instruments) | リポジトリの `systems/instruments` 以下を `meta-instruments/systems/instruments` に配置 |
+| [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar/releases/tag/v1.001) と [Swagbass](https://github.com/sfzinstruments/karoryfer.swagbass/releases/tag/v1.001) | ZIPをそれぞれ `guitar` と `bass` に展開 |
+
+`scripts/Install-AudioExport.ps1` の実行後、`.tones/Scripts/python.exe scripts/Configure-DedicatedAudioVst.py` で専用音源を登録できます。ドラムキットの未収録打点の一部は、近い音色の打点に割り当てます。ギターのアンプは既存の書き出し設定を使用します。
