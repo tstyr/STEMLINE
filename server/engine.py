@@ -2,9 +2,11 @@
 import argparse
 import importlib.util
 import json
+import math
 import os
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -50,32 +52,63 @@ def check_large_model_access(options):
         raise ModelAccessError("large が保存されていません。オンラインで取得するか、mediumを選んでください。") from None
 
 
+@contextmanager
+def local_checkpoint(weights_path):
+    """Read one tensor without reserving commit for the full checkpoint mapping."""
+    import torch
+
+    types = {"F32": (torch.float32, 4), "F16": (torch.float16, 2), "BF16": (torch.bfloat16, 2)}
+    with weights_path.open("rb") as handle:
+        file_size = os.fstat(handle.fileno()).st_size
+        length = int.from_bytes(handle.read(8), "little")
+        if not 2 <= length <= min(file_size - 8, 100_000_000):
+            raise ValueError("large のモデルファイルのヘッダーが不正です")
+        entries = json.loads(handle.read(length))
+        entries.pop("__metadata__", None)
+        start = 8 + length
+
+        def tensor(name, expected_shape):
+            entry = entries[name]
+            left, right = entry["data_offsets"]
+            shape = entry["shape"]
+            dtype, item_size = types[entry["dtype"]]
+            if (tuple(shape) != tuple(expected_shape) or not 0 <= left <= right <= file_size-start
+                    or right-left != math.prod(shape)*item_size):
+                raise ValueError(f"large のテンソル情報が不正です: {name}")
+            handle.seek(start+left)
+            buffer = bytearray(right-left)
+            if handle.readinto(buffer) != len(buffer):
+                raise ValueError(f"large のテンソルが途中で切れています: {name}")
+            return torch.frombuffer(buffer, dtype=dtype).reshape(shape)
+
+        yield entries, tensor
+
+
 def load_local_large(weights_path, device, report=None):
     """Copy the checkpoint one tensor at a time so the GPU holds just one model."""
     import torch
-    from safetensors import safe_open
     from muscriptor import transcription_model as upstream
 
     target = torch.device(device)
     config = upstream._resolve_config(weights_path, weights_path)
-    model = upstream._build_model(target, config).eval().to(device=target, dtype=torch.float16)
+    # Avoid allocating an entire FP32 transformer before loading FP16 weights.
+    original_dtype = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(torch.float16)
+        model = upstream._build_model(target, config).eval().to(device=target)
+    finally:
+        torch.set_default_dtype(original_dtype)
+    # These weights and mel buffers are all overwritten from the checkpoint.
     model.condition_provider.float()
     destination = model.state_dict()
-    # Read one tensor at a time without mapping the whole file on Windows.
-    try:
-        checkpoint = safe_open(str(weights_path), framework="np", backend="pread")
-    except TypeError:  # Older safetensors versions do not expose backend selection.
-        checkpoint = safe_open(str(weights_path), framework="np")
-    with torch.no_grad(), checkpoint as source:
-        names = upstream._remap_single_codebook_keys({name: name for name in source.keys()})
+    with torch.no_grad(), local_checkpoint(weights_path) as (entries, read_tensor):
+        names = upstream._remap_single_codebook_keys({name: name for name in entries})
         if names.keys() != destination.keys():
             raise RuntimeError("large のモデルファイルと採譜エンジンの構成が一致しません")
         total = len(names)
         for index, (name, original_name) in enumerate(names.items(), 1):
-            tensor = torch.from_numpy(source.get_tensor(original_name))
-            if tensor.shape != destination[name].shape:
-                raise RuntimeError(f"large のテンソル形状が一致しません: {name}")
-            destination[name].copy_(tensor)
+            tensor = destination[name]
+            tensor.copy_(read_tensor(original_name, tensor.shape))
             if report and (index % 32 == 0 or index == total):
                 report(index, total)
 

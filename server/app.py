@@ -2,6 +2,7 @@ import asyncio
 import io
 import ipaddress
 import json
+import logging
 import os
 import re
 import secrets
@@ -48,6 +49,7 @@ PROCESS_LOCK = threading.Lock()
 PROBE_LOCK = threading.Lock()
 JOB_EDIT_LOCK = threading.RLock()
 PROBE_CACHE = (0.0, {})
+LOGGER = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -134,12 +136,17 @@ def redact(text):
 
 def worker():
     while not STOP.wait(0.8):
-        with db() as conn:
-            row = conn.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY created LIMIT 1").fetchone()
-            if not row:
-                continue
-            job_id = row["id"]
-            changed = conn.execute("UPDATE jobs SET status='running', stage='エンジンを起動しています' WHERE id=? AND status='queued'", (job_id,)).rowcount
+        try:
+            with db() as conn:
+                row = conn.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY created LIMIT 1").fetchone()
+                if not row:
+                    continue
+                job_id = row["id"]
+                changed = conn.execute("UPDATE jobs SET status='running', stage='エンジンを起動しています' WHERE id=? AND status='queued'", (job_id,)).rowcount
+        except sqlite3.Error:
+            LOGGER.exception("解析キューを読み込めませんでした")
+            STOP.wait(5)
+            continue
         if not changed:
             continue
         directory = DATA / "jobs" / job_id
@@ -166,8 +173,13 @@ def worker():
                         data = json.loads(line[2:])
                         if isinstance(data.get("error"), str):
                             errors.append(redact(data["error"]))
-                        if "progress" in data and get_job(job_id)["status"] == "running":
-                            update(job_id, progress=max(get_job(job_id)["progress"], min(0.99, float(data["progress"]))), stage=data["stage"])
+                        if "progress" in data:
+                            try:
+                                with db() as conn:
+                                    conn.execute("UPDATE jobs SET progress=max(progress, ?), stage=? WHERE id=? AND status='running'",
+                                                 (min(0.99, float(data["progress"])), data["stage"], job_id))
+                            except sqlite3.Error:
+                                LOGGER.exception("解析の進捗を保存できませんでした")
                     else:
                         errors.append(redact(line.strip()))
                         errors = errors[-25:]
@@ -201,19 +213,30 @@ def worker():
             atomic_json(directory / "result.json", result)
             stage = "MIDI完了 · 歌詞は失敗" if result.get("lyrics_error") else "完了"
             update(job_id, status="done", progress=1, stage=stage)
-        except remote.RemoteCancelled as error:
-            update(job_id, status="cancelled", stage=str(error))
         except Exception as error:
-            if get_job(job_id)["status"] == "running":
-                update(job_id, status="failed", stage="処理に失敗しました", error=redact(str(error)))
-            elif get_job(job_id)["status"] == "cancelled" and get_job(job_id)["options"].get("backend", "local") != "local":
-                update(job_id, stage="中止の到達を確認できません", error="外部サービス側で停止状況を確認してください。")
+            try:
+                failed_job = get_job(job_id)
+                if isinstance(error, remote.RemoteCancelled):
+                    update(job_id, status="cancelled", stage=str(error))
+                elif failed_job["status"] == "running":
+                    update(job_id, status="failed", stage="処理に失敗しました", error=redact(str(error)))
+                elif failed_job["status"] == "cancelled" and failed_job["options"].get("backend", "local") != "local":
+                    update(job_id, stage="中止の到達を確認できません", error="外部サービス側で停止状況を確認してください。")
+            except sqlite3.Error:
+                LOGGER.exception("解析の失敗状態を保存できませんでした")
         finally:
             with PROCESS_LOCK:
                 PROCESSES.pop(job_id, None)
             if process and process.poll() is None:
-                process.terminate()
-                process.wait(timeout=10)
+                try:
+                    try:
+                        process.terminate()
+                        process.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=10)
+                except (OSError, subprocess.TimeoutExpired):
+                    LOGGER.exception("処理エンジンを停止できませんでした")
 
 
 def atomic_json(path, value):
@@ -227,7 +250,7 @@ def atomic_json(path, value):
 async def lifespan(app):
     STOP.clear()
     with db() as conn:
-        conn.execute("UPDATE jobs SET status='interrupted', stage='サーバー再起動で中断しました。再実行できます' WHERE status IN ('running','queued')")
+        conn.execute("UPDATE jobs SET status='interrupted', stage='サーバー再起動で中断しました。再実行できます' WHERE status='running'")
     thread = threading.Thread(target=worker, daemon=True)
     thread.start()
     yield

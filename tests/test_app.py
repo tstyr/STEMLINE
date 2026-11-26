@@ -118,6 +118,41 @@ def test_queue_survives_client_disconnect_but_restart_is_explicit(connected, ser
     assert server.get_job(job_id)["status"] == "cancelled"
 
 
+def test_restart_preserves_waiting_jobs(server, monkeypatch):
+    monkeypatch.setattr(server, 'worker', lambda: None)
+    with TestClient(server.app) as client:
+        client.post('/api/session', json={'key': server.ACCESS_KEY}).raise_for_status()
+        waiting = client.post('/api/demo').json()['id']
+        running = client.post('/api/demo').json()['id']
+        server.update(waiting, status='queued')
+        server.update(running, status='running')
+    with TestClient(server.app) as restarted:
+        assert restarted.get('/api/health').is_success
+    assert server.get_job(waiting)['status'] == 'queued'
+    assert server.get_job(running)['status'] == 'interrupted'
+    server.update(waiting, status='cancelled')
+
+
+def test_local_checkpoint_reads_from_file_without_mapping(tmp_path, monkeypatch):
+    import json
+    import sys
+    from types import SimpleNamespace
+
+    import numpy as np
+    from server.engine import local_checkpoint
+
+    monkeypatch.setitem(sys.modules, 'torch', SimpleNamespace(
+        float32=np.float32, float16=np.float16, bfloat16=np.uint16, frombuffer=np.frombuffer))
+    path = tmp_path/'large.safetensors'
+    header = json.dumps({'layer': {'dtype': 'F32', 'shape': [2, 1], 'data_offsets': [0, 8]}}).encode()
+    path.write_bytes(len(header).to_bytes(8, 'little')+header+np.array([3, 5], dtype='<f4').tobytes())
+    with local_checkpoint(path) as (entries, read_tensor):
+        assert list(entries) == ['layer']
+        assert read_tensor('layer', (2, 1)).tolist() == [[3.0], [5.0]]
+        with pytest.raises(ValueError):
+            read_tensor('layer', (1, 2))
+
+
 def test_real_audio_upload_clips_and_removes_original(connected, server, monkeypatch):
     monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu", "demucs": True})
     buffer = io.BytesIO()
