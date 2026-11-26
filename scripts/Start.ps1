@@ -37,7 +37,5 @@ if (-not $running) {
 }
 Write-Host ('STEMLINE: ' + $serverUrl)
 if (-not $NoBrowser) {
-    $configuration = Get-Content -LiteralPath (Join-Path $dataRoot 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    # Fragment is consumed and removed by the browser; it is not sent in HTTP requests.
-    Start-Process -FilePath ($serverUrl + '/#key=' + $configuration.access_key) -WindowStyle Hidden
+    Start-Process -FilePath $serverUrl -WindowStyle Hidden
 }

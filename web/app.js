@@ -21,6 +21,8 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();try{await api('/session',js
 $('logout').onclick=async()=>{try{await api('/session',{method:'DELETE'});location.reload();}catch(e){toast(e.message);}};
 async function initialize(){
   state.system=await api('/system');
+  if($('loginDialog').open)$('loginDialog').close();
+  $('logout').hidden=!!state.system.local_access;
   $('instrumentOptions').replaceChildren();$('noteInstrument').replaceChildren();
   for(const i of state.system.instruments){
     const wrapper=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.value=i.id;

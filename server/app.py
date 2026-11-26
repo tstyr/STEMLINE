@@ -1,5 +1,6 @@
 import asyncio
 import io
+import ipaddress
 import json
 import os
 import re
@@ -230,6 +231,24 @@ async def lifespan(app):
 app = FastAPI(title="STEMLINE", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
+def local_access(request: Request):
+    """Direct loopback access needs no key; proxies and remote hosts still do."""
+    if not request.client or any(name in request.headers for name in (
+            "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip")):
+        return False
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return False
+    try:
+        peer = ipaddress.ip_address(request.client.host)
+        peer = getattr(peer, "ipv4_mapped", None) or peer
+        if not peer.is_loopback:
+            return False
+        host = request.url.hostname
+        return host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except (ValueError, TypeError):
+        return False
+
+
 @app.middleware("http")
 async def authentication(request: Request, call_next):
     path = request.url.path
@@ -239,7 +258,7 @@ async def authentication(request: Request, call_next):
             return JSONResponse({"detail": "接続元を確認できません。画面を開き直してください"}, status_code=403)
     if path.startswith("/api/") and path not in {"/api/health", "/api/session"}:
         session = request.cookies.get("stemline_session", "")
-        if SESSIONS.get(session, 0) < time.time():
+        if SESSIONS.get(session, 0) < time.time() and not local_access(request):
             return JSONResponse({"detail": "アクセスキーで接続してください"}, status_code=401)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -290,11 +309,11 @@ def logout(request: Request):
 
 
 @app.get("/api/system")
-def system():
+def system(request: Request):
     from server.setup import server_port
     port = server_port()
     return {"engine": probe(), "instruments": [{"id": n, "label": LABELS.get(n, n)} for n in PROGRAMS],
-            "providers": remote.available_providers(),
+            "providers": remote.available_providers(), "local_access": local_access(request),
             "connection": {"scheme": f"Tailscale Serve → 127.0.0.1:{port}", "port": port},
             "accuracy_verified": False}
 

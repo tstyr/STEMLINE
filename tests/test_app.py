@@ -3,6 +3,8 @@ import wave
 import zipfile
 
 import mido
+import pytest
+from fastapi.testclient import TestClient
 
 
 def test_private_data_requires_login_and_health_discloses_no_credentials(client):
@@ -11,6 +13,31 @@ def test_private_data_requires_login_and_health_discloses_no_credentials(client)
         assert client.get(path).status_code == 401
     assert client.post("/api/session", json={"key": "invalid"}).status_code == 401
     assert client.post("/api/session", json={"key": "間違ったキー"}).status_code == 401
+
+
+@pytest.mark.parametrize('host,peer', [('127.0.0.1','127.0.0.1'),('localhost','127.0.0.1'),('[::1]','::1')])
+def test_direct_local_access_needs_no_key(server, monkeypatch, host, peer):
+    monkeypatch.setattr(server,'probe',lambda:{'engine_ready':True})
+    with TestClient(server.app,base_url='http://'+host,client=(peer,12345)) as local:
+        assert local.get('/api/jobs').status_code==200
+        assert local.get('/api/system').json()['local_access'] is True
+        assert local.post('/api/demo',headers={'origin':'http://'+host}).status_code==201
+        assert local.post('/api/demo',headers={'origin':'https://untrusted.example'}).status_code==403
+        assert local.get('/api/jobs',headers={'sec-fetch-site':'cross-site'}).status_code==401
+
+
+@pytest.mark.parametrize('header,value', [('x-forwarded-for','127.0.0.1'),('forwarded','for=127.0.0.1'),
+    ('x-forwarded-host','localhost'),('x-forwarded-proto','http'),('x-real-ip','127.0.0.1')])
+def test_proxy_headers_cannot_enable_local_keyless_access(server,header,value):
+    with TestClient(server.app,base_url='http://127.0.0.1',client=('127.0.0.1',12345)) as proxy:
+        assert proxy.get('/api/jobs',headers={header:value}).status_code==401
+
+
+@pytest.mark.parametrize('host,peer', [('127.0.0.1','192.168.1.20'),('127.0.0.1','100.64.0.2'),
+    ('stemline.example','127.0.0.1'),('127.0.0.1.evil.example','127.0.0.1')])
+def test_remote_clients_and_nonlocal_hosts_still_need_key(server,host,peer):
+    with TestClient(server.app,base_url='http://'+host,client=(peer,12345)) as remote:
+        assert remote.get('/api/jobs').status_code==401
 
 
 def test_cookie_and_cross_origin_protection(connected, server):
