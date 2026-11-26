@@ -715,11 +715,13 @@ from server.projects import router as projects_router
 from server.setup import router as setup_router
 from server.tones import router as tones_router
 from server.tone_demos import router as tone_demos_router
+from server.audio_exports import router as audio_exports_router
 app.include_router(studio_router)
 app.include_router(patches_router)
 app.include_router(projects_router)
 app.include_router(setup_router)
 app.include_router(tones_router)
 app.include_router(tone_demos_router)
+app.include_router(audio_exports_router)
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
 

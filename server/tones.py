@@ -86,9 +86,9 @@ def read_status(folder):
         return data
 
 
-def monitor(folder, process):
+def monitor(folder, process, timeout=300, timeout_message="音色探索が5分の上限に達しました。区間・探索回数を減らしてください"):
     try:
-        _, errors = process.communicate(timeout=300)
+        _, errors = process.communicate(timeout=timeout)
         with LOCK:
             data = json.loads((folder/"status.json").read_text(encoding="utf-8"))
             if data["status"] == "running":
@@ -103,7 +103,7 @@ def monitor(folder, process):
         with LOCK:
             data = json.loads((folder/"status.json").read_text(encoding="utf-8"))
             if data["status"] == "running":
-                data.update(status="failed", error="音色探索が5分の上限に達しました。区間・探索回数を減らしてください")
+                data.update(status="failed", error=timeout_message)
                 context().atomic_json(folder/"status.json", data)
     finally:
         with LOCK:
@@ -213,7 +213,10 @@ def status(job_id: str, run_id: str):
 
 @router.post("/jobs/{job_id}/tones/{run_id}/cancel")
 def cancel(job_id: str, run_id: str):
-    folder = folder_for(job_id, run_id)
+    return cancel_run(folder_for(job_id, run_id))
+
+
+def cancel_run(folder):
     with LOCK:
         data = read_status(folder)
         if data["status"] == "running":

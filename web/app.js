@@ -243,6 +243,7 @@ function loadEditor(){
   state.notes=structuredClone(job.edited?.notes||candidates[defaultSource].notes);updateTrackFilter();
   $('windowStart').value=0;$('durationLabel').textContent=timeLabel(job.duration);$('windowStart').max=Math.max(0,job.duration-Number($('zoom').value));$('noteInspector').disabled=true;
   $('saveState').textContent=job.edited?'保存済み':'未編集';loadLyrics();draw();window.Studio?.loadEditor();window.Workspace?.loadEditor();window.Tones?.loadEditor();
+  if ($('audioExportPanel').open) loadAudioExports();
 }
 function snapshot(){state.history.push(structuredClone(state.notes));if(state.history.length>30)state.history.shift();}
 function changed(){state.dirty=true;$('saveState').textContent='未保存の変更あり';draw();}
