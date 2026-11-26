@@ -155,6 +155,22 @@ def test_old_large_failure_offers_medium_retry_without_changing_clip(connected, 
     assert (options["model"], options["chunk_seconds"], options["start"], options["duration"]) == ("medium", 0, 12, 8)
 
 
+def test_local_large_uses_downloaded_weights_without_hub_lookup(monkeypatch, tmp_path):
+    from server.engine import check_large_model_access, model_source
+    from server.setup import cached_models
+
+    monkeypatch.setenv("STEMLINE_DATA", str(tmp_path))
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hub"))
+    assert model_source("large") == "large"
+    assert not cached_models()["large"]
+    weights = tmp_path / "models" / "muscriptor-large.safetensors"
+    weights.parent.mkdir()
+    weights.touch()
+    assert model_source("large") == weights
+    assert cached_models()["large"]
+    check_large_model_access({"model": "large", "task": "midi"})
+
+
 def test_invalid_audio_is_rejected_and_partial_directory_cleaned(connected, server, monkeypatch):
     monkeypatch.setattr(server, "probe", lambda: {"engine_ready": True, "device": "cpu", "demucs": True})
     before = set((server.DATA / "jobs").iterdir())

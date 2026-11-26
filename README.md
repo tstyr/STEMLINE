@@ -60,6 +60,8 @@ Hugging Faceで使うモデルの利用条件に同意し、処理PCのターミ
 
 モデル：[small](https://huggingface.co/MuScriptor/muscriptor-small) / [medium](https://huggingface.co/MuScriptor/muscriptor-medium) / [large](https://huggingface.co/MuScriptor/muscriptor-large)
 
+取得済みの large は `.data/models/muscriptor-large.safetensors` に置くと、STEMLINEがそのファイルを使用します。
+
 画面の「接続・設定 → 再診断」を実行し、small・CPU・stem分離して採譜・30秒から確認します。
 初回のモデル取得が成功するまでは、Hugging Faceへのログインだけで推論成功とは判定しません。
 

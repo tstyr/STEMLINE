@@ -15,8 +15,18 @@ class ModelAccessError(RuntimeError):
     pass
 
 
+def model_source(model):
+    if model != "large":
+        return model
+    data_dir = Path(os.environ.get("STEMLINE_DATA", Path(__file__).resolve().parents[1] / ".data"))
+    local_weights = data_dir / "models" / "muscriptor-large.safetensors"
+    return local_weights if local_weights.is_file() else model
+
+
 def check_large_model_access(options):
     if options.get("model") != "large" or options.get("task") == "lyrics":
+        return
+    if model_source("large") != "large":
         return
 
     from huggingface_hub import get_hf_file_metadata, hf_hub_url, try_to_load_from_cache
@@ -37,6 +47,32 @@ def check_large_model_access(options):
         raise
     except OfflineModeIsEnabled:
         raise ModelAccessError("large が保存されていません。オンラインで取得するか、mediumを選んでください。") from None
+
+
+def load_local_large(weights_path, device):
+    """Copy the checkpoint one tensor at a time so the GPU holds just one model."""
+    import torch
+    from safetensors import safe_open
+    from muscriptor import transcription_model as upstream
+
+    target = torch.device(device)
+    config = upstream._resolve_config(weights_path, weights_path)
+    model = upstream._build_model(target, config).eval().to(device=target, dtype=torch.float16)
+    model.condition_provider.float()
+    destination = model.state_dict()
+    # Stage through NumPy to avoid PyTorch's file-backed storage on Windows ROCm.
+    with torch.no_grad(), safe_open(str(weights_path), framework="np") as source:
+        names = upstream._remap_single_codebook_keys({name: name for name in source.keys()})
+        if names.keys() != destination.keys():
+            raise RuntimeError("large のモデルファイルと採譜エンジンの構成が一致しません")
+        for name, original_name in names.items():
+            tensor = torch.from_numpy(source.get_tensor(original_name))
+            if tensor.shape != destination[name].shape:
+                raise RuntimeError(f"large のテンソル形状が一致しません: {name}")
+            destination[name].copy_(tensor)
+
+    tokenizer = upstream.MT3Tokenizer(instrument_vocabulary="MT3_FULL_PLUS", max_shift_steps=1001)
+    return upstream.TranscriptionModel(model=model, tokenizer=tokenizer, device=target)
 
 
 def probe():

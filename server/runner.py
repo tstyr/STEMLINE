@@ -87,14 +87,19 @@ def run(job_dir, options, emit):
         for stem in stems:
             activity[stem] = analyze(job_dir/f"stem_{stem}.wav", options.get("silence_db", -80))
     candidates = {"direct": {"label": "歌詞のみ", "notes": []}}
+    from server.engine import load_local_large, model_source
+    weights = model_source(options["model"])
     model = None
     def load_model():
         nonlocal model
         if model is None:
             from muscriptor import TranscriptionModel
             emit(progress=.20, stage="採譜モデルを読み込んでいます")
-            model = TranscriptionModel.load_model(options["model"], device=device,
-                      dtype="float16" if device == "cuda" else "float32")
+            if device == "cuda" and not isinstance(weights, str):
+                model = load_local_large(weights, device)
+            else:
+                model = TranscriptionModel.load_model(weights, device=device,
+                          dtype="float16" if device == "cuda" else "float32")
         return model
     def reset_model():
         nonlocal model
@@ -104,6 +109,9 @@ def run(job_dir, options, emit):
             torch.cuda.empty_cache()
     settings = {**runtime, "model": options["model"], "chunk_seconds": resource_plan["effective_chunk_seconds"], "oom_retry": options.get("memory_safe", True),
                 "skip_silence": options.get("skip_silence", True), "silence_db": options.get("silence_db", -80)}
+    if not isinstance(weights, str):
+        model_file = weights.stat()
+        settings["local_weights"] = {"size": model_file.st_size, "modified_ns": model_file.st_mtime_ns}
     chosen = options["instruments"]
     if do_midi:
         candidates = {}

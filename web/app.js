@@ -42,6 +42,8 @@ async function initialize(){
 }
 function renderSystem(){
   const engine=state.system.engine;
+  const largeOption=$('model').querySelector('option[value="large"]');
+  largeOption.textContent=state.system.local_large?'large（GPU）':'large（GPU・利用許可が必要）';
   $('serverStatus').textContent=engine.error?'診断に失敗':engine.gpu||'CPU / '+(engine.engine_ready?'エンジン導入済み':'エンジン未導入');
   $('engineBanner').hidden=engine.engine_ready;
   $('engineBanner').textContent=engine.error?'エンジンの診断に失敗しました。設定から再診断できます。':'採譜エンジンを導入してください。';

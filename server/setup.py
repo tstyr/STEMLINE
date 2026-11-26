@@ -57,12 +57,15 @@ def tailscale_checks():
 
 
 def cached_models():
+    from server.engine import model_source
+
     home = Path(os.environ.get("HF_HOME", str(Path.home()/".cache"/"huggingface")))
     root = Path(os.environ.get("HF_HUB_CACHE", str(home/"hub")))
     output = {}
     for size in ("small", "medium", "large"):
         snapshots = root/f"models--MuScriptor--muscriptor-{size}"/"snapshots"
         output[size] = any(path.is_file() for path in snapshots.glob("*/*.safetensors"))
+    output["large"] = output["large"] or isinstance(model_source("large"), Path)
     return output
 
 

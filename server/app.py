@@ -315,10 +315,12 @@ def logout(request: Request):
 
 @app.get("/api/system")
 def system(request: Request):
+    from server.engine import model_source
     from server.setup import server_port
     port = server_port()
     return {"engine": probe(), "instruments": [{"id": n, "label": LABELS.get(n, n)} for n in PROGRAMS],
             "providers": remote.available_providers(), "local_access": local_access(request),
+            "local_large": isinstance(model_source("large"), Path),
             "connection": {"scheme": f"Tailscale Serve → 127.0.0.1:{port}", "port": port},
             "accuracy_verified": False}
 
