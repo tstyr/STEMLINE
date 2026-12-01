@@ -1,5 +1,4 @@
 """Karaoke workspace on top of authenticated STEMLINE jobs."""
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -17,7 +16,9 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from server import audio_exports, tones
-from server.karaoke_audio import STEMS, aligned, f0_notes, save_melody
+from server.karaoke_audio import aligned, f0_notes, save_melody
+from server.karaoke_pitch import installation as pitch_installation
+from server.karaoke_settings import STEMS, Settings, audio_key
 from server.karaoke_video import fftools, scene_data
 from server.lyrics import Lyrics, export as export_lyrics
 from server.music import Note, midi_bytes
@@ -25,37 +26,10 @@ from server.studio import completed
 
 router = APIRouter(prefix="/api/jobs")
 SHA = re.compile(r"[a-f0-9]{32}")
-COLOR = r"^#[0-9a-fA-F]{6}$"
 MEDIA = {"png": "image/png", "jpg": "image/jpeg", "mp4": "video/mp4", "webm": "video/webm"}
 SIZES = {720: 1280, 1080: 1920, 1440: 2560, 2160: 3840}
 SEARCH_LOCK = threading.Lock()
 SEARCH_AFTER = 0.
-
-
-class Settings(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    backing: Literal["auto", "sum", "subtract", "vst"] = "auto"
-    backing_volume: float = Field(default=1, ge=0, le=2)
-    vst_run: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
-    guide: float = Field(default=.30, ge=0, le=2)
-    tone: Literal["soft", "sine", "triangle", "piano", "vst"] = "soft"
-    vst_instrument: str = Field(default="acoustic_piano", max_length=50)
-    octave: int = Field(default=0, ge=-2, le=2)
-    vocals: float = Field(default=0, ge=0, le=2)
-    window: float = Field(default=6, ge=2, le=12)
-    accent: str = Field(default="#e5ba73", pattern=COLOR)
-    background: str = Field(default="#111419", pattern=COLOR)
-    background_mode: Literal["solid", "image", "video"] = "solid"
-    lyric_color: str = Field(default="#f0f2f5", pattern=COLOR)
-    font: Literal["gothic", "rounded", "serif"] = "gothic"
-    font_size: int = Field(default=58, ge=24, le=86)
-    show_pitch: bool = True
-    show_lyrics: bool = True
-    grid: bool = True
-    height: Literal[720, 1080, 1440, 2160] = 1080
-    fps: Literal[30, 60] = 60
-    bitrate: int = Field(default=12000, ge=1000, le=60000)
-    encoder: Literal["auto", "cpu"] = "auto"
 
 
 class Update(BaseModel):
@@ -68,13 +42,17 @@ class Update(BaseModel):
 
 class Run(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["prepare", "melody", "lyrics", "guide", "video"]
+    kind: Literal["produce", "prepare", "melody", "lyrics", "guide", "video"]
     all_stems: bool = True
     device: Literal["auto", "cpu", "cuda"] = "auto"
     lyrics_model: Literal["tiny", "base", "small", "medium", "large-v3"] = "medium"
     lyrics_quality: Literal["standard", "quality"] = "quality"
     lyrics_language: Literal["ja", "en", "ko", "zh", "auto"] = "ja"
     lyrics_text: str = Field(default="", max_length=20000)
+    karaoke_lookup: bool = False
+    separation_quality: Literal["fast", "standard", "quality"] = "standard"
+    karaoke_separation_model: Literal["htdemucs", "htdemucs_ft"] = "htdemucs"
+    pitch_backend: Literal["yin", "rmvpe"] = "yin"
     start: float = Field(default=0, ge=0, le=1200)
     end: float | None = Field(default=None, gt=0, le=1200)
 
@@ -111,15 +89,6 @@ def current(job_id):
     if take is None:
         take = {"notes": [n for n in edited if n["instrument"] == "voice"], "source": "project"}
     return app, job, folder, settings, take, saved(folder, "lyrics.json") or lyrics
-
-
-def audio_key(directory, settings, notes, guide_state=None, vst_zip=None):
-    options = {key: settings[key] for key in ("backing", "backing_volume", "guide", "tone", "octave", "vocals", "vst_run", "vst_instrument")}
-    paths = [directory/"audio.wav", *(directory/f"stem_{name}.wav" for name in STEMS)]
-    paths += [Path(path) for path in [guide_state, vst_zip] if path]
-    files = [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in paths if p.is_file()]
-    payload = json.dumps([3, options, notes, files], ensure_ascii=False, sort_keys=True).encode()
-    return hashlib.sha256(payload).hexdigest()[:32]
 
 
 def bin_audio(app, job, settings):
@@ -161,15 +130,29 @@ def workspace(job_id: str):
         key = key_for(folder, settings, take, bin_audio(app, job, settings))
     except HTTPException:
         key = None
-    return {"settings": settings, "melody": take, "lyrics": lyrics, "scene": scene_data(take["notes"], lyrics),
+    return {"settings": settings, "melody": take, "lyrics": lyrics,
+            "scene": scene_data(take["notes"], lyrics, settings, job["duration"]),
             "stems": [name for name in STEMS if aligned(directory/f"stem_{name}.wav", directory/"audio.wav")],
             "duration": job["duration"], "offset": job["options"].get("start", 0), "name": job["name"],
+            "metadata": karaoke_metadata(job, directory),
             "separation": saved(folder, "separation.json"),
+            "production": saved(folder, "production.json"),
             "available_candidates": {key: value.get("label", key) for key, value in job["result"]["candidates"].items()
                                      if any(n["instrument"] == "voice" for n in value["notes"])},
             "raw_available": (folder/"f0.npz").is_file(), "background": background["kind"] if background else None,
+            "background_version": background.get("version") if background else None,
             "audio_key": key if key and (folder/"audio"/key/"mix.wav").is_file() else None,
             "vst_exports": [{"id": item["id"], "created": item["created"]} for item in choices]}
+
+
+def karaoke_metadata(job, directory):
+    metadata = job["options"].get("karaoke_metadata")
+    if metadata is not None:
+        return metadata
+    original = next(directory.glob("upload.*"), None)
+    from server.karaoke_catalog import track_metadata
+
+    return track_metadata(original, job["name"]) if original is not None else {}
 
 
 @router.put("/{job_id}/karaoke")
@@ -267,6 +250,8 @@ def start(job_id: str, body: Run):
         with app.db() as database:
             if tones.ACTIVE or app.PROCESSES or database.execute("SELECT 1 FROM jobs WHERE status='running' LIMIT 1").fetchone():
                 raise HTTPException(409, "処理PCで別の処理が実行中です")
+        if body.kind in {"produce", "melody"} and body.pitch_backend == "rmvpe" and pitch_installation() is None:
+            raise HTTPException(422, "RMVPE DirectMLを導入するか、YINを選択してください")
         if body.kind == "lyrics":
             if not app.probe().get("lyrics"):
                 raise HTTPException(503, "stable-ts歌詞エンジンが未導入です")
@@ -275,26 +260,43 @@ def start(job_id: str, body: Run):
             if body.end is not None and not body.start+.1 <= body.end <= job["duration"]:
                 raise HTTPException(422, "歌詞を再同期する区間を確認してください")
         requires_separation = False
-        if body.kind in {"prepare", "melody", "lyrics"}:
-            needed = STEMS if body.kind == "prepare" and body.all_stems else ("vocals",)
+        replace_stems = False
+        if body.kind in {"produce", "prepare", "melody", "lyrics"}:
+            needed = STEMS if (body.kind == "prepare" and body.all_stems or
+                               body.kind == "produce" and settings["backing"] == "sum") else ("vocals",)
             requires_separation = any(not aligned(folder.parent/f"stem_{name}.wav", folder.parent/"audio.wav") for name in needed)
+            if body.kind == "prepare":
+                previous = saved(folder, "separation.json") or {}
+                replace_stems = body.karaoke_separation_model != previous.get("model", "htdemucs")
+                requires_separation = requires_separation or replace_stems
             if requires_separation:
                 if not app.probe().get("demucs"):
                     raise HTTPException(503, "Demucs分離エンジンが未導入です")
-        request = {"kind": body.kind, "duration": job["duration"], "all_stems": body.all_stems,
+        request = {"kind": body.kind, "duration": job["duration"], "all_stems": body.all_stems, "replace_stems": replace_stems,
                    "options": {**job["options"], **body.model_dump(exclude={"kind", "all_stems", "start", "end"}),
                                "lyrics_mode": "align" if body.lyrics_text.strip() else "extract"}}
         if body.kind == "lyrics" and body.end is not None:
             request["lyrics_range"] = [body.start, body.end]
             request["lyrics"] = lyrics
-        if body.kind in {"guide", "video"}:
+        if body.kind in {"produce", "guide", "video"}:
             room = job["duration"]*(44100*18 + (settings["bitrate"]*128 if body.kind == "video" else 0))
             if shutil.disk_usage(folder.parent).free < room:
                 raise HTTPException(507, "カラオケ書き出し用の空き容量が不足しています")
             extras = bin_audio(app, job, settings)
             settings["width"] = SIZES[settings["height"]]
-            request.update(settings=settings, notes=take["notes"], scene=scene_data(take["notes"], lyrics),
-                           audio_key=key_for(folder, settings, take, extras), **extras)
+            request.update(settings=settings, notes=take["notes"], **extras)
+            if body.kind == "produce":
+                if not (folder/"melody.json").is_file():
+                    request["notes"] = []
+                request["lyrics"] = lyrics if lyrics and lyrics.get("segments") else None
+                if body.karaoke_lookup:
+                    request["options"]["karaoke_metadata"] = karaoke_metadata(job, folder.parent)
+                if body.lyrics_text.strip() and body.lyrics_language == "auto":
+                    raise HTTPException(422, "同期する歌詞の言語を指定してください")
+            else:
+                request["audio_key"] = key_for(folder, settings, take, extras)
+            if body.kind == "video":
+                request["scene"] = scene_data(take["notes"], lyrics, settings, job["duration"])
             background = saved(folder, "background.json")
             if body.kind == "video" and settings["background_mode"] != "solid":
                 if not background or background["kind"] != settings["background_mode"]:
@@ -307,7 +309,7 @@ def start(job_id: str, body: Run):
                 "progress": 0, "stage": "起動中"}
         app.atomic_json(path/"request.json", request)
         app.atomic_json(path/"status.json", data)
-        uses_engine = body.kind == "lyrics" or requires_separation
+        uses_engine = body.kind == "lyrics" or requires_separation or (body.kind == "produce" and not request.get("lyrics"))
         python = app.engine_python() if uses_engine else sys.executable
         try:
             process = audio_exports.start([python, "-m", "server.karaoke_worker", str(path)])
@@ -394,7 +396,7 @@ def upload_background(job_id: str, file: UploadFile = File(...)):
                     target.write(block)
             validate_background(temporary, ext)
             temporary.replace(folder/f"background.{ext}")
-            info = {"kind": "image" if ext in {"png", "jpg"} else "video", "ext": ext}
+            info = {"kind": "image" if ext in {"png", "jpg"} else "video", "ext": ext, "version": uuid.uuid4().hex}
             app.atomic_json(folder/"background.json", info)
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             raise HTTPException(422, "背景を読み込めませんでした") from error

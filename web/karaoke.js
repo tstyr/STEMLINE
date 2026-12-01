@@ -6,7 +6,8 @@
   const lanes=document.createElement('canvas');
   const settingFields = [...view.querySelectorAll('[data-k-setting]')];
   const session = {id:null, data:null, settings:null, notes:[], lyrics:null, raw:[], image:null, run:null,
-    generation:0, selected:-1, dirty:new Set(), uploading:null, roll:null, drawKey:'', busy:false};
+    generation:0, selected:-1, dirty:new Set(), uploading:null, roll:null, drawKey:'', busy:false,
+    file:null, resume:null, guidePending:false, guideTimer:null};
   const clamp = value => Math.max(0, Math.min(1, value));
   const path = () => '/jobs/'+session.id+'/karaoke';
   const url = suffix => '/api'+path()+suffix;
@@ -17,9 +18,20 @@
   function canLeave() {
     return !session.dirty.size || confirm('未保存のカラオケ編集があります。変更を破棄しますか？');
   }
+  function sidebar(collapsed) {
+    document.body.classList.toggle('karaoke-focus',collapsed);
+    $('kToggleSidebar').textContent=collapsed?'履歴を表示':'履歴を隠す';
+    $('kToggleSidebar').setAttribute('aria-expanded',!collapsed);
+  }
+  function pitchSupport() {
+    const pitch=$('kPitchBackend').querySelector('[value="rmvpe"]');
+    pitch.disabled=pitch.hidden=!state.system?.karaoke_rmvpe;
+    if(pitch.disabled&&pitch.selected)$('kPitchBackend').value='yin';
+  }
   function show() {
     $('workspaceView').hidden=true;
     $('settingsView').hidden=true;
+    if(view.hidden&&matchMedia('(max-width:760px)').matches)sidebar(true);
     view.hidden=false;
     $('workspaceTab').classList.remove('active');
     $('settingsTab').classList.remove('active');
@@ -27,12 +39,14 @@
     $('audio').pause();
     stopMidi();
     window.Tones?.stop();
-    $('breadcrumb').textContent=session.data?.name||'カラオケ制作';
+    $('breadcrumb').textContent='カラオケ制作';
     refreshChoices();
+    pitchSupport();
     session.drawKey='';
   }
   function hide() {
     view.hidden=true;
+    sidebar(false);
     audio.pause();
     background.pause();
     $('karaokeTab').classList.remove('active');
@@ -44,12 +58,25 @@
     if (session.id && !choices.some(job=>job.id===session.id) && session.data)
       $('kJob').append(option(session.id,session.data.name));
     $('kJob').value=session.id||'';
+    buttons();
   }
-  function mark(part) { session.dirty.add(part); session.drawKey=''; session.rollKey=''; if(part!=='settings')lanes.width=0; buttons(); }
+  function mark(part) {
+    session.dirty.add(part);session.drawKey='';session.rollKey='';
+    if(part!=='settings')lanes.width=0;
+    if(session.run?.kind==='video'&&session.run.status==='done')$('kDownload').hidden=true;
+    buttons();
+  }
   function buttons() {
-    const blocked=(!session.data || session.run?.status==='running' || session.busy);
+    const processing=Boolean(session.run?.status==='running'||session.busy||session.uploading);
+    const blocked=!session.data||processing;
     $('kSave').disabled=blocked||!session.dirty.size;
-    $('kExport').disabled=blocked;
+    $('kExport').hidden=!session.data;
+    $('kExport').disabled=blocked||!(session.data?.audio_key||session.data?.stems.includes('vocals')||
+      session.settings?.backing==='vst');
+    $('kGenerate').disabled=processing||!(session.file||session.data);
+    $('kJob').disabled=processing||$('kJob').options.length<2;
+    $('kFile').disabled=processing;
+    $('kClearFile').disabled=processing;
     for(const button of view.querySelectorAll('[data-k-run]')) button.disabled=blocked;
   }
   function validateControls() {
@@ -65,9 +92,8 @@
     session.selected=-1; session.roll=null;
     lanes.width=0;session.rollKey='';
     session.dirty.clear();
-    $('breadcrumb').textContent=data.name;
+    $('kCurrentName').textContent=data.name;
     $('kWork').hidden=false;
-    $('kTrack').value=data.name.replace(/\.[^.]+$/,'');
     $('kStems').textContent=data.stems.length?'分離済み '+data.stems.length+'/4':'分離音源なし';
     $('kStems').title=data.offset?'元音源の開始位置 '+data.offset.toFixed(2)+' 秒':'';
     $('kCandidate').replaceChildren(option('','保存済みの編集を使用'),
@@ -99,13 +125,14 @@
       $('kBacking').href=url('/audio/'+data.audio_key+'/backing');
       $('kBacking').download='instrumental.wav';
     }
-    if(listen.selectedOptions[0]?.disabled) listen.value='original';
-    syncAudio();
+    if(!listen.selectedOptions[0]?.disabled)syncAudio();
+    else if(!audio.getAttribute('src')){listen.value='original';syncAudio();}
     applyMedia();
     selectNote(-1);
     renderLyrics();
     refreshChoices();
     updateFields();
+    showIssues();
     buttons();
   }
   async function open(id, alreadyAllowed=false) {
@@ -118,6 +145,17 @@
       if (id!==session.id) {
         audio.pause(); audio.removeAttribute('src'); audio.load();
         $('kListen').value=data.audio_key?'mix':'original';
+      }
+      if(session.id!==id) {
+        clearTimeout(session.guideTimer);
+        session.guidePending=false;
+        $('kDownload').hidden=true;
+        $('kFound').hidden=true;
+        $('kLyricText').value='';
+        $('kTrack').value=data.metadata?.title||data.name.replace(/\.[^.]+$/,'');
+        $('kArtist').value=data.metadata?.artist||'';
+        $('kSeparationModel').value=data.separation?.model||'htdemucs';
+        $('kPitchBackend').value=data.melody.source==='rmvpe-directml'&&state.system?.karaoke_rmvpe?'rmvpe':'yin';
       }
       session.id=id; session.raw=[];session.run=null;
       hydrate(data);show();status('');
@@ -139,10 +177,7 @@
     try{await action();}catch(e){status(e.message);}
     finally{session.busy=false;buttons();}
   }
-  $('karaokeTab').onclick=()=>{
-    show();
-    if(state.job?.status==='done'&&!session.id) enterProject();
-  };
+  $('karaokeTab').onclick=show;
   async function enterProject() {
     show();
     try{
@@ -154,26 +189,96 @@
   // The transcription save function belongs to the shared workspace.
   const saveProjectNotes=window.save;
   $('openKaraoke').onclick=enterProject;
-  $('kJob').onchange=async()=>{await open($('kJob').value);refreshChoices();};
-  $('kNew').onclick=()=>$('kUpload').hidden=!$('kUpload').hidden;
+  $('kJob').onchange=async()=>{await open($('kJob').value);refreshChoices();$('kExisting').open=false;};
+  $('kAdvanced').onclick=()=>{
+    const editing=view.classList.toggle('editing');
+    $('kAdvanced').textContent=editing?'詳細編集を閉じる':'詳細編集';
+    $('kAdvanced').setAttribute('aria-expanded',editing);
+    if(!editing){
+      $('kPreviewColumn').hidden=false;
+      view.querySelector('.karaoke-grid').classList.remove('hide-preview');
+      view.querySelector('.karaoke-grid').dataset.active='preview';
+      view.querySelector('[data-k-panel="preview"]').setAttribute('aria-pressed','true');
+    }
+    session.drawKey='';
+  };
+  $('kToggleSidebar').onclick=()=>sidebar(!document.body.classList.contains('karaoke-focus'));
+  $('kBackgroundToggle').onclick=()=>{
+    const controls=$('kBackgroundControls');
+    controls.hidden=!controls.hidden;
+    $('kBackgroundToggle').setAttribute('aria-expanded',!controls.hidden);
+  };
+  $('kStop').onclick=()=>{audio.pause();audio.currentTime=0;};
+  $('kFullscreen').onclick=async()=>{
+    try {
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await $('kPlayer').requestFullscreen();
+    }catch(e){status(e.message);}
+  };
+  function setFile(file) {
+    if(file&&!/\.(mp3|wav|flac|m4a|aiff?|ogg|opus|webm)$/i.test(file.name)){
+      status('MP3、WAV、FLAC、M4Aなどの音源を選んでください');
+      return;
+    }
+    session.file=file||null;
+    session.resume=null;
+    $('kFileName').textContent=file?.name||'音源をドラッグ＆ドロップ';
+    $('kClearFile').hidden=!file;
+    if(!file)$('kFile').value='';
+    status('');
+    buttons();
+  }
+  $('kFile').onchange=()=>setFile($('kFile').files[0]);
+  $('kClearFile').onclick=()=>setFile(null);
+  $('kDrop').querySelector('label').onkeydown=event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();$('kFile').click();}
+  };
+  $('kDrop').ondragover=event=>{
+    event.preventDefault();
+    if(!$('kFile').disabled)$('kDrop').classList.add('dragover');
+  };
+  $('kDrop').ondragleave=event=>{
+    if(!$('kDrop').contains(event.relatedTarget))$('kDrop').classList.remove('dragover');
+  };
+  $('kDrop').ondrop=event=>{
+    event.preventDefault();
+    $('kDrop').classList.remove('dragover');
+    if(!$('kFile').disabled)setFile(event.dataTransfer.files[0]);
+  };
   $('kUploadRange').onchange=()=>{
     for(const field of view.querySelectorAll('.k-clip'))field.hidden=$('kUploadRange').value!=='preview';
   };
   $('kSave').onclick=()=>act(async()=>{await save();status('保存済み');});
   $('kUpload').onsubmit=event=>{
     event.preventDefault();
-    if(session.uploading||!canLeave())return;
+    if($('kGenerate').disabled)return;
+    if(!session.file){start('produce');return;}
+    if(!canLeave())return;
     act(async()=>{
+      if(session.resume){
+        await api('/jobs/'+session.resume+'/retry',{method:'POST'});
+        session.uploading=session.resume;
+        $('kNewProgress').hidden=false;
+        status('');
+        void watchJob(session.resume);
+        return;
+      }
       const form=new FormData();
-      form.append('file',$('kFile').files[0]);
+      form.append('file',session.file);
       form.append('analysis_range',$('kUploadRange').value);
       form.append('options',JSON.stringify({task:'karaoke',device:$('kDevice').value,
         start:+$('kClipStart').value,duration:+$('kClipDuration').value,
-        lyrics_language:'ja',lyrics_model:$('kInitialModel').value,lyrics_source:'vocals',lyrics_quality:'quality'}));
+        lyrics_language:$('kLanguage').value,lyrics_model:$('kInitialModel').value,lyrics_source:'vocals',
+        lyrics_quality:$('kLyricsQuality').value,karaoke_lookup:$('kLookup').checked,
+        separation_quality:$('kSeparationQuality').value,karaoke_separation_model:$('kSeparationModel').value,
+        pitch_backend:$('kPitchBackend').value}));
+      status('音源を読み込み中');
       const job=await api('/jobs',{method:'POST',body:form});
       session.uploading=job.id;
-      $('kCancelJob').hidden=false;
-      await watchJob(job.id);
+      $('kNewProgress').hidden=false;
+      $('kRunBox').hidden=true;
+      status('');
+      void watchJob(job.id);
     });
   };
   $('kCancelJob').onclick=()=>act(async()=>{if(session.uploading)await api('/jobs/'+session.uploading+'/cancel',{method:'POST'});});
@@ -181,14 +286,34 @@
     if(session.uploading!==id)return;
     try {
       const job=await api('/jobs/'+id);
-      status(job.stage+(job.status==='running'?' · '+Math.round(100*job.progress)+'%':''));
+      $('kJobProgress').value=job.progress;
+      $('kJobStage').textContent=job.stage+' · '+Math.round(100*job.progress)+'%';
       if (['running','queued'].includes(job.status)) {
         setTimeout(()=>watchJob(id),1400);return;
       }
-      $('kCancelJob').hidden=true;session.uploading=null;
-      if(job.status==='done'){ $('kUpload').hidden=true; await refreshJobs(); await open(id,true); }
-      else if(job.error)status(job.error);
-    }catch(e){status(e.message);$('kCancelJob').hidden=true;session.uploading=null;}
+      $('kNewProgress').hidden=true;session.uploading=null;
+      if(job.status==='done'){
+        setFile(null);
+        await refreshJobs();
+        await open(id,true);
+      } else if(['cancelled','failed','interrupted'].includes(job.status)) {
+        status(job.error||'生成を中止しました。再生成すると保存済みの工程を利用します。');
+        session.resume=id;
+      } else status(job.error||job.stage);
+      buttons();
+    }catch(e){status(e.message);setTimeout(()=>watchJob(id),2400);}
+  }
+  function showIssues() {
+    const box=$('kIssues'), issues=session.data?.production?.issues||[];
+    box.hidden=!issues.length;
+    box.replaceChildren(...issues.map(issue=>{
+      const row=document.createElement('div');row.className='karaoke-issue';
+      const label=document.createElement('span');label.textContent=issue.stage+'：'+issue.message;
+      const again=document.createElement('button');again.type='button';again.className='secondary';
+      again.textContent='再試行';again.onclick=()=>start('produce');
+      row.append(label,again);
+      return row;
+    }));
   }
   async function loadRuns(generation) {
     const runs=await api(path()+'/runs');
@@ -205,12 +330,12 @@
   }
   function showRun(run) {
     session.run=run;
-    $('kRunBox').hidden=false;$('kProgress').value=run.progress||0;
-    $('kStage').textContent=run.error||run.stage||'';
+    $('kRunBox').hidden=run.status==='done';$('kProgress').value=run.progress||0;
+    $('kStage').textContent=run.error||(run.stage||'')+(run.status==='running'?' · '+Math.round(100*run.progress)+'%':'');
     $('kCancel').hidden=run.status!=='running';
     const video=run.status==='done'&&run.kind==='video';
-    $('kDownload').hidden=!video;
     if(video){
+      $('kDownload').hidden=false;
       $('kDownload').href=url('/runs/'+run.id+'/download');
       $('kStage').textContent=run.result.height+'p / '+run.result.fps+' fps · '+run.result.encoder;
     }
@@ -239,12 +364,13 @@
             }
             applyMedia();updateFields();
           }
-          if(['guide','video'].includes(next.kind)){
+          if(['produce','guide','video'].includes(next.kind)&&data.audio_key){
             $('kListen').value='mix';syncAudio();
           }
           showRun(next);
           if(next.kind==='video')await loadRuns(generation);
         }else observe(next,generation);
+        if(next.status!=='running'&&session.guidePending)scheduleGuide();
       }catch(e){status(e.message);observe(run,generation);}
     },1000);
   }
@@ -253,11 +379,18 @@
       if(kind==='melody'&&session.data.melody.source==='edited'&&!confirm('編集済みの歌唱ノートを再抽出結果に置き換えますか？'))return;
       if(kind==='lyrics'&&session.lyrics?.edited&&!confirm('保存した歌詞を同期結果に置き換えますか？'))return;
       await save();
-      const request={kind,all_stems:$('kSeparateMode').value==='all',device:$('kDevice').value};
+      const request={kind,all_stems:$('kSeparateMode').value==='all',device:$('kDevice').value,
+        separation_quality:$('kSeparationQuality').value,karaoke_separation_model:$('kSeparationModel').value,
+        pitch_backend:$('kPitchBackend').value,
+        karaoke_lookup:$('kLookup').checked};
+      if(kind==='produce')Object.assign(request,{lyrics_model:$('kInitialModel').value,lyrics_language:$('kLanguage').value,
+        lyrics_quality:$('kLyricsQuality').value,lyrics_text:$('kLyricText').value});
       if(kind==='lyrics')Object.assign(request,{lyrics_model:$('kLyricsModel').value,lyrics_language:$('kLanguage').value,
         lyrics_quality:$('kLyricsQuality').value,lyrics_text:$('kLyricText').value,
         start:+$('kLyricsStart').value,end:$('kLyricsEnd').value?+$('kLyricsEnd').value:null});
       const result=await api(path()+'/runs',json('POST',request));
+      if(kind==='guide'||kind==='video'||kind==='produce')session.guidePending=false;
+      if(kind==='video')$('kDownload').hidden=true;
       observe(result,session.generation);
     });
   }
@@ -282,20 +415,50 @@
     $('kVstWrap').hidden=session.settings.backing!=='vst';
     $('kInstrumentsWrap').hidden=session.settings.tone!=='vst';
     $('kMediaWrap').hidden=session.settings.background_mode==='solid';
+    $('kGuideLevel').value=Math.round(session.settings.guide*100)+'%';
+    const s=session.settings;
+    $('kOutput').value=s.show_pitch?(s.vocals>0?'vocals':s.guide>0?'guide':'backing'):
+      (!s.vocals&&!s.guide&&s.show_lyrics?'lyrics':'custom');
   }
+  const guideSettings=new Set(['tone','guide','vocals','backing','backing_volume','vst_run','vst_instrument','octave']);
+  function scheduleGuide() {
+    if(!session.data?.audio_key)return;
+    session.guidePending=true;
+    clearTimeout(session.guideTimer);
+    session.guideTimer=setTimeout(()=>{
+      if(!session.busy&&!session.uploading&&session.run?.status!=='running'&&session.guidePending)start('guide');
+    },420);
+  }
+  $('kOutput').onchange=()=>{
+    const mode=$('kOutput').value;
+    if(mode==='custom')return;
+    const s=session.settings;
+    Object.assign(s,{guide:mode==='guide'?(s.guide||.3):0,vocals:mode==='vocals'?1:0,
+      show_pitch:mode!=='lyrics',show_lyrics:true});
+    for(const field of settingFields) {
+      if(field.type==='checkbox')field.checked=s[field.dataset.kSetting];
+      else field.value=s[field.dataset.kSetting]??'';
+    }
+    updateFields();mark('settings');scheduleGuide();
+  };
+  view.querySelector('[data-k-setting="guide"]').oninput=event=>{
+    $('kGuideLevel').value=Math.round(Number(event.target.value)*100)+'%';
+  };
   for(const field of settingFields) field.onchange=()=>{
     const key=field.dataset.kSetting;
     if(!field.checkValidity()){field.reportValidity();return;}
     session.settings[key]=field.type==='checkbox'?field.checked:
-      field.type==='number'||'number' in field.dataset?Number(field.value):field.value||null;
+      ['number','range'].includes(field.type)||'number' in field.dataset?Number(field.value):field.value||null;
     if(key==='background_mode')applyMedia();
     updateFields();mark('settings');
+    if(guideSettings.has(key))scheduleGuide();
   };
   $('kMedia').onchange=()=>act(async()=>{
     const file=$('kMedia').files[0];if(!file)return;
     const form=new FormData();form.append('file',file);
     const info=await api(path()+'/background',{method:'POST',body:form});
     session.data.background=info.kind;
+    session.data.background_version=info.version;
     session.settings.background_mode=info.kind;
     view.querySelector('[data-k-setting="background_mode"]').value=info.kind;
     $('kMedia').value='';
@@ -303,7 +466,7 @@
   });
   function syncAudio() {
     if(!session.data)return;
-    const choice=$('kListen').value;
+    const choice=$('kListen').selectedOptions[0]?.disabled?'original':$('kListen').value;
     const src=choice==='original'||choice==='vocals'?'/api/jobs/'+session.id+'/audio?stem='+choice:
       url('/audio/'+session.data.audio_key+'/'+choice);
     if(audio.getAttribute('src')===src)return;
@@ -317,7 +480,7 @@
     background.pause();background.removeAttribute('src');background.hidden=true;
     session.image=null;
     if(session.settings.background_mode===session.data.background) {
-      const media=url('/background')+'?v='+Date.now();
+      const media=url('/background')+'?v='+(session.data.background_version||session.data.background);
       if(session.settings.background_mode==='image'){
         session.image=new Image();session.image.onload=()=>session.drawKey='';session.image.src=media;
       }else if(session.settings.background_mode==='video'){
@@ -329,7 +492,7 @@
   function syncVideo() {
     if(background.hidden||!background.duration)return;
     const wanted=audio.currentTime%background.duration;
-    if(Math.abs(background.currentTime-wanted)>.18)background.currentTime=wanted;
+    if(Math.abs(background.currentTime-wanted)>(audio.paused ? .015 : .12))background.currentTime=wanted;
     if(audio.paused)background.pause();
     else if(background.paused)background.play().catch(()=>{});
   }
@@ -456,64 +619,107 @@
     session.drawKey='';
   };
   function rect(x,y,w,h,color) {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
-  function type(value,x,y,size,color,align='center',max=1120) {
-    ctx.font='700 '+size+'px '+fonts[session.settings.font];ctx.textAlign=align;
-    ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#141619';
-    ctx.strokeText(value,x,y,max);ctx.fillStyle=color;ctx.fillText(value,x,y,max);
+  function bar(x,y,right,bottom,radius,fill,outline) {
+    if(right<=x||bottom<=y)return;
+    ctx.beginPath();
+    ctx.roundRect(x,y,right-x,bottom-y,radius);
+    ctx.fillStyle=fill;ctx.fill();
+    if(outline){ctx.strokeStyle=outline;ctx.lineWidth=1.4;ctx.stroke();}
+  }
+  function type(value,x,y,size,color,outline,stroke,align='left') {
+    ctx.font='700 '+size+'px '+fonts[session.settings.font];
+    ctx.textAlign=align;ctx.textBaseline='middle';ctx.lineJoin='round';
+    ctx.lineWidth=stroke;ctx.strokeStyle=outline;ctx.strokeText(value,x,y);
+    ctx.fillStyle=color;ctx.fillText(value,x,y);
+  }
+  function paintLine(line,time,rightRow,layout) {
+    const s=session.settings, [lo,hi,upper,lower]=layout.lyrics;
+    const glyphs=line.glyphs, chars=glyphs.map(glyph=>glyph[0]);
+    let size=s.font_size;
+    const measure=()=>{
+      ctx.font='700 '+size+'px '+fonts[s.font];
+      const positions=[0];
+      for(const char of chars)positions.push(positions.at(-1)+ctx.measureText(char).width);
+      return positions;
+    };
+    let positions=measure();
+    if(positions.at(-1)>hi-lo){size=Math.max(12,Math.floor(size*(hi-lo)/positions.at(-1)));positions=measure();}
+    const x=rightRow?hi-positions.at(-1):lo, y=rightRow?lower:upper;
+    const amount=glyphs.map(([,a,b])=>clamp((time-a)/Math.max(.005,b-a)));
+    const lyric=(fill,outline,stroke)=>chars.forEach((char,i)=>type(char,x+positions[i],y,size,fill,outline,stroke));
+    lyric(s.lyric_color,'#080b10',size*.176);
+    const edge=9;
+    const painted=Math.max(0,...amount.map((value,i)=>value?positions[i]+value*(positions[i+1]-positions[i]):0));
+    if(painted>0){
+      ctx.save();ctx.beginPath();
+      ctx.rect(x-edge,y-size*.48,painted+edge+(painted>=positions.at(-1)?edge:0),size*1.2);
+      ctx.clip();lyric(s.lyric_sung,'#f8faff',size*.15);ctx.restore();
+    }
+    if(!s.furigana)return;
+    for(const [a,b,reading] of line.readings){
+      const center=x+(positions[a]+positions[b])/2, rubyY=y-size*.75;
+      let rubySize=Math.max(9,Math.round(size*.405));
+      ctx.font='700 '+rubySize+'px '+fonts[s.font];
+      const advance=ctx.measureText(reading).width, available=positions[b]-positions[a]+edge;
+      if(advance>available)rubySize=Math.max(8,Math.floor(rubySize*available/advance));
+      type(reading,center,rubyY,rubySize,s.lyric_color,'#080b10',size*.10,'center');
+      const fraction=amount.slice(a,b).reduce((sum,p)=>sum+p,0)/(b-a);
+      if(fraction<=0)continue;
+      const width=ctx.measureText(reading).width+edge;
+      ctx.save();ctx.beginPath();ctx.rect(center-width/2,rubyY-rubySize,width*fraction,rubySize*2);
+      ctx.clip();type(reading,center,rubyY,rubySize,s.lyric_sung,'#f8faff',size*.10,'center');ctx.restore();
+    }
   }
   function drawPreview(time) {
     const s=session.settings;
-    ctx.clearRect(0,0,1280,720);
-    if(background.hidden)rect(0,0,1280,720,s.background);
-    if(session.image?.naturalWidth){
-      const image=session.image,k=Math.max(1280/image.width,720/image.height);
-      ctx.drawImage(image,(1280-k*image.width)/2,(720-k*image.height)/2,k*image.width,k*image.height);
+    const {lines,pages,layout}=session.data.scene;
+    const media=session.image?.naturalWidth?session.image:(!background.hidden&&background.readyState>=2?background:null);
+    rect(0,0,1280,720,s.background);
+    if(media){
+      const w=media.videoWidth||media.naturalWidth, h=media.videoHeight||media.naturalHeight, k=Math.max(1280/w,720/h);
+      ctx.drawImage(media,(1280-k*w)/2,(720-k*h)/2,k*w,k*h);
+      rect(0,0,1280,720,'rgba(0,0,0,'+(1-s.background_brightness)+')');
     }
     if(s.show_pitch){
-      const span=s.window,start=Math.max(0,time-.22*span);
-      const visible=session.notes.filter(n=>n.start<start+span&&n.end>start);
+      const scroll=s.pitch_motion==='scroll';
+      const page=pages.findLast(([left])=>left<=time)||pages[0];
+      const start=scroll?Math.max(0,time-.24*s.window):page[0], end=scroll?start+s.window:page[1];
+      const visible=session.notes.filter(n=>n.start<end&&n.end>start);
       let lo=54,hi=66;
       if(visible.length){
         lo=visible.reduce((a,n)=>Math.min(a,n.pitch),128)-1;
         hi=visible.reduce((a,n)=>Math.max(a,n.pitch),-1)+1;
-        if(hi-lo<10){lo-=Math.floor((10-hi+lo)/2);hi=lo+10;}
+        if(hi-lo<8){lo-=Math.floor((8-hi+lo)/2);hi=lo+8;}
       }
-      const x=t=>78+1124*clamp((t-start)/span),y=p=>396-271*(p-lo)/(hi-lo);
-      rect(78,117,1124,288,s.background_mode==='solid'?'#15181e':'#12151ad2');
+      const [x0,y0,x1,y1]=layout.pitch_inner;
+      const x=t=>x0+(x1-x0)*clamp((t-start)/(end-start)),y=p=>y1-(y1-y0)*(p-lo)/(hi-lo);
+      bar(...layout.pitch,12,media?'rgba(9,16,26,.745)':'#131d2a','#53647b');
       if(s.grid){
-        for(let p=lo;p<=hi;p++)rect(78,y(p),1124,1,p%12===0?'#404752':'#292d36');
-        for(let sec=Math.ceil(start);sec<start+span;sec++)rect(x(sec),125,1,271,'#353c45');
+        const step=Math.max(1,Math.ceil((hi-lo)/14));
+        for(let p=lo;p<=hi;p+=step)rect(x0,y(p),x1-x0,.75,p%12===0?'#536982':'#2d4157');
+        for(let division=1;division<6;division++)rect(x0+(x1-x0)*division/6,y0,.7,y1-y0,'#20354c');
       }
+      const half=Math.max(4.8,Math.min(7.8,(y1-y0)/(hi-lo)*.47));
       for(const note of visible){
-        rect(x(note.start),y(note.pitch)-5,Math.max(2,x(note.end)-x(note.start)),10,'#8894a1');
-        if(time>note.start)rect(x(note.start),y(note.pitch)-5,x(Math.min(time,note.end))-x(note.start),10,s.accent);
+        const level=y(note.pitch),left=x(note.start),right=Math.min(x1,Math.max(left+3,x(note.end)));
+        bar(left,level-half,right,level+half,half*.85,'#26354a','#8094ad');
+        bar(left+1,level-half+1,Math.min(right,x(time)),level+half-1,half*.7,s.accent);
       }
-      rect(x(time),120,2,281,'#f2f4f7');
+      const marker=x(time);
+      rect(marker-1.3,y0-11,2.6,y1-y0+23,'#faf4da');
+      ctx.beginPath();ctx.moveTo(marker-4,y0-13);ctx.lineTo(marker+4,y0-13);ctx.lineTo(marker,y0-6);
+      ctx.fillStyle='#f7d481';ctx.fill();
     }
     if(!s.show_lyrics)return;
-    const lines=session.dirty.has('lyrics')?[...session.lyrics.segments].sort((a,b)=>a.start-b.start):
-      session.data.scene.lines;
-    const index=lines.findLastIndex(l=>l.start<=time),now=lines[index],next=lines[index+1];
-    if(now&&time<=now.end){
-      const chars=Array.from(now.text),pieces=now.units||(now.words.length?
-        now.words.map(w=>[w.text,w.start,w.end]):chars.map((c,i)=>[c,now.start+(now.end-now.start)*i/chars.length,
-          now.start+(now.end-now.start)*(i+1)/chars.length]));
-      let size=s.font_size;
-      const measure=()=>pieces.reduce((width,[value])=>width+ctx.measureText(value).width,0);
-      ctx.font='700 '+size+'px '+fonts[s.font];size=Math.max(8,Math.min(size,size*1120/Math.max(1,measure())));
-      ctx.font='700 '+size+'px '+fonts[s.font];
-      let x=640-measure()/2;
-      if(now.ruby)type(now.ruby,640,535-size*.78,Math.min(27,size*.48),'#d6dce3');
-      for(const [value,a,b] of pieces){
-        ctx.font='700 '+size+'px '+fonts[s.font];const width=ctx.measureText(value).width;
-        type(value,x+2,538,size,'#22252b','left');type(value,x,535,size,s.lyric_color,'left');
-        const p=clamp((time-a)/Math.max(.005,b-a));
-        if(p>0){ctx.save();ctx.beginPath();ctx.rect(x-2,449,width*p+2,172);ctx.clip();type(value,x,535,size,s.accent,'left');ctx.restore();}
-        x+=width;
-      }
-    }else if(next&&next.start-time<=4)type(String(Math.max(1,Math.ceil(next.start-time))),640,535,46,s.accent);
-    else if(lines.length)type('間奏',640,535,30,'#b6bfc8');
-    if(next)type(next.text,640,630,Math.min(s.font_size*.78,41),'#b6bfc8');
+    const index=lines.findLastIndex(l=>l.start<=time);
+    let now=index>=0&&time<=lines[index].end+layout.hold?lines[index]:null, next=lines[index+1];
+    if(!now&&next&&next.start-time<=layout.lead){
+      now=next;next=lines[index+2];
+      const countdown=now.start-time;
+      if(countdown>.05&&countdown<=4)type(String(Math.ceil(countdown)),78,418,42,'#ffffff','#0b1017',8);
+    }
+    if(now)paintLine(now,time,false,layout);
+    if(next&&next.start-time<=13)paintLine(next,time,true,layout);
   }
   function drawTimeline(time) {
     const w=Math.max(1,timeline.clientWidth), h=128, ratio=devicePixelRatio||1;
@@ -552,6 +758,7 @@
     session.drawKey=key;
     syncVideo();
     drawPreview(time);
+    if(!view.classList.contains('editing'))return;
     const raw=$('kRollMode').value==='raw', span=Math.min(20,session.data.duration);
     const left=Math.max(0,Math.min(Math.floor(time*4)/4-4,session.data.duration-span));
     const rollKey=[left,$('kRoll').clientWidth,$('kRoll').clientHeight,raw,session.selected].join('/');
@@ -565,7 +772,10 @@
   }
   audio.addEventListener('play',syncVideo);
   audio.addEventListener('pause',syncVideo);
+  background.addEventListener('loadeddata',()=>session.drawKey='');
+  background.addEventListener('seeked',()=>session.drawKey='');
   window.addEventListener('beforeunload',event=>{if(session.dirty.size){event.preventDefault();event.returnValue='';}});
-  window.Karaoke={hide,open};
+  window.Karaoke={hide,open,pitchSupport};
+  buttons();
   requestAnimationFrame(animate);
 })();

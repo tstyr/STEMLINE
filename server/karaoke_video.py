@@ -58,11 +58,169 @@ def units(line):
     return [[char, line["start"]+i*step, line["start"]+(i+1)*step] for i, char in enumerate(line["text"])]
 
 
-def scene_data(notes, lyrics):
-    lines = []
-    for line in sorted((lyrics or {}).get("segments", []), key=lambda line: (line["start"], line["end"])):
-        lines.append({**line, "units": units(line)})
-    return {"notes": sorted(notes, key=lambda n: n["start"]), "lines": lines}
+def glyphs(line):
+    timed = []
+    for text, start, end in units(line):
+        step = (end-start)/max(1, len(text))
+        timed.extend([char, start+i*step, start+(i+1)*step] for i, char in enumerate(text) if not char.isspace())
+    output, index = [], 0
+    for char in line["text"].strip():
+        if char.isspace():
+            at = timed[index-1][2] if index else line["start"]
+            output.append([" ", at, at])
+        else:
+            output.append(timed[index])
+            index += 1
+    return output
+
+
+def phonetic_spans(text):
+    """Locate automatic readings on their matching kanji, leaving okurigana unmarked."""
+    if not any("\u3400" <= c <= "\u9fff" for c in text):
+        return []
+    position = 0
+    result = []
+    for token in japanese_dictionary().convert(text):
+        original, reading = token["orig"], token["hira"]
+        start = text.find(original, position)
+        if start < 0:
+            continue
+        position = start+len(original)
+        if not any("\u3400" <= c <= "\u9fff" for c in original) or original == reading:
+            continue
+        left, right = 0, len(original)
+        while left < right and reading and original[left] == reading[0] and not "\u3400" <= original[left] <= "\u9fff":
+            left += 1
+            reading = reading[1:]
+        while right > left and reading and original[right-1] == reading[-1] and not "\u3400" <= original[right-1] <= "\u9fff":
+            right -= 1
+            reading = reading[:-1]
+        if reading:
+            result.append([start+left, start+right, reading])
+    return result
+
+
+@lru_cache(maxsize=1)
+def japanese_dictionary():
+    from pykakasi import kakasi
+
+    return kakasi()
+
+
+def lyric_phrases(line, language):
+    chars = glyphs(line)
+    if not chars:
+        return []
+    text = "".join(char[0] for char in chars)
+    reading = [[0, len(chars), line["ruby"]]] if line.get("ruby") and len(chars) <= 21 else (
+        phonetic_spans(text) if language == "ja" else [])
+    cut, start, width = [], 0, 0.
+    breaks = set(range(1, len(chars))) - {i for a, b, _ in reading for i in range(a+1, b)}
+    for index, (char, *_) in enumerate(chars):
+        width += 1 if unicodedata.east_asian_width(char) in {"W", "F"} else .63
+        if width < 21 or index+1 >= len(chars):
+            continue
+        candidates = [i for i in range(max(start+9, index-6), index+1) if i in breaks]
+        natural = [i for i in candidates if chars[i-1][0] in " 、。！？,.;!?"]
+        stop = (natural or candidates or [index+1])[-1]
+        if not any(c[0].strip() for c in chars[stop:]):
+            break
+        cut.append(stop)
+        start = stop
+        width = sum(1 if unicodedata.east_asian_width(c[0]) in {"W", "F"} else .63 for c in chars[start:index+1])
+    result = []
+    for a, b in zip([0, *cut], [*cut, len(chars)]):
+        part = chars[a:b]
+        start = line["start"] if a == 0 else part[0][1]
+        end = line["end"] if b == len(chars) else part[-1][2]
+        if end <= start:
+            continue
+        ruby = [[left-a, right-a, word] for left, right, word in reading if a <= left < right <= b]
+        result.append({"start": start, "end": end, "text": "".join(c[0] for c in part),
+                       "glyphs": part, "readings": ruby})
+    return result
+
+
+def phrase_pages(notes, lines, span, duration):
+    """Prefer actual lyric starts and breaths as page boundaries."""
+    if not duration or duration <= span:
+        return [[0., max(span, duration or 0.)]]
+    bounds = [line["start"]-.18 for line in lines]
+    previous = 0.
+    for note in notes:
+        if note["start"]-previous >= .25:
+            bounds.append(note["start"]-.12)
+        previous = max(previous, note["end"])
+    bounds.sort()
+    pages, start = [], 0.
+    while duration-start > span*1.2:
+        candidate = [value for value in bounds[bisect.bisect_left(bounds, start+span*.72):
+                                               bisect.bisect_right(bounds, start+span*1.22)]]
+        end = min(candidate, key=lambda value: abs(value-start-span)) if candidate else start+span
+        pages.append([start, end])
+        start = end
+    pages.append([start, max(start+span*.55, duration)])
+    return pages
+
+
+GEOMETRY = {"pitch": [34, 25, 1246, 210], "pitch_inner": [54, 52, 1226, 186],
+            "lyrics": [76, 1204, 511, 635], "lead": 4.5, "hold": .54}
+
+
+def scene_data(notes, lyrics, settings=None, duration=None):
+    ordered = sorted(notes, key=lambda n: n["start"])
+    lyrics = lyrics or {}
+    lines = [phrase for line in sorted(lyrics.get("segments", []), key=lambda line: (line["start"], line["end"]))
+             for phrase in lyric_phrases(line, lyrics.get("language"))]
+    span = (settings or {}).get("window", 6.)
+    if duration is None:
+        duration = max([0., *(note["end"] for note in ordered), *(line["end"] for line in lines)])
+    return {"notes": ordered, "lines": lines, "pages": phrase_pages(ordered, lines, span, duration), "layout": GEOMETRY}
+
+
+@lru_cache(maxsize=64)
+def lyric_images(glyphs_key, ruby_key, family, size, width, lyric_color, sung):
+    """Render static glyph outlines once per lyric, resolution and color."""
+    scale = width/WIDTH
+    size = max(12, round(size*scale))
+    face = font(family, size)
+    widths = [face.getlength(char) for char in glyphs_key]
+    maximum = (GEOMETRY["lyrics"][1]-GEOMETRY["lyrics"][0])*scale
+    if sum(widths) > maximum:
+        size = max(12, int(size*maximum/sum(widths)))
+        face = font(family, size)
+        widths = [face.getlength(char) for char in glyphs_key]
+    starts = [0.]
+    for advance in widths:
+        starts.append(starts[-1]+advance)
+    edge = math.ceil(9*scale)
+    height, mid = math.ceil(size*1.66)+2*edge, round(size*1.12)+edge
+    cap = max(1, math.ceil(starts[-1])+2*edge)
+    readings = []
+    for left, right, reading in ruby_key:
+        reading_size = max(9, round(size*.405))
+        ruby_face = font(family, reading_size)
+        advance = ruby_face.getlength(reading)
+        available = starts[right]-starts[left]+edge
+        if advance > available:
+            ruby_face = font(family, max(8, int(reading_size*available/advance)))
+            advance = ruby_face.getlength(reading)
+        center = edge+(starts[left]+starts[right])/2
+        readings.append((left, right, reading, ruby_face, center, advance))
+    layers = []
+    for hi in (False, True):
+        image = Image.new("RGBA", (cap, height))
+        draw = ImageDraw.Draw(image)
+        color, outline = (sung, "#f8faff") if hi else (lyric_color, "#080b10")
+        for index, char in enumerate(glyphs_key):
+            draw.text((edge+starts[index], mid), char, font=face, anchor="lm", fill=color,
+                      stroke_fill=outline, stroke_width=max(2, round(size*(.075 if hi else .088))))
+        for left, right, reading, ruby_face, center, advance in readings:
+            draw.text((center, mid-size*.75), reading, font=ruby_face, anchor="mm", fill=color,
+                      stroke_fill=outline, stroke_width=max(1, round(size*.05)))
+        layers.append(image)
+    return (layers[0], layers[1], starts, edge, mid, size,
+            [(a, b, center-(advance+edge)/2, advance+edge) for a, b, _, _, center, advance in readings])
 
 
 class Scene:
@@ -77,18 +235,24 @@ class Scene:
             self.ends.append(latest)
         self.line_starts = [line["start"] for line in self.lines]
         self.settings = settings
+        self.pages = data.get("pages") or [[0, settings["window"]]]
+        self.page_starts = [page[0] for page in self.pages]
 
     def state(self, time):
         span = self.settings["window"]
-        start = max(0, time-span*.22)
-        end = start+span
+        if self.settings.get("pitch_motion", "phrase") == "scroll":
+            start = max(0, time-span*.24)
+            end = start+span
+        else:
+            start, end = self.pages[max(0, bisect.bisect_right(self.page_starts, time)-1)]
+            span = end-start
         notes = [n for n in self.notes[bisect.bisect_right(self.ends, start):bisect.bisect_left(self.starts, end)] if n["end"] > start]
         low, high = (min(n["pitch"] for n in notes)-1, max(n["pitch"] for n in notes)+1) if notes else (54, 66)
-        if high-low < 10:
-            low -= (10-high+low)//2
-            high = low+10
+        if high-low < 8:
+            low -= (8-high+low)//2
+            high = low+8
         index = bisect.bisect_right(self.line_starts, time)-1
-        line = self.lines[index] if index >= 0 and time <= self.lines[index]["end"] else None
+        line = self.lines[index] if index >= 0 and time <= self.lines[index]["end"]+GEOMETRY["hold"] else None
         upcoming = self.lines[index+1] if index+1 < len(self.lines) else None
         return start, span, notes, low, high, line, upcoming
 
@@ -97,74 +261,96 @@ class Scene:
         scale = width/WIDTH
         image = Image.new("RGBA" if transparent else "RGB", (width, height), (0, 0, 0, 0) if transparent else s["background"])
         draw = ImageDraw.Draw(image)
-        def box(x, y, r, b, fill):
-            draw.rectangle(tuple(round(i*scale) for i in (x, y, r, b)), fill=fill)
+        def point(x):
+            return round(x*scale)
 
-        def text(x, y, value, size, color, anchor="mm", outline=2):
-            draw.text((x*scale, y*scale), value, fill=color, font=font(s["font"], max(1, round(size*scale))),
-                      anchor=anchor, stroke_width=round(outline*scale), stroke_fill="#141619")
+        def rect(x, y, right, bottom, fill, radius=0, outline=None):
+            area = tuple(point(i) for i in (x, y, right, bottom))
+            if area[2] < area[0] or area[3] < area[1]:
+                return
+            if radius:
+                draw.rounded_rectangle(area, radius=max(1, point(radius)), fill=fill, outline=outline,
+                                       width=max(1, point(1.4)))
+            else:
+                draw.rectangle(area, fill=fill)
 
-        start, span, notes, low, high, line, next_line = self.state(seconds)
+        start, span, notes, low, high, line, upcoming = self.state(seconds)
         accent = s["accent"]
         if s["show_pitch"]:
-            x0, x1, y0, y1 = 78, 1202, 125, 396
+            rect(*GEOMETRY["pitch"], (9, 16, 26, 190) if transparent else "#131d2a", 12, "#53647b")
+            x0, y0, x1, y1 = GEOMETRY["pitch_inner"]
             x = lambda value: x0+(x1-x0)*min(1, max(0, (value-start)/span))
             y = lambda pitch: y1-(pitch-low)*(y1-y0)/(high-low)
-            box(x0, y0-8, x1, y1+8, (18, 21, 26, 210) if transparent else "#15181e")
             if s["grid"]:
-                for pitch in range(low, high+1):
-                    box(x0, y(pitch), x1, y(pitch)+1, "#404752" if pitch%12 == 0 else "#292d36")
-                for second in range(math.ceil(start), math.ceil(start+span)):
-                    box(x(second), y0, x(second)+1, y1, "#353c45")
+                for pitch in range(low, high+1, max(1, math.ceil((high-low)/14))):
+                    level = "#536982" if pitch%12 == 0 else "#2d4157"
+                    rect(x0, y(pitch), x1, y(pitch)+.75, level)
+                for division in range(1, 6):
+                    row = x0+(x1-x0)*division/6
+                    rect(row, y0, row+.7, y1, "#20354c")
+            half = max(4.8, min(7.8, (y1-y0)/(high-low)*.47))
             for note in notes:
-                yp = y(note["pitch"])
-                left, right = x(note["start"]), max(x(note["start"])+2, x(note["end"]))
-                box(left, yp-5, min(x1, right), yp+5, "#8894a1")
-                if seconds > note["start"]:
-                    box(left, yp-5, min(right, x(seconds)), yp+5, accent)
-            box(x(seconds), y0-5, x(seconds)+2, y1+5, "#f2f4f7")
-        if s["show_lyrics"]:
-            size = s["font_size"]
-            y = 535
-            if line:
-                pieces = line["units"]
-                value = "".join(item[0] for item in pieces)
-                face = font(s["font"], round(size*scale))
-                estimate = face.getlength(value)
-                size = max(8, min(size, size*1120*scale/max(1, estimate)))
-                face = font(s["font"], round(size*scale))
-                left = 640-face.getlength(value)/(2*scale)
-                if line.get("ruby"):
-                    text(640, y-size*.78, line["ruby"], min(27, size*.48), "#d6dce3")
-                for chars, a, b in pieces:
-                    completed = min(1, max(0, (seconds-a)/max(.005, b-a)))
-                    length = face.getlength(chars)/scale
-                    text(left+2, y+3, chars, size, "#22252b", "lm")
-                    text(left, y, chars, size, s["lyric_color"], "lm")
-                    if completed > 0:
-                        if completed >= 1:
-                            text(left, y, chars, size, accent, "lm")
-                        else:
-                            # Clip the highlighted glyph only; the outline is always visible.
-                            crop_x = max(0, round((left-3)*scale))
-                            stop_x = min(width, round((left+length*completed)*scale))
-                            if stop_x > crop_x:
-                                top, bottom = round((y-size)*scale), round((y+size)*scale)
-                                patch = image.crop((crop_x, top, stop_x, bottom))
-                                ImageDraw.Draw(patch).text((left*scale-crop_x, y*scale-top), chars, fill=accent, font=face,
-                                                         anchor="lm", stroke_width=round(2*scale), stroke_fill="#141619")
-                                image.paste(patch, (crop_x, top))
-                    left += length
-            elif next_line and next_line["start"]-seconds <= 4:
-                text(640, y, str(max(1, math.ceil(next_line["start"]-seconds))), 46, accent)
-            elif self.lines:
-                text(640, y, "間奏", 30, "#b6bfc8")
-            if next_line:
-                next_size = min(size*.78, 41)
-                estimate = font(s["font"], round(next_size*scale)).getlength(next_line["text"])
-                next_size = max(8, min(next_size, next_size*1120*scale/max(1, estimate)))
-                text(640, 630, next_line["text"], next_size, "#b6bfc8")
+                level = y(note["pitch"])
+                left, right = x(note["start"]), min(x1, max(x(note["start"])+3, x(note["end"])))
+                rect(left, level-half, right, level+half, "#26354a", half*.85, "#8094ad")
+                through = min(right, x(seconds))
+                if through > left+.6:
+                    rect(left+1, level-half+1, through, level+half-1, accent, half*.7)
+            marker = x(seconds)
+            rect(marker-1.3, y0-11, marker+1.3, y1+12, "#faf4da")
+            draw.polygon([(point(marker-4), point(y0-13)), (point(marker+4), point(y0-13)), (point(marker), point(y0-6))],
+                         fill="#f7d481")
+        if not s["show_lyrics"]:
+            return image
+
+        if line is None and upcoming and upcoming["start"]-seconds <= GEOMETRY["lead"]:
+            index = bisect.bisect_right(self.line_starts, seconds)
+            line = upcoming
+            upcoming = self.lines[index+1] if index+1 < len(self.lines) else None
+            countdown = line["start"]-seconds
+            if .05 < countdown <= 4:
+                draw.text((point(78), point(394)), str(math.ceil(countdown)), fill="#ffffff",
+                          font=font(s["font"], point(42)), stroke_width=point(4), stroke_fill="#0b1017")
+        if line is not None:
+            self.paint_line(image, line, seconds, width, False)
+        if upcoming and upcoming["start"]-seconds <= 13:
+            self.paint_line(image, upcoming, seconds, width, True)
         return image
+
+    def paint_line(self, image, line, seconds, width, next_row):
+        s = self.settings
+        chars = line["glyphs"]
+        lo, hi, top_y, bottom_y = GEOMETRY["lyrics"]
+        size = s["font_size"]
+        scale = width/WIDTH
+        base, sung, starts, edge, mid, measured, ruby = lyric_images(
+            tuple(char[0] for char in chars), tuple(map(tuple, line["readings"])) if s.get("furigana", True) else (),
+            s["font"], size, width, s["lyric_color"], s.get("lyric_sung", "#174dbb"))
+        left = round((hi*scale-starts[-1] if next_row else lo*scale)-edge)
+        top = round((bottom_y if next_row else top_y)*scale-mid)
+
+        def composite(layer, x, y):
+            if image.mode == "RGBA":
+                image.alpha_composite(layer, dest=(x, y))
+            else:
+                image.paste(layer, (x, y), layer)
+
+        composite(base, left, top)
+        amount = [min(1., max(0., (seconds-a)/max(.005, b-a))) for _, a, b in chars]
+        if not any(amount):
+            return
+        painted = max((starts[i]+part*(starts[i+1]-starts[i]) for i, part in enumerate(amount) if part), default=0)
+        row = max(0, round(mid-measured*.48))
+        stop = min(sung.width, round(edge+painted+(edge if painted >= starts[-1] else 0)))
+        if stop > 0:
+            composite(sung.crop((0, row, stop, sung.height)), left, top+row)
+        for a, b, x, length in ruby:
+            fraction = sum(amount[a:b])/(b-a)
+            if fraction <= 0:
+                continue
+            first, last = max(0, math.floor(x)), min(sung.width, round(x+length*fraction))
+            if last > first:
+                composite(sung.crop((first, 0, last, row)), left+first, top)
 
 
 def fftools():
@@ -214,8 +400,11 @@ def encode(work, request, mix, report):
                      else ["-stream_loop", "-1"]) + ["-i", image]
         args += ["-i", str(mix)]
         if image:
+            brightness = settings.get("background_brightness", .76)
             args += ["-filter_complex", f"[1:v]fps={fps},scale={width}:{height}:force_original_aspect_ratio=increase,"
-                     f"crop={width}:{height},setsar=1[bg];[bg][0:v]overlay=shortest=1[v]", "-map", "[v]", "-map", "2:a:0"]
+                     f"crop={width}:{height},setsar=1,format=rgb24,colorchannelmixer="
+                     f"rr={brightness}:gg={brightness}:bb={brightness}[bg];[bg][0:v]overlay=shortest=1[v]",
+                     "-map", "[v]", "-map", "2:a:0"]
         else:
             args += ["-map", "0:v:0", "-map", "1:a:0"]
         args += ["-c:v", codec, "-pix_fmt", "yuv420p", "-b:v", f"{settings['bitrate']}k"]

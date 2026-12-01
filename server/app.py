@@ -219,7 +219,7 @@ def worker():
                 result["lyrics"] = lyrics.model_dump()
             atomic_json(directory / "result.json", result)
             if options.get("task") == "karaoke":
-                stage = "カラオケ素材の準備完了" if not result.get("lyrics_error") else "カラオケ素材の準備完了 · 歌詞は要確認"
+                stage = "完了" if not result.get("lyrics_error") else "一部に要確認"
             else:
                 stage = "MIDI完了 · 歌詞は失敗" if result.get("lyrics_error") else "完了"
             update(job_id, status="done", progress=1, stage=stage)
@@ -246,9 +246,10 @@ def worker():
                 except (OSError, subprocess.TimeoutExpired):
                     LOGGER.exception("処理エンジンを停止できませんでした")
             if options.get("task") == "karaoke" and (process is None or process.poll() is not None):
-                for scratch in (directory/"karaoke").glob("separation-*"):
-                    if scratch.is_dir():
-                        shutil.rmtree(scratch, ignore_errors=True)
+                for pattern in ("separation-*", "production-*", "pitch-*"):
+                    for scratch in (directory/"karaoke").glob(pattern):
+                        if scratch.is_dir():
+                            shutil.rmtree(scratch, ignore_errors=True)
             with PROCESS_LOCK:
                 PROCESSES.pop(job_id, None)
 
@@ -360,12 +361,14 @@ def logout(request: Request):
 
 @app.get("/api/system")
 def system(request: Request):
+    from server.karaoke_pitch import installation
+
     from server.engine import model_source
     from server.setup import server_port
     port = server_port()
     return {"engine": probe(), "instruments": [{"id": n, "label": LABELS.get(n, n)} for n in PROGRAMS],
             "providers": remote.available_providers(), "local_access": local_access(request),
-            "local_large": isinstance(model_source("large"), Path),
+            "local_large": isinstance(model_source("large"), Path), "karaoke_rmvpe": installation() is not None,
             "connection": {"scheme": f"Tailscale Serve → 127.0.0.1:{port}", "port": port},
             "accuracy_verified": False}
 
@@ -510,6 +513,11 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
     if count >= 3:
         raise HTTPException(429, "解析待ちが3件あります。完了後に追加してください")
     name, suffix = audio_filename(file)
+    if selected.task == "karaoke" and selected.pitch_backend == "rmvpe":
+        from server.karaoke_pitch import installation
+
+        if installation() is None:
+            raise HTTPException(422, "RMVPE DirectMLを導入するか、YINを選択してください")
     job_id = uuid.uuid4().hex
     directory = DATA / "jobs" / job_id
     directory.mkdir()
@@ -537,6 +545,12 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
             raise HTTPException(422, "指定した区間に音声がありません")
         if full and duration > limit:
             raise HTTPException(422, f"全曲解析は{limit // 60}分までです。プレビューで区間を指定してください。")
+        if selected.task == "karaoke":
+            from server.karaoke_catalog import track_metadata
+            metadata = await asyncio.to_thread(track_metadata, upload, name)
+            if full:
+                metadata.setdefault("duration", duration)
+            opts["karaoke_metadata"] = metadata
         opts.update(start=start, duration=duration)
         atomic_json(directory / "options.json", opts)
         budget.enqueue(sys.modules[__name__], job_id, name, opts, duration)

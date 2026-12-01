@@ -1,7 +1,6 @@
 """Aligned accompaniment, CPU vocal F0 and an offline guide synthesizer."""
 from contextlib import ExitStack
 import gc
-import importlib.util
 import json
 import math
 import shutil
@@ -13,12 +12,12 @@ from scipy.ndimage import median_filter
 from scipy.signal import resample_poly
 
 from server.cache import Cache
+from server.karaoke_settings import STEMS
 from server.music import midi_bytes
 from server.resources import available_ram, is_oom
 from server.separation import separate, settings as separation_settings
 
 RATE = 44100
-STEMS = ("vocals", "bass", "drums", "other")
 HOP = .01
 
 
@@ -43,12 +42,12 @@ def configure_device(requested, torch):
     return "cuda" if requested != "cpu" and torch.cuda.is_available() else "cpu"
 
 
-def prepare(directory, options, report, all_stems=True):
+def prepare(directory, options, report, all_stems=True, replace=False):
     """Publish only complete aligned stems from the existing Demucs implementation."""
     original = directory/"audio.wav"
     required = STEMS if all_stems else ("vocals",)
     names = [name for name in STEMS if aligned(directory/f"stem_{name}.wav", original)]
-    if set(required) <= set(names):
+    if set(required) <= set(names) and not replace:
         return {"stems": names, "device": None, "reused": True}
     import torch
 
@@ -62,7 +61,8 @@ def prepare(directory, options, report, all_stems=True):
         raise ValueError("音源分離に使えるメモリが不足しています")
     requested = options.get("device", "auto")
     device = configure_device(requested, torch)
-    config = separation_settings(options.get("separation_quality", "standard"))
+    model = options.get("karaoke_separation_model", "htdemucs")
+    config = separation_settings(options.get("separation_quality", "standard"), model)
     config["window_seconds"] = 30 if memory is not None and memory < 4 * 1024**3 else 60
     cache = Cache(directory, options.get("use_cache", True))
     fallback = requested == "cuda" and device == "cpu"
@@ -98,7 +98,7 @@ def prepare(directory, options, report, all_stems=True):
             raise
         fallback = fallback or device == "cuda"
     else:
-        return {"stems": list(required), "device": device, "fallback": fallback, "reused": False}
+        return {"stems": list(required), "device": device, "fallback": fallback, "reused": False, "model": model}
     gc.collect()
     if device == "cuda":
         try:
@@ -107,7 +107,7 @@ def prepare(directory, options, report, all_stems=True):
             pass
     report(0, "CPU・30秒区間で再試行しています")
     run("cpu", 30)
-    return {"stems": list(required), "device": "cpu", "fallback": fallback, "reused": False}
+    return {"stems": list(required), "device": "cpu", "fallback": fallback, "reused": False, "model": model}
 
 
 def yin_frames(frames, rate):
@@ -159,7 +159,7 @@ def extract_f0(path, report):
     return np.concatenate(values) if values else np.empty((0, 2), dtype="float32")
 
 
-def f0_notes(values, duration, corrected=True):
+def f0_notes(values, duration, corrected=True, min_confidence=.78):
     hz, confidence = values.T
     voiced = hz > 0
     if not voiced.any():
@@ -174,11 +174,31 @@ def f0_notes(values, duration, corrected=True):
         pitch[octave & voiced] -= np.sign(delta[octave & voiced])*12
         pitch[voiced] = median_filter(np.interp(np.arange(len(pitch)), known, pitch[known]), size=7, mode="nearest")[voiced]
     rounded = np.where(voiced, np.rint(pitch), -1).astype(int)
+    if corrected:
+        edges = np.r_[0, np.flatnonzero(rounded[1:] != rounded[:-1])+1, len(rounded)]
+        smoothed = rounded.copy()
+        for left, start, end, right in zip(edges[:-3], edges[1:-2], edges[2:-1], edges[3:]):
+            before, current, after = rounded[left], rounded[start], rounded[end]
+            if min(before, current, after) < 0 or end-start > 16 or min(start-left, right-end) < 6:
+                continue
+            plateau = np.mean(np.abs(pitch[start:end]-current) <= .28)
+            a, b = np.median(pitch[left:start]), np.median(pitch[end:right])
+            # A settled pitch stays a distinct note, even when the syllable is short.
+            excursion = before == after and (abs(current-before) <= 2 or abs(current-before) == 12)
+            if excursion and abs(a-b) < .8 and (abs(current-before) == 12 or plateau < .70):
+                smoothed[start:end] = before
+            if (end-start <= 13 and plateau < .58 and 0 < abs(after-before) <= 5
+                    and min(before, after) < current < max(before, after)):
+                # Split a brief glissando between its two neighboring notes.
+                middle = (start+end)//2
+                smoothed[start:middle] = before
+                smoothed[middle:end] = after
+        rounded = smoothed
     edges = np.r_[0, np.flatnonzero(rounded[1:] != rounded[:-1])+1, len(rounded)]
     notes = []
     for start, end in zip(edges[:-1], edges[1:]):
         note = int(rounded[start])
-        if note < 0 or (corrected and (end-start < 8 or np.mean(confidence[start:end]) < .78)):
+        if note < 0 or (corrected and (end-start < 8 or np.mean(confidence[start:end]) < min_confidence)):
             continue
         a, b = float(start*HOP), min(duration, float(end*HOP))
         if notes and corrected and notes[-1]["pitch"] == note and a-notes[-1]["end"] <= .065:
@@ -195,18 +215,25 @@ def save_melody(directory, notes, source):
     temporary.replace(directory/"melody.mid")
 
 
-def melody(directory, report):
+def melody(directory, report, options=None):
     target = directory/"karaoke"
     target.mkdir(exist_ok=True)
     source = directory/"stem_vocals.wav"
-    values = extract_f0(source, report)
+    backend = "yin-cpu"
+    if (options or {}).get("pitch_backend") == "rmvpe":
+        from server.karaoke_pitch import directml
+
+        values = directml(source, report)
+        backend = "rmvpe-directml"
+    else:
+        values = extract_f0(source, report)
     with (target/"f0.npz.tmp").open("wb") as handle:
         np.savez_compressed(handle, values=values)
     (target/"f0.npz.tmp").replace(target/"f0.npz")
     duration = sf.info(source).duration
-    notes = f0_notes(values, duration)
-    save_melody(target, notes, "f0")
-    return {"notes": len(notes), "backend": "yin-cpu"}
+    notes = f0_notes(values, duration, min_confidence=.35 if backend == "rmvpe-directml" else .78)
+    save_melody(target, notes, "f0" if backend == "yin-cpu" else backend)
+    return {"notes": len(notes), "backend": backend}
 
 
 def lyrics(directory, options, report, *, persist=True):
@@ -243,20 +270,21 @@ def lyrics(directory, options, report, *, persist=True):
 
 def initial(directory, options, emit):
     """New projects go through the normal queue without loading a band model."""
+    from server.karaoke_settings import Settings
+    from server.karaoke_worker import produce
+    from pathlib import Path
+
     destination = directory/"karaoke"
     destination.mkdir(exist_ok=True)
-    parts = prepare(directory, options, lambda p, stage: emit(progress=.05+.48*p, stage=stage))
-    write_json(destination/"separation.json", parts)
-    melody(directory, lambda p, stage: emit(progress=.54+.19*p, stage=stage))
+    with tempfile.TemporaryDirectory(prefix="production-", dir=destination) as work:
+        result_data = produce(directory, Path(work), {"options": options, "settings": Settings().model_dump(),
+            "duration": sf.info(directory/"audio.wav").duration}, lambda p, stage: emit(progress=p, stage=stage))
     result = {"candidates": {"direct": {"label": "カラオケ制作", "notes": []}},
-              "default_candidate": "direct", "stems": parts["stems"], "accuracy_verified": False}
-    if importlib.util.find_spec("stable_whisper"):
-        try:
-            result["lyrics"] = lyrics(directory, options, lambda p, stage: emit(progress=.74+.23*p, stage=stage))
-        except Exception:
-            result["lyrics_error"] = "歌詞の処理に失敗しました。カラオケ制作から再実行できます。"
-    else:
-        result["lyrics_error"] = "歌詞エンジンが未導入です。歌詞は手動でも登録できます。"
+              "default_candidate": "direct", "stems": result_data["stems"], "accuracy_verified": False}
+    if (destination/"lyrics.json").is_file():
+        result["lyrics"] = json.loads((destination/"lyrics.json").read_bytes())
+    if result_data["issues"]:
+        result["lyrics_error"] = "一部の処理を完了できませんでした。カラオケ制作から再開できます。"
     write_json(directory/"result.json", result)
     emit(progress=1, stage="カラオケ素材の準備完了")
 

@@ -42,6 +42,15 @@ def test_pitch_and_midi_keep_clip_relative_time(tmp_path):
         assert 438 < np.median(raw["values"][32:67, 0]) < 442
 
 
+def test_pitch_suppresses_only_short_excursions_between_stable_notes():
+    pitches = np.repeat([69, 69.58, 69, 0, 71, 69], [30, 10, 24, 13, 30, 20])
+    values = np.column_stack((np.where(pitches > 0, 440*2**((pitches-69)/12), 0), np.ones(len(pitches))))
+    notes = karaoke_audio.f0_notes(values, len(pitches)*.01)
+    assert [note["pitch"] for note in notes] == [69, 71, 69]
+    assert notes[0]["end"] == pytest.approx(.64)
+    assert notes[1]["start"] == pytest.approx(.77)
+
+
 def test_preparation_reuses_aligned_sources_and_retries_on_cpu(tmp_path, monkeypatch):
     audio = sine(.2)
     stereo = np.column_stack([audio, audio])
@@ -106,6 +115,70 @@ def test_lyric_units_and_scene_obey_word_timing():
     assert scene.state(.5)[-2]["text"] == lyric["text"]
     frame = np.asarray(scene.frame(.65, 1280, 720))
     assert np.any(np.all(frame == (229, 186, 115), axis=2))
+
+
+def test_lyric_phrases_preserve_ruby_and_use_phrase_pages():
+    lyric = {"text": "夜明けの風が静かに吹く。遠くの街の明かりを数えて帰ろう",
+             "start": 1.0, "end": 8.0}
+    lyrics = {"language": "ja", "segments": [lyric, {"text": "また明日", "start": 8.3, "end": 9.3}]}
+    data = scene_data([voice(65, 1.1, 1.7), voice(67, 6.03, 6.7)], lyrics, SETTINGS, 15)
+    assert len(data["lines"]) == 3
+    assert "".join(line["text"] for line in data["lines"][:2]) == lyric["text"]
+    assert any(data["lines"][0]["text"][a:b] == "風" and word == "かぜ"
+               for a, b, word in data["lines"][0]["readings"])
+    assert len(data["pages"]) > 1
+    scene = Scene(data, SETTINGS)
+    assert scene.state(1.2)[0] == scene.state(4.0)[0] == 0
+    assert scene.state(7.0)[0] > 0
+
+
+def test_retry_uses_prior_separation_pitch_and_audio_when_lyrics_fail(tmp_path, monkeypatch):
+    from server import karaoke_worker
+
+    stereo = np.column_stack([sine(.3)]*2)
+    sf.write(tmp_path/"audio.wav", stereo, RATE)
+    for name in karaoke_audio.STEMS:
+        sf.write(tmp_path/f"stem_{name}.wav", stereo/4, RATE)
+    monkeypatch.setattr(karaoke_worker.importlib.util, "find_spec", lambda _: True)
+    work = tmp_path/"run"
+    work.mkdir()
+    valid = {"segments": [{"start": .02, "end": .27, "text": "風"}]}
+    attempts = []
+
+    def recognize(_, opts, report, *, persist):
+        attempts.append(opts["lyrics_mode"])
+        if len(attempts) == 1:
+            raise RuntimeError("test lyrics failure")
+        return valid
+
+    monkeypatch.setattr(karaoke_worker, "lyrics", recognize)
+    result = karaoke_worker.produce(tmp_path, work, {"settings": SETTINGS, "options": {}}, lambda *_: None)
+    assert [item["stage"] for item in result["issues"]] == ["歌詞認識・同期"]
+    files = [tmp_path/"karaoke/melody.json", *tmp_path.glob("karaoke/audio/*/*.wav")]
+    assert len(files) == 4
+    mtime = [path.stat().st_mtime_ns for path in files]
+    result = karaoke_worker.produce(tmp_path, work, {"settings": SETTINGS, "options": {}}, lambda *_: None)
+    assert result["issues"] == []
+    assert [path.stat().st_mtime_ns for path in files] == mtime
+    assert json.loads((tmp_path/"karaoke/lyrics.json").read_bytes()) == valid
+
+
+def test_catalog_checks_duration_and_title_before_lyrics(monkeypatch):
+    import httpx
+    from server.karaoke_catalog import lookup
+
+    metadata = {"title": "日暮れ", "artist": "作曲家", "duration": 183.1}
+    item = {"trackName": "日暮れ", "artistName": "作曲家", "duration": 183,
+            "syncedLyrics": "[00:17.00]夜の風が吹く", "plainLyrics": "夜の風が吹く"}
+
+    def get(url, **kwargs):
+        assert kwargs["params"]["duration"] == 183
+        return httpx.Response(200, json=item, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", get)
+    assert lookup(metadata) == item["syncedLyrics"]
+    item["duration"] = 189
+    assert lookup(metadata) is None
 
 
 def test_partial_lyrics_keep_other_lines_and_add_sample_offset(tmp_path, monkeypatch):

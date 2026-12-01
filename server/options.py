@@ -28,6 +28,9 @@ class Options(BaseModel):
     lyrics_model: Literal["tiny", "base", "small", "medium", "large-v3"] = "small"
     lyrics_source: Literal["original", "vocals"] = "original"
     lyrics_quality: Literal["standard", "quality"] = "standard"
+    karaoke_lookup: bool = False
+    pitch_backend: Literal["yin", "rmvpe"] = "yin"
+    karaoke_separation_model: Literal["htdemucs", "htdemucs_ft"] = "htdemucs"
     separation_quality: Literal["fast", "standard", "quality"] = "standard"
     refine_other: bool = False
     accompaniment_auto: bool = True

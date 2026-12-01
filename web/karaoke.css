@@ -4,6 +4,46 @@
 #karaokeView textarea { width:100%; resize:vertical }
 #karaokeView label { font-size:.82rem }
 #karaokeView [hidden] { display:none !important }
+#karaokeView:not(.editing) .k-detailed { display:none !important }
+#karaokeView:not(.editing) .karaoke-grid { display:block }
+#karaokeView:not(.editing) #kPreviewColumn { border:0; padding:0; background:none }
+.karaoke-top { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem }
+.karaoke-heading { display:grid; min-width:0; font-size:1rem; font-weight:620 }
+#kCurrentName { max-width:min(36rem,74vw); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.karaoke-top-actions { display:flex; gap:.5rem; flex-wrap:wrap }
+.karaoke-drop { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.55rem; align-items:center; margin-bottom:1rem }
+.karaoke-pick { display:flex; gap:.65rem; align-items:center; min-height:3.5rem; padding:.45rem; border:1px dashed #4a5059; border-radius:5px; background:#171a1f }
+.karaoke-pick.dragover { border-color:var(--edit-accent); background:#2b251d }
+.karaoke-file-button { cursor:pointer; flex:none; color:#f1f3f6; font-weight:600 }
+#kFileName { color:#b5beca; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#kGenerate { min-height:3.5rem; padding-inline:1.3rem }
+.karaoke-inline { display:flex; flex-wrap:wrap; gap:.55rem 1.2rem; align-items:center; grid-column:1/-1 }
+.karaoke-inline details { margin:0; max-width:100% }
+.karaoke-drop > .karaoke-fields { grid-column:1/-1; max-width:54rem; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)) }
+.karaoke-progress { display:flex; align-items:center; gap:.65rem; justify-content:start; font-size:.86rem; padding:.35rem 0 }
+.karaoke-progress progress { width:min(18rem,45%); margin:0; accent-color:var(--edit-accent) }
+.karaoke-issues { border:1px solid #594a37; margin-bottom:.75rem; border-radius:4px; padding:.65rem; font-size:.83rem }
+.karaoke-issue { display:flex; justify-content:space-between; gap:.8rem; align-items:center }
+.karaoke-issue button { flex:none }
+.karaoke-controls { display:flex; align-items:end; flex-wrap:wrap; gap:.75rem; padding:.65rem 0 .3rem }
+.karaoke-controls select { min-width:8.5rem }
+.karaoke-controls .karaoke-check { padding-block:.58rem }
+.karaoke-level { min-width:9rem; align-self:center }
+.karaoke-level input { width:100%; display:block; accent-color:var(--edit-accent) }
+.karaoke-level output { color:#e4e9f0; float:right }
+.karaoke-stage { border:1px solid var(--edit-edge); background:#15181d; border-radius:5px; overflow:hidden }
+.karaoke-stage:fullscreen { display:grid; grid-template-rows:minmax(0,1fr) auto; border:0; background:#05070b }
+.karaoke-stage:fullscreen .karaoke-screen { height:100%; min-width:0; min-height:0; aspect-ratio:auto }
+.karaoke-stage:fullscreen canvas { object-fit:contain }
+.karaoke-transport { margin:0; align-items:center; padding:.55rem; border-top:1px solid var(--edit-edge) }
+.karaoke-download { background:#e5ba73; color:#171410; font-weight:650 }
+@media (min-width:761px) {
+  body.karaoke-focus .sidebar { display:none }
+  body.karaoke-focus main { margin:auto; max-width:1520px }
+}
+@media (max-width:760px) {
+  body.karaoke-focus .history-heading, body.karaoke-focus #jobList { display:none }
+}
 .karaoke-toolbar { display:flex; gap:.55rem; flex-wrap:wrap; align-items:end; margin:0 0 .65rem }
 .karaoke-toolbar label { margin:0 }
 .karaoke-toolbar button, .karaoke-tabs button, .karaoke-pane button { padding:.37rem .68rem; min-height:2rem; font-size:.81rem }
@@ -29,8 +69,9 @@
 .karaoke-fields .kWide { grid-column:1/-1 }
 .karaoke-fields .karaoke-check, .karaoke-check { display:flex; gap:.35rem; align-items:center }
 .karaoke-check input { margin:0 }
-.karaoke-screen { position:relative; overflow:hidden; width:100%; aspect-ratio:16/9; background:#111419; margin-bottom:.5rem }
+.karaoke-screen { position:relative; overflow:hidden; width:100%; aspect-ratio:16/9; background:#111419 }
 .karaoke-screen canvas, .karaoke-screen video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.karaoke-screen video { opacity:0; pointer-events:none }
 .karaoke-screen canvas { pointer-events:none }
 .karaoke-roll { width:100%; height:175px; min-height:105px; display:block; margin:.45rem 0 }
 #kRollPanel { resize:vertical; min-height:228px; overflow:auto }
@@ -57,4 +98,15 @@
   .karaoke-grid[data-active="preview"] [data-k-pane="preview"] { display:block !important; width:auto !important; max-width:none; resize:none }
   #kSource > * { margin-bottom:.45rem }
   .karaoke-toolbar { row-gap:.4rem }
+  #karaokeView:not(.editing) #kPreviewColumn { display:block !important }
+  .karaoke-top { align-items:flex-start; flex-wrap:wrap }
+  .karaoke-transport { justify-content:flex-end }
+  .karaoke-transport audio { flex-basis:100% }
+}
+@media (max-width:540px) {
+  .karaoke-drop { grid-template-columns:minmax(0,1fr) }
+  #kGenerate { min-height:2.7rem; justify-self:start }
+  .karaoke-inline { gap:.65rem }
+  .karaoke-heading:has(#kCurrentName:empty) { display:none }
+  .karaoke-controls { gap:.55rem }
 }

@@ -30,6 +30,7 @@ $('logout').onclick=async()=>{try{await api('/session',{method:'DELETE'});locati
 async function initialize(){
   const [system]=await Promise.all([api('/system'),refreshJobs()]);
   state.system=system;
+  window.Karaoke?.pitchSupport();
   if($('loginDialog').open)$('loginDialog').close();
   $('logout').hidden=!!state.system.local_access;
   $('instrumentOptions').replaceChildren();$('noteInstrument').replaceChildren();
