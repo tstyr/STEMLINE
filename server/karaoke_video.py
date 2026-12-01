@@ -36,6 +36,8 @@ def font(family, size):
 
 def units(line):
     """Divide CJK words into estimated character units while retaining word boundaries."""
+    if line.get("needs_review") and line.get("word_timing") == "none":
+        return [[line["text"], line["end"], line["end"]]]
     def split(text, start, end):
         chars = list(text)
         if not chars:

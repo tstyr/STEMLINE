@@ -27,6 +27,7 @@ class Options(BaseModel):
     lyrics_language: Literal["auto", "ja", "en", "ko", "zh", "fr", "de", "es", "it", "pt"] = "auto"
     lyrics_model: Literal["tiny", "base", "small", "medium", "large-v3"] = "small"
     lyrics_source: Literal["original", "vocals"] = "original"
+    lyrics_quality: Literal["standard", "quality"] = "standard"
     separation_quality: Literal["fast", "standard", "quality"] = "standard"
     refine_other: bool = False
     accompaniment_auto: bool = True

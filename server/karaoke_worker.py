@@ -63,7 +63,8 @@ def sync_lyrics(directory, folder, request, report):
             with sf.SoundFile(work/"stem_vocals.wav", "w", source.samplerate, source.channels, subtype="FLOAT") as target:
                 for frame in range(first, last, source.samplerate):
                     target.write(source.read(min(source.samplerate, last-frame), dtype="float32", always_2d=True))
-        data = lyrics(work, request["options"], report, persist=False)
+        options = {**request["options"], "start": request["options"].get("start", 0)+offset}
+        data = lyrics(work, options, report, persist=False)
     existing = request.get("lyrics") or data
     outside = [line for line in (request.get("lyrics") or {}).get("segments", [])
                if line["end"] <= start or line["start"] >= end]

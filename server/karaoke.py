@@ -71,7 +71,8 @@ class Run(BaseModel):
     kind: Literal["prepare", "melody", "lyrics", "guide", "video"]
     all_stems: bool = True
     device: Literal["auto", "cpu", "cuda"] = "auto"
-    lyrics_model: Literal["tiny", "base", "small", "medium", "large-v3"] = "small"
+    lyrics_model: Literal["tiny", "base", "small", "medium", "large-v3"] = "medium"
+    lyrics_quality: Literal["standard", "quality"] = "quality"
     lyrics_language: Literal["ja", "en", "ko", "zh", "auto"] = "ja"
     lyrics_text: str = Field(default="", max_length=20000)
     start: float = Field(default=0, ge=0, le=1200)
@@ -192,6 +193,8 @@ def update_workspace(job_id: str, body: Update):
                         raise ValueError("歌詞の時刻が音声の範囲を超えています")
                     if line["word_timing"] != "manual":
                         line["words"] = old.get((line["start"], line["end"], line["text"]), [])
+                    else:
+                        line["needs_review"] = False
                     if not line["words"]:
                         line["word_timing"] = "none"
                 data.update(edited=True)
@@ -441,8 +444,9 @@ def search(job_id: str, body: Search):
         response.raise_for_status()
         found = response.json()
         results = [{"title": item["trackName"], "artist": item["artistName"], "album": item.get("albumName"),
-                    "duration": item.get("duration"), "text": item["plainLyrics"][:20000]}
-                   for item in found[:20] if item.get("plainLyrics") and not item.get("instrumental")]
+                    "duration": item.get("duration"), "text": (item.get("plainLyrics") or "")[:20000],
+                    "lrc": (item.get("syncedLyrics") or "")[:20000]}
+                   for item in found[:20] if (item.get("plainLyrics") or item.get("syncedLyrics")) and not item.get("instrumental")]
         if body.duration:
             results.sort(key=lambda item: abs(float(item["duration"] or 0)-body.duration))
         return results

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import mido
 import pytest
 
-from server.lyrics import Lyrics, export, timestamp
+from server.lyrics import Lyrics, decode, export, lrc_windows, suppress_empty_vocal_lines, timestamp
 from server.music import midi_bytes
 
 
@@ -89,3 +89,58 @@ def test_lyrics_engine_failure_keeps_completed_midi_downloadable(connected, serv
     assert current["status"] == "done"
     assert current["result"]["lyrics_error"]
     assert connected.get(f"/api/jobs/{job_id}/download").content.startswith(b"MThd")
+
+
+def test_lrc_windows_keep_repeats_and_project_offset():
+    text = "[ar:自作]\n[offset:200]\n[00:00.100]区間外\n[00:11.40][00:16.50]繰り返し\n[00:18.800]\n"
+    windows = lrc_windows(text, 11.0, origin=9.5)
+    assert [window["text"] for window in windows] == ["繰り返し", "繰り返し"]
+    assert [window["cue"] for window in windows] == pytest.approx([1.7, 6.8])
+    assert windows[0]["end"] <= windows[1]["start"]
+    assert windows[1]["end"] < 9.1
+    assert lrc_windows("改行付きの普通の歌詞", 11) is None
+
+
+def test_lrc_aligns_each_line_locally_and_keeps_unreliable_lyrics():
+    def align_words(signal, lines, **kwargs):
+        assert kwargs["language"] == "ja" and not kwargs["normalize_text"]
+        assert lines[0]["end"] <= lines[1]["start"]
+        return SimpleNamespace(to_dict=lambda: {"segments": [
+            {"words": [{"word": "空を歌う", "start": 1.1, "end": 2.1, "probability": .9}]},
+            {"words": [{"word": "夜", "start": 7.3, "end": 7.7, "probability": .2}]},
+        ]})
+
+    model = SimpleNamespace(align_words=align_words)
+    options = {"lyrics_mode":"align", "lyrics_language":"ja", "lyrics_text":"[00:01.00]空を歌う\n[00:07.00]夜が明ける"}
+    lines, language, anchored = decode(model, None, options, 10, lambda *_: None)
+    assert anchored and language == "ja"
+    assert lines[0]["start"] == 1.1 and lines[0]["word_timing"] == "estimated"
+    assert not lines[0]["needs_review"]
+    assert lines[1]["text"] == "夜が明ける" and lines[1]["start"] == 7
+    assert lines[1]["words"] == [] and lines[1]["needs_review"]
+
+
+def test_quality_transcription_requests_beam_search_and_marks_weak_result():
+    calls = []
+
+    def transcribe(signal, **options):
+        calls.append(options)
+        return SimpleNamespace(to_dict=lambda: {"language":"ja", "segments":[{
+            "start": .1, "end": .3, "text": "歌詞", "words":[
+                {"word":"歌詞", "start":.1, "end":.3, "probability":.2}]}]})
+
+    lines, _, anchored = decode(SimpleNamespace(transcribe=transcribe), None,
+                                {"lyrics_quality": "quality", "lyrics_language": "ja"}, 1, lambda *_: None)
+    assert not anchored and lines[0]["needs_review"]
+    assert calls[0]["beam_size"] == 5 and calls[0]["nonspeech_skip"] > 2
+
+
+def test_quality_silence_filter_uses_audio_even_for_high_confidence_words():
+    import numpy as np
+
+    time = np.arange(16000*6)/16000
+    backing = np.sin(2*np.pi*110*time)*.002
+    vocals = np.sin(2*np.pi*210*time)*.07*((time > 1)&(time < 2.5))
+    supported = {"start": 1., "end": 2.5, "text": "夜明け"}
+    unsupported = {"start": 4., "end": 5.5, "text": "ご視聴ありがとうございました"}
+    assert suppress_empty_vocal_lines(backing+vocals, [supported, unsupported]) == [supported]

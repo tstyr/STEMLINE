@@ -37,6 +37,7 @@
 #kNoteEditor input { width:5rem }
 #kLyrics { max-height:22rem; overflow:auto }
 #kLyrics .k-lyric-row { margin:0; padding:.4rem 0 }
+.k-lyric-review { margin-inline-start:.55rem; color:var(--edit-accent); font-size:.75rem; }
 .karaoke-links { display:flex; flex-wrap:wrap; gap:.45rem; }
 .karaoke-links a { font-size:.8rem; overflow-wrap:anywhere }
 .karaoke-timeline { border:1px solid var(--edit-edge); background:var(--edit-pane); margin-top:.55rem; padding:.55rem }

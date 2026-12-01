@@ -169,7 +169,7 @@
       form.append('analysis_range',$('kUploadRange').value);
       form.append('options',JSON.stringify({task:'karaoke',device:$('kDevice').value,
         start:+$('kClipStart').value,duration:+$('kClipDuration').value,
-        lyrics_language:'ja',lyrics_model:$('kInitialModel').value,lyrics_source:'vocals'}));
+        lyrics_language:'ja',lyrics_model:$('kInitialModel').value,lyrics_source:'vocals',lyrics_quality:'quality'}));
       const job=await api('/jobs',{method:'POST',body:form});
       session.uploading=job.id;
       $('kCancelJob').hidden=false;
@@ -255,7 +255,8 @@
       await save();
       const request={kind,all_stems:$('kSeparateMode').value==='all',device:$('kDevice').value};
       if(kind==='lyrics')Object.assign(request,{lyrics_model:$('kLyricsModel').value,lyrics_language:$('kLanguage').value,
-        lyrics_text:$('kLyricText').value,start:+$('kLyricsStart').value,end:$('kLyricsEnd').value?+$('kLyricsEnd').value:null});
+        lyrics_quality:$('kLyricsQuality').value,lyrics_text:$('kLyricText').value,
+        start:+$('kLyricsStart').value,end:$('kLyricsEnd').value?+$('kLyricsEnd').value:null});
       const result=await api(path()+'/runs',json('POST',request));
       observe(result,session.generation);
     });
@@ -338,10 +339,25 @@
     if(!query.track)throw Error('曲名を入力してください');
     const found=await api(path()+'/lyrics/search',json('POST',query));
     $('kFound').replaceChildren(option('','歌詞を選択'),...found.map((item,i)=>option(i,
-      [item.title,item.artist,item.duration&&timeLabel(Math.round(item.duration))].filter(Boolean).join(' · '))));
+      [item.title,item.artist,item.duration&&timeLabel(Math.round(item.duration)),item.lrc&&'時刻付き'].filter(Boolean).join(' · '))));
     $('kFound').hidden=!found.length;
-    $('kFound').onchange=()=>{if($('kFound').value!=='')$('kLyricText').value=found[+$('kFound').value].text;};
+    $('kFound').onchange=()=>{
+      if($('kFound').value==='')return;
+      const item=found[+$('kFound').value];
+      const matchingLength=!query.duration||!item.duration||Math.abs(item.duration-query.duration)<=3;
+      $('kLyricText').value=matchingLength?(item.lrc||item.text):(item.text||item.lrc);
+      status(item.lrc&&!matchingLength?'候補の曲の長さが異なります。バージョンを確認してください。':'');
+    };
     status(found.length?'':'候補がありません。歌詞を入力するか、自動抽出を実行できます。');
+  });
+  $('kLrcFile').onchange=()=>act(async()=>{
+    const file=$('kLrcFile').files[0];
+    if(!file)return;
+    if(file.size>80_000)throw Error('LRCは20,000文字までです');
+    const text=await file.text();
+    if(text.length>20_000)throw Error('LRCは20,000文字までです');
+    $('kLyricText').value=text;
+    $('kLrcFile').value='';
   });
 
   function numeric(input,value,step) {
@@ -353,6 +369,10 @@
     for(const [index,line] of (session.lyrics?.segments||[]).entries()){
       const row=document.createElement('details');row.className='k-lyric-row';
       const summary=document.createElement('summary');summary.textContent=timeLabel(line.start)+' · '+line.text;
+      if(line.needs_review){
+        const warning=document.createElement('span');warning.className='k-lyric-review';warning.textContent='要確認';
+        warning.title='一致に不確かな箇所があります。試聴して歌詞と時刻を確認してください。';summary.append(warning);
+      }
       const form=document.createElement('div');form.className='karaoke-fields';
       const add=(title,input)=>{const label=document.createElement('label');label.textContent=title;label.append(input);form.append(label);return input;};
       const start=add('開始（秒）',numeric(document.createElement('input'),line.start.toFixed(3),'.001'));
@@ -378,7 +398,7 @@
         if(words.some(w=>!w.text||!Number.isFinite(w.start)||!Number.isFinite(w.end)||w.start<safeStart-.001||
           w.end>safeEnd+.001||w.end<w.start)){status('単語・文字の時刻と区切りを確認してください');return;}
         status('');
-        session.lyrics.segments[index]={...line,start:safeStart,end:safeEnd,text:word.value,ruby:ruby.value,words,
+        session.lyrics.segments[index]={...line,start:safeStart,end:safeEnd,text:word.value,ruby:ruby.value,words,needs_review:false,
           word_timing:words.length?(changed?'manual':line.word_timing):'none'};
         mark('lyrics');renderLyrics();
       };

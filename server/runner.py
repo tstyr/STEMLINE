@@ -62,6 +62,7 @@ def run(job_dir, options, emit):
     if do_lyrics:
         from server.lyrics import extract
         lyric_settings = {k: v for k, v in options.items() if k.startswith("lyrics_")}
+        lyric_settings["clip_start"] = options.get("start", 0)
         lyric_settings.update(device=device, torch=torch.__version__)
         lyrics = cache.get("lyrics", lyric_settings)
         if lyrics is None:

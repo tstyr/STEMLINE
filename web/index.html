@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#111318"><title>STEMLINE</title>
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-5"><script src="/app.js?v=20261201-1" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
   <script src="/audio-exports.js?v=20261127-1" defer></script>
-  <link rel="stylesheet" href="/karaoke.css"><script src="/karaoke.js" defer></script>
+  <link rel="stylesheet" href="/karaoke.css"><script src="/karaoke.js?v=lyrics-quality-1" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -134,7 +134,7 @@
     <form id="kUpload" class="karaoke-toolbar" hidden>
       <label>音源<input id="kFile" type="file" accept="audio/*,.flac,.aiff,.m4a,.opus" required></label>
       <label>処理デバイス<select id="kDevice"><option value="auto">自動</option><option value="cpu">CPU</option><option value="cuda">ROCm / CUDA</option></select></label>
-      <label>歌詞モデル<select id="kInitialModel"><option>small</option><option>medium</option><option>large-v3</option></select></label>
+      <label>歌詞モデル<select id="kInitialModel"><option>small</option><option selected>medium</option><option>large-v3</option></select></label>
       <label>範囲<select id="kUploadRange"><option value="full">全曲</option><option value="preview">プレビュー</option></select></label>
       <label class="k-clip" hidden>開始（秒）<input id="kClipStart" type="number" min="0" step=".1" value="0"></label>
       <label class="k-clip" hidden>長さ（秒）<input id="kClipDuration" type="number" min=".1" max="60" step=".1" value="30"></label>
@@ -179,9 +179,11 @@
               <label>曲名<input id="kTrack" maxlength="180"></label><label>アーティスト<input id="kArtist" maxlength="180"></label>
               <button id="kSearch" class="secondary" title="曲名・アーティスト名をLRCLIBに送信">LRCLIB検索</button>
               <select id="kFound" aria-label="歌詞候補" hidden></select>
-              <label class="kWide">同期する歌詞<textarea id="kLyricText" rows="3" maxlength="20000"></textarea></label>
+              <label class="kWide">同期する歌詞（テキスト・LRC）<textarea id="kLyricText" rows="3" maxlength="20000"></textarea></label>
+              <label>LRCファイル<input id="kLrcFile" type="file" accept=".lrc,.txt"></label>
               <label>言語<select id="kLanguage"><option value="ja">日本語</option><option value="en">英語</option><option value="ko">韓国語</option><option value="zh">中国語</option><option value="auto">自動判別</option></select></label>
-              <label>モデル<select id="kLyricsModel"><option>small</option><option>medium</option><option>large-v3</option><option>base</option><option>tiny</option></select></label>
+              <label>モデル<select id="kLyricsModel"><option>small</option><option selected>medium</option><option>large-v3</option><option>base</option><option>tiny</option></select></label>
+              <label>認識設定<select id="kLyricsQuality"><option value="quality" selected>精度優先</option><option value="standard">標準</option></select></label>
               <label>再同期開始（任意）<input id="kLyricsStart" type="number" min="0" step=".01"></label>
               <label>再同期終了（任意）<input id="kLyricsEnd" type="number" min=".1" step=".01"></label>
               <button data-k-run="lyrics" class="secondary">歌詞を抽出・同期</button>
