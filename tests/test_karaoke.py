@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,23 @@ def test_pitch_and_midi_keep_clip_relative_time(tmp_path):
     assert any(event.type == "note_on" and event.note == 69 for event in midi)
     with np.load(tmp_path/"karaoke/f0.npz") as raw:
         assert 438 < np.median(raw["values"][32:67, 0]) < 442
+
+
+def test_progress_json_retries_a_transient_sharing_violation(tmp_path, monkeypatch):
+    attempts = []
+    replace = Path.replace
+
+    def retry(path, target):
+        attempts.append(target)
+        if len(attempts) == 1:
+            raise PermissionError("temporary sharing violation")
+        return replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", retry)
+    path = tmp_path/"progress.json"
+    karaoke_audio.write_json(path, {"stage": "進行中"})
+    assert len(attempts) == 2
+    assert json.loads(path.read_bytes()) == {"stage": "進行中"}
 
 
 def test_pitch_suppresses_only_short_excursions_between_stable_notes():

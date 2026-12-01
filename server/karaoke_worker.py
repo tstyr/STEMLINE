@@ -197,7 +197,11 @@ def run(folder):
     kind, options = request["kind"], request.get("options", {})
 
     def report(progress, stage):
-        write_json(folder/"progress.json", {"progress": round(max(0, min(.999, progress)), 4), "stage": stage})
+        try:
+            write_json(folder/"progress.json", {"progress": round(max(0, min(1., progress)), 4), "stage": stage})
+        except PermissionError:
+            # A reader with an open progress file must not interrupt an audio stage.
+            pass
 
     if kind == "produce":
         result = produce(directory, folder, request, report)
@@ -228,7 +232,7 @@ def run(folder):
                           width=request["settings"]["width"], height=request["settings"]["height"],
                           fps=request["settings"]["fps"], duration=request["duration"])
     write_json(folder/"result.json", result)
-    write_json(folder/"progress.json", {"progress": 1, "stage": "完了"})
+    report(1, "完了")
 
 
 if __name__ == "__main__":

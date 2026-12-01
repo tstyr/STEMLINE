@@ -5,6 +5,7 @@ import json
 import math
 import shutil
 import tempfile
+import time
 
 import numpy as np
 import soundfile as sf
@@ -25,7 +26,15 @@ def write_json(path, value):
     path.parent.mkdir(exist_ok=True, parents=True)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-    temporary.replace(path)
+    for attempt in range(5):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            # Windows may briefly deny replacing the progress file during a UI poll.
+            if attempt == 4:
+                raise
+            time.sleep(.02*(attempt+1))
 
 
 def aligned(path, original):
