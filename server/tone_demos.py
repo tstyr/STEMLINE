@@ -102,7 +102,7 @@ def create(job_id: str, body: DemoRequest):
     except (OSError, ValueError, KeyError) as error:
         raise HTTPException(422, app.redact(str(error)))
     with tones.LOCK:
-        if tones.ACTIVE:
+        if tones.ACTIVE or tones.karaoke_initial_active():
             raise HTTPException(409, "別の音色探索・デモが動作中です")
         if not tones.probe():
             raise HTTPException(409, "処理PCに音色エンジンがありません")

@@ -25,6 +25,11 @@ def context():
     return app
 
 
+def karaoke_initial_active():
+    with context().db() as connection:
+        return connection.execute("SELECT 1 FROM jobs WHERE status='running' AND json_extract(options, '$.task')='karaoke' LIMIT 1").fetchone() is not None
+
+
 def profiles():
     app = context()
     path = Path(os.environ.get("STEMLINE_TONE_PROFILES", str(app.DATA/"tone-profiles.json")))
@@ -86,6 +91,33 @@ def read_status(folder):
         return data
 
 
+def stop_run_process(folder, process):
+    """Stop the Windows Python launcher and the codec/engine children for karaoke runs."""
+    if process.poll() is not None:
+        return
+    if os.name == "nt" and folder.parent.name == "runs" and folder.parent.parent.name == "karaoke":
+        stop_tree(process)
+    else:
+        process.kill()
+
+
+def stop_tree(process):
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        taskkill = Path(os.environ.get("SystemRoot", "C:/Windows"))/"System32/taskkill.exe"
+        try:
+            result = subprocess.run([str(taskkill), "/PID", str(process.pid), "/T", "/F"],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    timeout=10, creationflags=subprocess.CREATE_NO_WINDOW)
+            if result.returncode == 0:
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    if process.poll() is None:
+        process.kill()
+
+
 def monitor(folder, process, timeout=300, timeout_message="音色探索が5分の上限に達しました。区間・探索回数を減らしてください"):
     try:
         _, errors = process.communicate(timeout=timeout)
@@ -98,7 +130,7 @@ def monitor(folder, process, timeout=300, timeout_message="音色探索が5分�
                     data.update(status="failed", error=context().redact(errors or "音色エンジンが終了しました"))
                 context().atomic_json(folder/"status.json", data)
     except subprocess.TimeoutExpired:
-        process.kill()
+        stop_run_process(folder, process)
         process.communicate()
         with LOCK:
             data = json.loads((folder/"status.json").read_text(encoding="utf-8"))
@@ -113,9 +145,8 @@ def monitor(folder, process, timeout=300, timeout_message="音色探索が5分�
 def shutdown():
     with LOCK:
         for key, process in list(ACTIVE.items()):
-            if process.poll() is None:
-                process.kill()
             folder = Path(key)
+            stop_run_process(folder, process)
             data = json.loads((folder/"status.json").read_text(encoding="utf-8"))
             if data["status"] == "running":
                 data.update(status="interrupted", error="サーバー停止で中断しました")
@@ -165,7 +196,7 @@ def create(job_id: str, body: MatchRequest):
     except (OSError, ValueError, RuntimeError) as error:
         raise HTTPException(422, str(error))
     with LOCK:
-        if ACTIVE:
+        if ACTIVE or karaoke_initial_active():
             raise HTTPException(409, "別の音色探索が動作中です。完了または中止後に開始してください")
         if not probe():
             raise HTTPException(409, "処理PCに音色エンジンがありません。docs/tone-matching.mdを確認してください")
@@ -224,8 +255,8 @@ def cancel_run(folder):
             data["status"] = "cancelled"
             context().atomic_json(folder/"status.json", data)
             process = ACTIVE.get(str(folder))
-            if process and process.poll() is None:
-                process.kill()
+            if process:
+                stop_run_process(folder, process)
         return data
 
 

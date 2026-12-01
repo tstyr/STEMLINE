@@ -94,6 +94,15 @@ def checklist():
         item("sleep", "電源・スリープと自動起動", "manual", "Webからは自動確認していません。", "処理PCのスリープ設定を確認。必要なら scripts/Register-Startup.ps1 を実行"),
         item("inference", "実際の解析・外出先からの操作", "manual", "このチェックリストはGPU推論・歌唱精度・外部接続の成功を保証しません。", "30秒音源の解析、MIDI取得、歌詞同期を端末から確認"),
     ]
+    from server.karaoke_video import fftools, font_path
+    try:
+        ffmpeg = bool(fftools())
+    except (OSError, RuntimeError):
+        ffmpeg = False
+    japanese_font = bool(font_path("gothic"))
+    checks.append(item("karaoke_video", "カラオケ動画", "ok" if ffmpeg and japanese_font else "attention",
+        f"FFmpeg {'検出済み' if ffmpeg else '未検出'} / 日本語フォント {'検出済み' if japanese_font else '未検出'}。使用したエンコーダーは書き出し結果に表示します。",
+        "FFmpegと日本語フォントの設定は docs/karaoke.md を参照", True))
     providers = app.remote.available_providers()
     checks.append(item("remote", "外部GPU API", "ok" if any(p["configured"] for p in providers) else "attention",
         "設定の存在のみ。APIへの送信・課金を伴う接続試験は行いません。", "docs/cloud-and-lyrics.md に従い処理PCで環境変数を設定", True))

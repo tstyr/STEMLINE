@@ -15,6 +15,7 @@ function label(instrument){return state.system?.instruments.find(i=>i.id===instr
 function option(value,text){const item=document.createElement('option');item.value=value;item.textContent=text;return item;}
 function timeLabel(seconds){return Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');}
 function view(settings){
+  window.Karaoke?.hide();
   $('workspaceView').hidden=settings;
   $('settingsView').hidden=!settings;
   $('workspaceTab').classList.toggle('active',!settings);
@@ -29,6 +30,7 @@ $('logout').onclick=async()=>{try{await api('/session',{method:'DELETE'});locati
 async function initialize(){
   const [system]=await Promise.all([api('/system'),refreshJobs()]);
   state.system=system;
+  window.Karaoke?.pitchSupport();
   if($('loginDialog').open)$('loginDialog').close();
   $('logout').hidden=!!state.system.local_access;
   $('instrumentOptions').replaceChildren();$('noteInstrument').replaceChildren();
@@ -159,7 +161,7 @@ $('run').onclick=async()=>{
   }catch(e){$('submitError').textContent=e.message;$('submitError').hidden=false;}finally{button.disabled=false;button.textContent='解析を開始';}
 };
 $('demo').onclick=async()=>{if(!leaveEdits())return;try{const result=await api('/demo',{method:'POST'});state.dirty=false;state.lyricsDirty=false;await openJob(result.id);await refreshJobs();}catch(e){toast(e.message);}};
-async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);view(false);renderJobs();$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
+async function openJob(id){if(state.job?.id!==id&&!leaveEdits())return;try{const job=await api('/jobs/'+id);stopMidi();window.Tones?.stop();$('audio').pause();state.job=null;state.dirty=false;state.lyricsDirty=false;renderJob(job);renderJobs();if(job.status==='done'&&job.options.task==='karaoke'&&window.Karaoke){await window.Karaoke.open(id);return;}view(false);$('jobPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast(e.message);}}
 function renderJobProgress(job, previous){
   const active=['running','queued'].includes(job.status);
   $('jobProgress').hidden=!active;

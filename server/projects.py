@@ -23,6 +23,8 @@ from server.timeline import Timeline
 router = APIRouter(prefix="/api")
 STEMS = {f"stem_{name}.wav" for name in ("vocals", "bass", "drums", "other", "piano", "guitar", "accompaniment")}
 ALLOWED = {"project.json", "audio.wav", *STEMS}
+KARAOKE_BACKGROUNDS = {f"karaoke/background.{ext}" for ext in ("png", "jpg", "mp4", "webm")}
+ALLOWED |= KARAOKE_BACKGROUNDS
 MAX_UPLOAD = 500*1024**2
 MAX_EXPANDED = 1200*1024**2
 
@@ -113,6 +115,21 @@ def export_project(job_id: str, include_stems: bool = False):
             metadata["lyrics_edited"] = validate_lyrics(job["lyrics_edited"], job["duration"])
         if (folder/"timeline.json").exists():
             metadata["timeline"] = Timeline.model_validate_json((folder/"timeline.json").read_text(encoding="utf-8")).model_dump()
+        karaoke = folder/"karaoke"
+        karaoke_data = {key: json.loads((karaoke/f"{key}.json").read_bytes())
+                        for key in ("settings", "melody", "lyrics", "background") if (karaoke/f"{key}.json").is_file()}
+        if (karaoke/"f0.npz").is_file():
+            import numpy as np
+            with np.load(karaoke/"f0.npz", allow_pickle=False) as raw:
+                karaoke_data["f0"] = raw["values"].tolist()
+        if karaoke_data:
+            media = karaoke_data.get("background", {})
+            background = f"karaoke/background.{media.get('ext')}"
+            if background in KARAOKE_BACKGROUNDS and (folder/background).is_file():
+                names.add(background)
+            else:
+                karaoke_data.pop("background", None)
+            metadata["karaoke"] = karaoke_data
         metadata["sha256"] = {n: digest(folder/n) for n in sorted(names)}
         encoded = json.dumps(metadata, ensure_ascii=False).encode("utf-8")
         if len(encoded) > 32*1024**2:
@@ -157,6 +174,7 @@ def restore(app, archive_path):
                 "accompaniment_auto": metadata["options"].get("accompaniment_auto", False), "remote_consent": False}).model_dump()
             directory.mkdir()
             for name in set(names)-{"project.json"}:
+                (directory/name).parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(name) as source, (directory/name).open("wb") as destination:
                     shutil.copyfileobj(source, destination, length=1024**2)
                 if digest(directory/name) != metadata.get("sha256", {}).get(name):
@@ -188,6 +206,8 @@ def restore(app, archive_path):
                 if timeline.first_downbeat > duration or any(p.time > duration for p in timeline.changes):
                     raise ValueError("テンポ設定が音声を超えています")
                 app.atomic_json(directory/"timeline.json", timeline.model_dump())
+            if "karaoke" in metadata or set(names) & KARAOKE_BACKGROUNDS:
+                restore_karaoke(app, directory, metadata.get("karaoke", {}), duration, set(names) & KARAOKE_BACKGROUNDS)
             name = str(metadata.get("name", "復元プロジェクト")).replace("\\", "/").split("/")[-1][:180]
             with app.db() as conn:
                 conn.execute("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)", (identifier, name, time.time(), "done", 1,
@@ -200,6 +220,43 @@ def restore(app, archive_path):
             shutil.rmtree(directory)
         raise
     return {"id": identifier, "submitted": False}
+
+
+def restore_karaoke(app, directory, data, duration, backgrounds):
+    from server.karaoke import MEDIA, Settings, project_notes, validate_background
+    from server.karaoke_audio import save_melody
+
+    if not isinstance(data, dict):
+        raise ValueError("カラオケ制作情報が不正です")
+    target = directory/"karaoke"
+    target.mkdir(exist_ok=True)
+    settings = Settings.model_validate(data.get("settings", {})).model_dump()
+    if settings["backing"] == "vst":
+        # A portable project cannot refer to a render ID on the originating PC.
+        settings.update(backing="auto", vst_run=None)
+    media = data.get("background")
+    if backgrounds:
+        ext = media.get("ext") if isinstance(media, dict) else None
+        if ext not in MEDIA or backgrounds != {f"karaoke/background.{ext}"}:
+            raise ValueError("カラオケ背景の形式が不正です")
+        validate_background(target/f"background.{ext}", ext)
+        app.atomic_json(target/"background.json", {"ext": ext, "kind": MEDIA[ext].split("/")[0]})
+    else:
+        settings["background_mode"] = "solid"
+    app.atomic_json(target/"settings.json", settings)
+    if "melody" in data:
+        save_melody(target, project_notes(data["melody"]["notes"], duration), "restored")
+    if "lyrics" in data:
+        app.atomic_json(target/"lyrics.json", validate_lyrics(data["lyrics"], duration))
+    if "f0" in data:
+        import numpy as np
+        from server.karaoke_audio import HOP
+        values = np.asarray(data["f0"], dtype="float32")
+        if (values.ndim != 2 or values.shape[1] != 2 or len(values) > math.ceil(duration/HOP)+1
+                or not np.isfinite(values).all() or np.any(values < 0)
+                or np.any(values[:, 0] > 1200) or np.any(values[:, 1] > 1)):
+            raise ValueError("歌唱F0が不正です")
+        np.savez_compressed(target/"f0.npz", values=values)
 
 
 @router.post("/projects/import", status_code=201)

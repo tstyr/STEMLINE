@@ -123,7 +123,7 @@ def create(job_id: str, body: ExportRequest):
     if needed > shutil.disk_usage(app.DATA).free:
         raise HTTPException(507, "書き出し先の空き容量を確保してください")
     with tones.LOCK:
-        if tones.ACTIVE:
+        if tones.ACTIVE or tones.karaoke_initial_active():
             raise HTTPException(409, "処理PCで別のVST処理が実行中です")
         if not tones.probe():
             raise HTTPException(409, "処理PCのVSTエンジンをセットアップしてください")

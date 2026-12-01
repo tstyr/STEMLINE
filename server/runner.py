@@ -26,6 +26,9 @@ REFINED_GROUPS = {"piano": PIANO, "guitar": GUITAR,
 
 
 def run(job_dir, options, emit):
+    if options.get("task") == "karaoke":
+        from server.karaoke_audio import initial
+        return initial(job_dir, options, emit)
     import torch
     import soundfile as sf
     from server.resources import plan, ensure, snapshot
@@ -59,6 +62,7 @@ def run(job_dir, options, emit):
     if do_lyrics:
         from server.lyrics import extract
         lyric_settings = {k: v for k, v in options.items() if k.startswith("lyrics_")}
+        lyric_settings["clip_start"] = options.get("start", 0)
         lyric_settings.update(device=device, torch=torch.__version__)
         lyrics = cache.get("lyrics", lyric_settings)
         if lyrics is None:

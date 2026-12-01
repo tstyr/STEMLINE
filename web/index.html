@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111318"><title>STEMLINE</title>
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-5"><script src="/app.js?v=20261126-7" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lyrics.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/interface.css?v=20261126-5"><script src="/app.js?v=20261201-1" defer></script><script src="/studio.js?v=20261126-2" defer></script><script src="/workspace.js" defer></script><script src="/tones.js" defer></script>
   <script src="/audio-exports.js?v=20261127-1" defer></script>
+  <link rel="stylesheet" href="/karaoke.css?v=production-3"><script src="/karaoke.js?v=production-3" defer></script>
 </head>
 <body>
 <div id="toast" role="status" hidden></div>
@@ -19,6 +20,7 @@
 <aside class="sidebar">
   <a class="brand" href="/" aria-label="STEMLINE ホーム">STEMLINE</a>
   <button class="nav active" id="workspaceTab">採譜</button>
+  <button class="nav" id="karaokeTab">カラオケ制作</button>
   <button class="nav" id="settingsTab">設定</button>
   <div class="history-heading"><span>最近の解析</span><button id="newJob" title="新しい解析" aria-label="新しい解析">＋</button></div>
   <div id="jobList" class="history"><p class="muted">履歴なし</p></div>
@@ -88,6 +90,7 @@
       <p id="lyricsFailure" class="banner" role="status" hidden></p>
       <pre id="jobError" class="error" hidden></pre><div id="modelAccessHelp" class="error-actions" hidden><button id="retryMedium" class="primary">mediumで再実行</button><a href="https://huggingface.co/MuScriptor/muscriptor-large" target="_blank" rel="noopener noreferrer">largeの利用条件</a></div><button id="retry" class="secondary" hidden>同じ設定で再実行</button><button id="memoryRetry" class="secondary" hidden>small・30秒区間で再実行</button><p id="jobResources" class="hint" role="status"></p><details class="job-diagnostics"><summary>処理情報</summary><p id="jobDiagnostics" class="hint"></p></details>
       <div id="editor" hidden>
+        <button id="openKaraoke" class="secondary">カラオケ制作</button>
         <div id="demoNotice" class="banner" hidden>操作デモです。合成音・既知のノート・字幕表示例を使用しています。</div>
         <div class="editor-top"><div><p id="noteCount" class="muted"></p></div><div class="editor-buttons"><button id="playMidi" class="secondary">MIDI試聴</button><button id="stopMidi" class="secondary">停止</button><button id="save" class="secondary">編集を保存</button><button id="download" class="primary">MIDI ZIP</button></div></div>
         <details id="audioExportPanel" class="result-export">
@@ -121,6 +124,152 @@
     </section>
     <section id="projectImportPanel" class="panel project-import"><h2>プロジェクトを開く</h2><label>プロジェクトZIP（最大500MB）<input id="projectFile" type="file" accept=".zip"></label><button id="importProject" class="secondary">プロジェクトを復元</button><p id="importStatus" class="hint" role="status"></p></section>
     <div id="workspaceFooter" class="workspace-footer"><button id="demo" class="text-button">操作デモ</button></div>
+  </section>
+  <section id="karaokeView" hidden>
+    <div class="karaoke-top">
+      <div class="karaoke-heading"><span id="kCurrentName"></span></div>
+      <div class="karaoke-top-actions">
+        <button id="kToggleSidebar" class="text-button" aria-expanded="true">履歴を隠す</button>
+        <button id="kAdvanced" class="secondary" aria-expanded="false">詳細編集</button>
+        <button id="kSave" class="secondary k-detailed" disabled>保存</button>
+        <button id="kExport" class="secondary" disabled hidden>MP4を書き出す</button>
+        <a id="kDownload" class="primary karaoke-download" hidden>MP4を保存</a>
+      </div>
+    </div>
+    <form id="kUpload" class="karaoke-drop" novalidate>
+      <div class="karaoke-pick" id="kDrop">
+        <label class="karaoke-file-button secondary" tabindex="0" role="button">音源を選ぶ<input id="kFile" type="file" accept="audio/*,.flac,.aiff,.m4a,.opus,.webm" hidden></label>
+        <span id="kFileName">音源をドラッグ＆ドロップ</span>
+        <button id="kClearFile" type="button" class="text-button" hidden>解除</button>
+      </div>
+      <button id="kGenerate" class="primary" type="submit">カラオケを生成</button>
+      <div class="karaoke-inline">
+        <details id="kExisting"><summary>既存のプロジェクトを使う</summary>
+          <select id="kJob" aria-label="完成したプロジェクト"><option value="">プロジェクトを選択</option></select>
+        </details>
+        <label class="karaoke-check k-detailed" title="曲名・アーティスト・長さをLRCLIBと照合します"><input id="kLookup" type="checkbox" checked>曲情報から歌詞を照合</label>
+      </div>
+      <div class="karaoke-fields k-detailed">
+        <label>処理デバイス<select id="kDevice"><option value="auto">自動</option><option value="cpu">CPU</option><option value="cuda">ROCm / CUDA</option></select></label>
+        <label>初回の歌詞モデル<select id="kInitialModel"><option>small</option><option selected>medium</option><option>large-v3</option><option>tiny</option></select></label>
+        <label>音源分離モデル<select id="kSeparationModel"><option value="htdemucs">Demucs</option><option value="htdemucs_ft">Demucs FT</option></select></label>
+        <label>分離品質<select id="kSeparationQuality"><option value="fast">高速</option><option value="standard" selected>標準</option><option value="quality">精度優先</option></select></label>
+        <label>歌唱音程<select id="kPitchBackend"><option value="yin">安定区間を補正するYIN</option><option value="rmvpe" hidden disabled>RMVPE</option></select></label>
+        <label>範囲<select id="kUploadRange"><option value="full">全曲</option><option value="preview">プレビュー</option></select></label>
+        <label class="k-clip" hidden>開始（秒）<input id="kClipStart" type="number" min="0" step=".1" value="0"></label>
+        <label class="k-clip" hidden>長さ（秒）<input id="kClipDuration" type="number" min=".1" max="60" step=".1" value="30"></label>
+      </div>
+    </form>
+    <div class="karaoke-progress" id="kNewProgress" hidden>
+      <progress id="kJobProgress" max="1" aria-label="生成の全体進捗"></progress><span id="kJobStage" role="status"></span><button id="kCancelJob" type="button" class="secondary">中止</button>
+    </div>
+    <div id="kStatus" role="status"></div>
+    <div id="kIssues" class="karaoke-issues" hidden></div>
+    <div class="karaoke-progress" id="kRunBox" hidden><progress id="kProgress" max="1" aria-label="カラオケ処理の進捗"></progress><span id="kStage" role="status"></span><button id="kCancel" class="secondary">中止</button></div>
+    <div id="kWork" hidden>
+      <div class="karaoke-tabs k-detailed" role="group" aria-label="制作パネル">
+        <button data-k-panel="source" class="nav" aria-pressed="true">素材</button>
+        <button data-k-panel="preview" class="nav" aria-pressed="true">プレビュー</button>
+        <button data-k-panel="properties" class="nav" aria-pressed="true">プロパティ</button>
+      </div>
+      <div class="karaoke-grid" data-active="preview">
+        <aside id="kSource" class="karaoke-pane k-detailed" data-k-pane="source">
+          <h2>素材</h2><p id="kStems" class="muted"></p>
+          <label>分離方式<select id="kSeparateMode"><option value="all">ボーカルと伴奏</option><option value="vocals">ボーカルのみ</option></select></label>
+          <button data-k-run="prepare" class="secondary">音源分離</button>
+          <label>採譜候補<select id="kCandidate"><option value="">保存済みの編集を使用</option></select></label>
+          <button id="kUseCandidate" class="secondary">歌唱ノートを取り込む</button>
+          <button data-k-run="melody" class="secondary">主旋律を抽出</button>
+          <button data-k-run="guide" class="secondary">ガイド・試聴音を生成</button>
+          <div class="karaoke-links"><a id="kMidi">MIDI</a><a id="kLrc">LRC</a><a id="kGuide" hidden>ガイドWAV</a><a id="kBacking" hidden>伴奏WAV</a></div>
+          <details><summary>書き出し履歴</summary><div id="kHistory" class="karaoke-links"></div></details>
+        </aside>
+        <div id="kPreviewColumn" class="karaoke-pane" data-k-pane="preview">
+          <div class="karaoke-stage" id="kPlayer">
+            <div class="karaoke-screen"><video id="kBackground" muted playsinline hidden></video><canvas id="kCanvas" width="1280" height="720" aria-label="カラオケ映像プレビュー"></canvas></div>
+            <div class="karaoke-toolbar karaoke-transport">
+              <label class="k-detailed">試聴<select id="kListen"><option value="mix">書き出しミックス</option><option value="original">原曲</option><option value="backing">伴奏</option><option value="vocals">ボーカル</option><option value="guide">ガイド</option></select></label>
+              <audio id="kAudio" controls preload="metadata"></audio><button id="kStop" class="secondary">停止</button>
+              <label class="karaoke-check k-detailed"><input id="kLoop" type="checkbox">ループ</label><button id="kFullscreen" class="secondary" aria-label="全画面プレビュー">全画面</button>
+            </div>
+          </div>
+          <div class="karaoke-controls">
+            <label>出力内容<select id="kOutput"><option value="guide">ガイド付き</option><option value="backing">伴奏のみ</option><option value="vocals">ボーカル付き</option><option value="lyrics">歌詞動画</option><option value="custom">カスタム</option></select></label>
+            <label class="karaoke-level">ガイド音量 <output id="kGuideLevel">30%</output><input type="range" data-k-setting="guide" min="0" max="2" step=".05" title="0でオフ"></label>
+            <label>ガイド音色<select data-k-setting="tone"><option value="soft">Soft Synth</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="piano">Piano（VST）</option><option value="vst">登録済みVST</option></select></label>
+            <label class="karaoke-check"><input type="checkbox" data-k-setting="show_pitch">音程バー</label>
+            <label class="karaoke-check"><input type="checkbox" data-k-setting="show_lyrics">歌詞</label>
+            <button id="kBackgroundToggle" class="secondary" type="button" aria-expanded="false">背景を変更</button>
+          </div>
+          <div id="kBackgroundControls" class="karaoke-fields" hidden>
+            <label>背景<select data-k-setting="background_mode"><option value="solid">単色</option><option value="image">画像</option><option value="video">動画</option></select></label>
+            <label>背景色<input type="color" data-k-setting="background"></label>
+            <label id="kMediaWrap" hidden>背景ファイル<input id="kMedia" type="file" accept=".png,.jpg,.jpeg,.mp4,.webm"></label>
+            <label>明るさ<input type="range" data-k-setting="background_brightness" min=".15" max="1" step=".05"></label>
+          </div>
+          <details id="kRollPanel" class="k-detailed"><summary>歌唱ノート</summary>
+            <div class="karaoke-toolbar"><label>表示<select id="kRollMode"><option value="corrected">編集後</option><option value="raw">補正前</option></select></label>
+              <button id="kAddNote" class="secondary">音符を追加</button><span id="kNoteCount" class="muted"></span></div>
+            <canvas id="kRoll" class="karaoke-roll" aria-label="歌唱ピアノロール" tabindex="0"></canvas>
+            <fieldset id="kNoteEditor" disabled class="karaoke-toolbar">
+              <label>音高（MIDI）<input id="kPitch" type="number" min="0" max="127"></label><label>開始（秒）<input id="kNoteStart" type="number" min="0" step=".01"></label>
+              <label>終了（秒）<input id="kNoteEnd" type="number" min="0" step=".01"></label><button id="kApplyNote" class="secondary">反映</button><button id="kDeleteNote" class="text-button danger">削除</button>
+            </fieldset>
+          </details>
+          <details id="kWordsPanel" class="k-detailed"><summary>歌詞と同期</summary>
+            <div class="karaoke-fields">
+              <label>曲名<input id="kTrack" maxlength="180"></label><label>アーティスト<input id="kArtist" maxlength="180"></label>
+              <button id="kSearch" class="secondary" title="曲名・アーティスト名をLRCLIBに送信">LRCLIB検索</button>
+              <select id="kFound" aria-label="歌詞候補" hidden></select>
+              <label class="kWide">同期する歌詞（テキスト・LRC）<textarea id="kLyricText" rows="3" maxlength="20000"></textarea></label>
+              <label>LRCファイル<input id="kLrcFile" type="file" accept=".lrc,.txt"></label>
+              <label>言語<select id="kLanguage"><option value="ja">日本語</option><option value="en">英語</option><option value="ko">韓国語</option><option value="zh">中国語</option><option value="auto">自動判別</option></select></label>
+              <label>モデル<select id="kLyricsModel"><option>small</option><option selected>medium</option><option>large-v3</option><option>base</option><option>tiny</option></select></label>
+              <label>認識設定<select id="kLyricsQuality"><option value="quality" selected>精度優先</option><option value="standard">標準</option></select></label>
+              <label>再同期開始（任意）<input id="kLyricsStart" type="number" min="0" step=".01"></label>
+              <label>再同期終了（任意）<input id="kLyricsEnd" type="number" min=".1" step=".01"></label>
+              <button data-k-run="lyrics" class="secondary">歌詞を抽出・同期</button>
+              <button id="kAddLyric" class="secondary">歌詞行を追加</button>
+            </div>
+            <div id="kLyrics"></div>
+          </details>
+        </div>
+        <aside id="kProperties" class="karaoke-pane k-detailed" data-k-pane="properties">
+          <h2>プロパティ</h2>
+          <details open><summary>ミックス</summary><div class="karaoke-fields">
+            <label>伴奏<select data-k-setting="backing"><option value="auto">分離伴奏（自動）</option><option value="sum">ステム加算</option><option value="subtract">原曲 − ボーカル</option><option value="vst">VST演奏</option></select></label>
+            <label id="kVstWrap" hidden>既存VST書き出し<select id="kVstRun" data-k-setting="vst_run"></select></label>
+            <label>伴奏音量<input type="number" data-k-setting="backing_volume" min="0" max="2" step=".05"></label>
+            <label>ボーカル音量<input type="number" data-k-setting="vocals" min="0" max="2" step=".05"></label>
+            <label id="kInstrumentsWrap" hidden>VST音源<select id="kInstruments" data-k-setting="vst_instrument"></select></label>
+            <label>オクターブ<input type="number" data-k-setting="octave" min="-2" max="2" step="1"></label>
+          </div></details>
+          <details open><summary>映像</summary><div class="karaoke-fields">
+            <label class="karaoke-check"><input type="checkbox" data-k-setting="grid">グリッド</label>
+            <label class="karaoke-check"><input type="checkbox" data-k-setting="furigana">ふりがな</label>
+            <label>音程表示<select data-k-setting="pitch_motion"><option value="phrase">フレーズ単位</option><option value="scroll">スクロール</option></select></label>
+            <label>表示範囲（秒）<input type="number" data-k-setting="window" min="2" max="12"></label>
+            <label>音程の強調色<input type="color" data-k-setting="accent"></label><label>文字色<input type="color" data-k-setting="lyric_color"></label>
+            <label>歌唱済み文字色<input type="color" data-k-setting="lyric_sung"></label>
+            <label>フォント<select data-k-setting="font"><option value="gothic">ゴシック</option><option value="rounded">UDゴシック</option><option value="serif">明朝</option></select></label>
+            <label>文字サイズ<input type="number" data-k-setting="font_size" min="24" max="86"></label>
+          </div></details>
+          <details><summary>エクスポート</summary><div class="karaoke-fields">
+            <label>解像度<select data-k-setting="height" data-number><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></label>
+            <label>FPS<select data-k-setting="fps" data-number><option>30</option><option>60</option></select></label>
+            <label class="kWide">ビットレート（kbps）<input type="number" data-k-setting="bitrate" min="1000" max="60000" step="100"></label>
+            <label>エンコーダー<select data-k-setting="encoder"><option value="auto">自動 / AMF優先</option><option value="cpu">CPU / libx264</option></select></label>
+            <a id="kProject">プロジェクトZIP</a>
+          </div></details>
+        </aside>
+      </div>
+      <details open class="karaoke-timeline k-detailed"><summary>タイムライン</summary>
+        <div class="karaoke-timegrid">
+          <div class="karaoke-lanes"><span>伴奏</span><span>ボーカル</span><span>ガイド</span><span>歌詞</span></div>
+          <canvas id="kTimeline" tabindex="0" aria-label="伴奏・ボーカル・ガイド・歌詞の時間軸"></canvas>
+        </div>
+      </details>
+    </div>
   </section>
   <section id="settingsView" hidden>
     <section class="panel settings-panel"><h2>導入チェックリスト</h2><p class="hint">設定の読み取りだけを行います。ログイン・ダウンロード・有料API呼び出しは行いません。</p><button id="setupCheck" class="secondary">導入状態を確認</button><p id="setupStatus" class="hint" role="status"></p><div id="setupChecklist"></div></section>

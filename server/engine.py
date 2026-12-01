@@ -27,7 +27,7 @@ def model_source(model):
 
 
 def check_large_model_access(options):
-    if options.get("model") != "large" or options.get("task") == "lyrics":
+    if options.get("model") != "large" or options.get("task") in ("lyrics", "karaoke"):
         return
     if model_source("large") != "large":
         return
