@@ -22,6 +22,7 @@ class LyricLine(BaseModel):
     start: float = Field(ge=0, le=1200, allow_inf_nan=False)
     end: float = Field(gt=0, le=1201, allow_inf_nan=False)
     text: str = Field(min_length=1, max_length=2000)
+    ruby: str = Field(default="", max_length=500)
     words: list[LyricWord] = Field(default_factory=list, max_length=1000)
     word_timing: Literal["estimated", "manual", "none"] = "estimated"
 

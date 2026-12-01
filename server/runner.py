@@ -26,6 +26,9 @@ REFINED_GROUPS = {"piano": PIANO, "guitar": GUITAR,
 
 
 def run(job_dir, options, emit):
+    if options.get("task") == "karaoke":
+        from server.karaoke_audio import initial
+        return initial(job_dir, options, emit)
     import torch
     import soundfile as sf
     from server.resources import plan, ensure, snapshot

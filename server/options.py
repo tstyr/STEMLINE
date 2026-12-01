@@ -7,7 +7,7 @@ from server.music import PROGRAMS
 
 def needs_stems(options):
     task = options.get("task", "midi")
-    return ((task in {"midi", "both"} and
+    return (task == "karaoke" or (task in {"midi", "both"} and
              (options.get("mode", "separated") != "direct" or options.get("specialists") or options.get("auto_select") or options.get("refine_other")))
             or (task in {"lyrics", "both"} and options.get("lyrics_source") == "vocals"))
 
@@ -21,7 +21,7 @@ class Options(BaseModel):
     duration: float = Field(default=60, ge=.1, le=1200, allow_inf_nan=False)
     backend: Literal["local", "runpod", "http"] = "local"
     remote_consent: bool = False
-    task: Literal["midi", "lyrics", "both"] = "midi"
+    task: Literal["midi", "lyrics", "both", "karaoke"] = "midi"
     lyrics_mode: Literal["extract", "align"] = "extract"
     lyrics_text: str = Field(default="", max_length=20000)
     lyrics_language: Literal["auto", "ja", "en", "ko", "zh", "fr", "de", "es", "it", "pt"] = "auto"
@@ -43,9 +43,11 @@ class Options(BaseModel):
 
     @model_validator(mode="after")
     def valid(self):
+        if self.task == "karaoke" and self.backend != "local":
+            raise ValueError("カラオケ制作はローカル処理を選択してください")
         if set(self.instruments) - set(PROGRAMS):
             raise ValueError("楽器を確認してください")
-        if self.task in {"lyrics", "both"} and self.lyrics_mode == "align":
+        if self.task in {"lyrics", "both", "karaoke"} and self.lyrics_mode == "align":
             if not self.lyrics_text.strip() or self.lyrics_language == "auto":
                 raise ValueError("歌詞の同期には入力歌詞と言語指定が必要です")
         else:

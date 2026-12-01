@@ -135,11 +135,17 @@ def redact(text):
 
 
 def worker():
+    from server import tones
     while not STOP.wait(0.8):
         try:
-            with db() as conn:
-                row = conn.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY created LIMIT 1").fetchone()
+            with tones.LOCK, db() as conn:
+                if any(Path(key).parent.name == "runs" and Path(key).parent.parent.name == "karaoke" for key in tones.ACTIVE):
+                    continue
+                row = conn.execute("""SELECT id, CASE WHEN json_valid(options) THEN json_extract(options, '$.task') END AS task
+                                    FROM jobs WHERE status='queued' ORDER BY created LIMIT 1""").fetchone()
                 if not row:
+                    continue
+                if tones.ACTIVE and row["task"] == "karaoke":
                     continue
                 job_id = row["id"]
                 changed = conn.execute("UPDATE jobs SET status='running', stage='エンジンを起動しています' WHERE id=? AND status='queued'", (job_id,)).rowcount
@@ -152,6 +158,7 @@ def worker():
         directory = DATA / "jobs" / job_id
         errors = []
         process = None
+        options = {}
         try:
             options = get_job(job_id)["options"]
             if options.get("backend", "local") != "local":
@@ -211,7 +218,10 @@ def worker():
                     raise ValueError("歌詞の時刻が音声の範囲を超えています")
                 result["lyrics"] = lyrics.model_dump()
             atomic_json(directory / "result.json", result)
-            stage = "MIDI完了 · 歌詞は失敗" if result.get("lyrics_error") else "完了"
+            if options.get("task") == "karaoke":
+                stage = "カラオケ素材の準備完了" if not result.get("lyrics_error") else "カラオケ素材の準備完了 · 歌詞は要確認"
+            else:
+                stage = "MIDI完了 · 歌詞は失敗" if result.get("lyrics_error") else "完了"
             update(job_id, status="done", progress=1, stage=stage)
         except Exception as error:
             try:
@@ -225,8 +235,6 @@ def worker():
             except sqlite3.Error:
                 LOGGER.exception("解析の失敗状態を保存できませんでした")
         finally:
-            with PROCESS_LOCK:
-                PROCESSES.pop(job_id, None)
             if process and process.poll() is None:
                 try:
                     try:
@@ -237,6 +245,12 @@ def worker():
                         process.wait(timeout=10)
                 except (OSError, subprocess.TimeoutExpired):
                     LOGGER.exception("処理エンジンを停止できませんでした")
+            if options.get("task") == "karaoke" and (process is None or process.poll() is not None):
+                for scratch in (directory/"karaoke").glob("separation-*"):
+                    if scratch.is_dir():
+                        shutil.rmtree(scratch, ignore_errors=True)
+            with PROCESS_LOCK:
+                PROCESSES.pop(job_id, None)
 
 
 def atomic_json(path, value):
@@ -459,9 +473,9 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
         raise HTTPException(422, "未対応の解析設定です")
     if set(selected.instruments) - set(PROGRAMS):
         raise HTTPException(422, "楽器の指定を確認してください")
-    if selected.backend not in {"local", "runpod", "http"} or selected.task not in {"midi", "lyrics", "both"}:
+    if selected.backend not in {"local", "runpod", "http"} or selected.task not in {"midi", "lyrics", "both", "karaoke"}:
         raise HTTPException(422, "実行先・解析内容を確認してください")
-    do_midi, do_lyrics = selected.task in {"midi", "both"}, selected.task in {"lyrics", "both"}
+    do_midi, do_lyrics = selected.task in {"midi", "both"}, selected.task in {"lyrics", "both", "karaoke"}
     if selected.lyrics_mode not in {"extract", "align"} or selected.lyrics_source not in {"original", "vocals"} or selected.lyrics_language not in {"auto", "ja", "en", "ko", "zh", "fr", "de", "es", "it", "pt"} or selected.lyrics_model not in {"tiny", "base", "small", "medium", "large-v3"}:
         raise HTTPException(422, "歌詞の設定を確認してください")
     if do_lyrics and selected.lyrics_mode == "align" and (not selected.lyrics_text.strip() or selected.lyrics_language == "auto"):
@@ -472,13 +486,13 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
         info = await asyncio.to_thread(probe)
         if do_midi and not info.get("engine_ready"):
             raise HTTPException(503, "採譜エンジンが未導入です。接続・設定タブを確認してください")
-        if do_lyrics and not info.get("lyrics"):
+        if do_lyrics and selected.task != "karaoke" and not info.get("lyrics"):
             raise HTTPException(503, "歌詞エンジンが未導入です。Install-Engine.ps1 -WithLyrics を実行してください")
         if needs_stems(opts) and not info.get("demucs"):
             raise HTTPException(503, "分離エンジンが未導入です。Install-Engine.ps1 -WithSeparation を実行してください")
         if do_midi and (selected.specialists or selected.auto_select) and not info.get("specialists"):
             raise HTTPException(503, "専門処理にはlibrosaが必要です。Install-Engine.ps1を再実行してください")
-        if selected.device == "cuda" and info.get("device") != "cuda":
+        if selected.task != "karaoke" and selected.device == "cuda" and info.get("device") != "cuda":
             raise HTTPException(422, "GPUを利用できません。CPUまたは自動を選択してください")
         if do_midi and selected.model == "large" and (selected.device == "cpu" or (selected.device == "auto" and info.get("device") != "cuda")):
             raise HTTPException(422, "largeには動作確認済みGPUが必要です")
@@ -548,7 +562,11 @@ def cancel(job_id: str):
         if job["status"] in {"running", "queued"}:
             update(job_id, status="cancelled", stage="中止しました")
             if job_id in PROCESSES and PROCESSES[job_id].poll() is None:
-                PROCESSES[job_id].terminate()
+                if job["options"].get("task") == "karaoke":
+                    from server.tones import stop_tree
+                    stop_tree(PROCESSES[job_id])
+                else:
+                    PROCESSES[job_id].terminate()
     if job["options"].get("backend", "local") != "local":
         try:
             if remote.cancel(DATA / "jobs" / job_id, job["options"]["backend"]):
@@ -739,6 +757,7 @@ from server.setup import router as setup_router
 from server.tones import router as tones_router
 from server.tone_demos import router as tone_demos_router
 from server.audio_exports import router as audio_exports_router
+from server.karaoke import router as karaoke_router
 app.include_router(studio_router)
 app.include_router(patches_router)
 app.include_router(projects_router)
@@ -746,5 +765,6 @@ app.include_router(setup_router)
 app.include_router(tones_router)
 app.include_router(tone_demos_router)
 app.include_router(audio_exports_router)
+app.include_router(karaoke_router)
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
 

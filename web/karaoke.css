@@ -1,0 +1,59 @@
+#karaokeView { --edit-edge:#2d333a; --edit-pane:#171b20; --edit-accent:#e5ba73; color:#edf0f3 }
+#karaokeView h2 { margin:0 0 .7rem; font-size:.88rem; font-weight:650 }
+#karaokeView input, #karaokeView select, #karaokeView textarea { min-width:0; max-width:100% }
+#karaokeView textarea { width:100%; resize:vertical }
+#karaokeView label { font-size:.82rem }
+#karaokeView [hidden] { display:none !important }
+.karaoke-toolbar { display:flex; gap:.55rem; flex-wrap:wrap; align-items:end; margin:0 0 .65rem }
+.karaoke-toolbar label { margin:0 }
+.karaoke-toolbar button, .karaoke-tabs button, .karaoke-pane button { padding:.37rem .68rem; min-height:2rem; font-size:.81rem }
+.karaoke-toolbar audio { flex:1 1 16rem; min-width:0; height:2.3rem }
+#kJob { width:min(24rem,100%) }
+#karaokeView button.primary { background:var(--edit-accent); color:#181510; border-color:var(--edit-accent) }
+.karaoke-tabs { display:flex; gap:.3rem; margin-bottom:.55rem }
+.karaoke-tabs [aria-pressed="true"] { color:var(--edit-accent); border:1px solid var(--edit-edge) }
+.karaoke-grid { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:.55rem }
+.karaoke-grid.hide-source, .karaoke-grid.hide-properties { grid-template-columns:auto minmax(0,1fr) }
+.karaoke-grid.hide-source { grid-template-columns:minmax(0,1fr) auto }
+.karaoke-grid.hide-preview { grid-template-columns:auto minmax(0,1fr) }
+.karaoke-grid.hide-source.hide-properties, .karaoke-grid.hide-preview.hide-source, .karaoke-grid.hide-preview.hide-properties { grid-template-columns:minmax(0,1fr) }
+.karaoke-pane { min-width:0; border:1px solid var(--edit-edge); background:var(--edit-pane); padding:.7rem }
+#kSource { width:174px; max-width:260px; min-width:135px; resize:horizontal; overflow:auto; display:grid; gap:.48rem }
+#kProperties { width:240px; max-width:330px; min-width:190px; resize:horizontal; overflow:auto }
+@media (min-width:851px) {
+  .karaoke-grid.hide-source.hide-preview #kProperties, .karaoke-grid.hide-preview.hide-properties #kSource { width:auto }
+}
+.karaoke-pane details { margin-top:.45rem; border-top:1px solid var(--edit-edge); padding:.45rem 0 0 }
+.karaoke-pane summary, .karaoke-timeline summary { cursor:pointer; font-size:.86rem; font-weight:600 }
+.karaoke-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; padding:.45rem 0 }
+.karaoke-fields .kWide { grid-column:1/-1 }
+.karaoke-fields .karaoke-check, .karaoke-check { display:flex; gap:.35rem; align-items:center }
+.karaoke-check input { margin:0 }
+.karaoke-screen { position:relative; overflow:hidden; width:100%; aspect-ratio:16/9; background:#111419; margin-bottom:.5rem }
+.karaoke-screen canvas, .karaoke-screen video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.karaoke-screen canvas { pointer-events:none }
+.karaoke-roll { width:100%; height:175px; min-height:105px; display:block; margin:.45rem 0 }
+#kRollPanel { resize:vertical; min-height:228px; overflow:auto }
+#kNoteEditor input { width:5rem }
+#kLyrics { max-height:22rem; overflow:auto }
+#kLyrics .k-lyric-row { margin:0; padding:.4rem 0 }
+.karaoke-links { display:flex; flex-wrap:wrap; gap:.45rem; }
+.karaoke-links a { font-size:.8rem; overflow-wrap:anywhere }
+.karaoke-timeline { border:1px solid var(--edit-edge); background:var(--edit-pane); margin-top:.55rem; padding:.55rem }
+.karaoke-timegrid { display:grid; grid-template-columns:4rem minmax(0,1fr); }
+.karaoke-timeline summary { margin-bottom:.35rem }
+.karaoke-lanes { display:grid; padding-top:13px; font-size:.75rem; grid-template-rows:repeat(4,28px); align-items:center }
+#kTimeline { width:100%; height:128px; cursor:crosshair }
+#kRunBox { align-items:center; margin:.55rem 0 }
+#kRunBox progress { width:min(16rem,100%); accent-color:var(--edit-accent) }
+#kStatus { color:var(--edit-accent); font-size:.82rem; overflow-wrap:anywhere; white-space:pre-wrap }
+#kStatus:empty { display:none }
+@media (max-width:850px) {
+  .karaoke-grid { display:block !important }
+  .karaoke-grid [data-k-pane] { display:none !important }
+  .karaoke-grid[data-active="source"] [data-k-pane="source"],
+  .karaoke-grid[data-active="properties"] [data-k-pane="properties"],
+  .karaoke-grid[data-active="preview"] [data-k-pane="preview"] { display:block !important; width:auto !important; max-width:none; resize:none }
+  #kSource > * { margin-bottom:.45rem }
+  .karaoke-toolbar { row-gap:.4rem }
+}

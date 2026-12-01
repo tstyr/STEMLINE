@@ -8,4 +8,5 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 & uv sync --frozen --python $PythonVersion
 if ($LASTEXITCODE -ne 0) { throw 'Web environment installation failed.' }
 Write-Host 'Web environment ready. AI inference is installed separately with Install-Engine.ps1.'
+Write-Host 'Karaoke rendering uses the bundled FFmpeg. See docs/karaoke.md for model and optional AMF setup.'
 if (-not $NoStart) { & (Join-Path $PSScriptRoot 'Start.ps1') -Port $Port }
