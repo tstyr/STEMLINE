@@ -73,7 +73,7 @@ sub = commands.add_parser("run")
 for name in ("model", "audio", "out"):
     sub.add_argument("--"+name, required=True)
 sub.add_argument("--device", default="cuda")
-sub.add_argument("--dtype", default="auto")
+sub.add_argument("--dtype", default="float16")
 sub.add_argument("--cases", default="all:")
 sub.add_argument("--limit", type=int)
 sub.set_defaults(call=run)
