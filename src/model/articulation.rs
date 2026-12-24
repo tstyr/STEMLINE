@@ -2,6 +2,7 @@
 //!
 //! Techniques are never detected. Key switches and controllers belong to the profile of an
 //! instrument; the notes of a project hold no commands for a particular plugin.
+#![expect(dead_code, reason = "performances are played by the tone and audio exports")]
 use super::{Checked, Invalid, Lax, Model, lax, limit, music::{Note, smf}, one_of, require, rule, within};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use serde_json::{Map, Value};

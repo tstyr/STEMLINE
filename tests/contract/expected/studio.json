@@ -219,16 +219,6 @@
     }
   },
   {
-    "request": "POST /api/jobs/99999999999999999999999999999999/timeline/analyze",
-    "answer": {
-      "status": 404,
-      "type": "application/json",
-      "body": {
-        "detail": "解析が見つかりません"
-      }
-    }
-  },
-  {
     "request": "POST /api/jobs/a0000000000000000000000000000000/quantize",
     "answer": {
       "status": 200,

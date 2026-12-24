@@ -1,29 +1,24 @@
 [
 {
 "path": "/api/jobs/a0000000000000000000000000000000/project",
-"tolerance": 1e-07,
 "ignore": []
 },
 {
 "path": "/api/jobs/a0000000000000000000000000000000/project?include_stems=true",
-"tolerance": 1e-07,
 "ignore": []
 },
 {
 "path": "/api/jobs/50000000000000000000000000000000/project?include_stems=1",
-"tolerance": 1e-07,
 "ignore": []
 },
 {
 "path": "/api/jobs/30000000000000000000000000000000/project",
-"tolerance": 1e-07,
 "ignore": [
 "/body/zip/project.json/sha256/audio.wav"
 ]
 },
 {
 "path": "/api/jobs/10000000000000000000000000000000/project",
-"tolerance": 1e-07,
 "ignore": []
 },
 {
@@ -68,8 +63,7 @@
 "path": "/api/jobs/{new}/audio?stem=bass"
 },
 {
-"path": "/api/jobs/{new}/project?include_stems=true",
-"tolerance": 1e-07
+"path": "/api/jobs/{new}/project?include_stems=true"
 },
 {
 "path": "/api/jobs/50000000000000000000000000000000/project",
@@ -105,14 +99,12 @@
 },
 {
 "path": "/api/jobs/{new}/karaoke",
-"tolerance": 1e-07,
 "ignore": [
 "/body/fonts"
 ]
 },
 {
-"path": "/api/jobs/{new}/project?include_stems=true",
-"tolerance": 1e-07
+"path": "/api/jobs/{new}/project?include_stems=true"
 },
 {
 "path": "/api/jobs/10000000000000000000000000000000/project",
@@ -147,8 +139,7 @@
 "path": "/api/jobs/{new}/audio?stem=bass"
 },
 {
-"path": "/api/jobs/{new}/project?include_stems=true",
-"tolerance": 1e-07
+"path": "/api/jobs/{new}/project?include_stems=true"
 },
 {
 "method": "POST",

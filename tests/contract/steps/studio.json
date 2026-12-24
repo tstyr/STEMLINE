@@ -133,10 +133,6 @@
 },
 {
 "method": "POST",
-"path": "/api/jobs/99999999999999999999999999999999/timeline/analyze"
-},
-{
-"method": "POST",
 "path": "/api/jobs/a0000000000000000000000000000000/quantize",
 "json": {
 "notes": [

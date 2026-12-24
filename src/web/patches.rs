@@ -30,7 +30,8 @@ pub fn crop(source: &std::path::Path, target: &std::path::Path, start: f64, end:
     let (mut audio, mut rate, mut channels) = (source.read(first, count)?, source.rate, source.channels);
     if (rate, channels) == (22050, 1) {
         // Demos of version 0.3 have this form; everything else expects stereo at 44.1 kHz.
-        audio = resample::poly(&audio, 2, 1).into_iter().flat_map(|v| [v, v]).collect();
+        // Steps are rounded down, as libsndfile does, to get the same section as before.
+        audio = resample::poly(&audio, 2, 1).into_iter().map(|v| (v * 32768.).floor() / 32768.).flat_map(|v| [v, v]).collect();
         (rate, channels) = (44100, 2);
     }
     let mut writer = Writer::create(target, rate, channels, Format::Pcm16)?;
