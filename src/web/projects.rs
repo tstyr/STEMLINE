@@ -3,7 +3,7 @@
 //! An import never starts an analysis and never restores credentials.  Whatever is wrong with a
 //! file, the answer is the same.
 use super::{Error, Form, Reply, VERSION, blocking, created, file, jobs::{STEMS, add, detail}, karaoke::{MEDIA, check_background, melody}, refuse};
-use crate::{dsp::wav::{Format, Reader}, install::digest, karaoke::{audio::save_melody, settings::Settings}, model::{Invalid, Lax, dump, lyrics::Lyrics, music::Note, options::Options, parse, timeline::Timeline}, npz, paths, store};
+use crate::{dsp::wav::{Format, Reader}, install::{digest, digest_of}, karaoke::{audio::save_melody, settings::Settings}, model::{Invalid, Lax, dump, lyrics::Lyrics, music::Note, options::Options, parse, timeline::Timeline}, npz, paths, store};
 use anyhow::{Context, Result, ensure};
 use axum::{Router, extract::{Multipart, Path, Query, Request}, routing::{get, post}};
 use rusqlite::params;
@@ -78,7 +78,7 @@ async fn export(Path(id): Path<String>, Query(query): Query<HashMap<String, Stri
     file(archive.path(), "application/zip", Some("stemline-project.zip"), request).await
 }
 fn pack(id: &str, stems: bool) -> Result<NamedTempFile, Error> {
-    let _edit = store::EDIT.lock();
+    let edit = store::EDIT.lock();
     let (job, data) = detail(id)?;
     if job.status != "done" {
         return Err(refuse(409, "完了した解析を選択してください"));
@@ -122,7 +122,10 @@ fn pack(id: &str, stems: bool) -> Result<NamedTempFile, Error> {
         }
         project["karaoke"] = karaoke.into();
     }
-    project["sha256"] = names.iter().map(|name| Ok((name.clone(), digest(&folder.join(name))?.into()))).collect::<Result<Map<_, _>>>()?.into();
+    // Opened files keep their content when others replace them, so that nobody waits for the rest.
+    let mut files = names.into_iter().map(|name| Ok((File::open(folder.join(&name))?, name))).collect::<Result<Vec<_>>>()?;
+    drop(edit);
+    project["sha256"] = files.iter_mut().map(|(file, name)| Ok((name.clone(), digest_of(file)?.into()))).collect::<Result<Map<_, _>>>()?.into();
     let project = serde_json::to_vec(&project).context("project.json")?;
     if project.len() as u64 > LARGEST_DATA {
         return Err(refuse(413, "採譜候補が多すぎるためプロジェクト情報が32MBを超えています"));
@@ -130,19 +133,20 @@ fn pack(id: &str, stems: bool) -> Result<NamedTempFile, Error> {
     let exports = paths::data().join("project-exports");
     fs::create_dir_all(&exports)?;
     let mut target = tempfile::Builder::new().suffix(".zip").tempfile_in(exports)?;
-    write(target.as_file_mut(), &project, &names, &folder)?;
+    write(target.as_file_mut(), &project, files)?;
     if target.as_file().metadata()?.len() > LARGEST {
         return Err(refuse(413, "プロジェクトZIPが500MBを超えます。分離音声を含めずに保存してください"));
     }
     Ok(target)
 }
-fn write(target: &mut File, project: &[u8], names: &BTreeSet<String>, folder: &FilePath) -> Result<()> {
+fn write(target: &mut File, project: &[u8], files: Vec<(File, String)>) -> Result<()> {
     let mut archive = ZipWriter::new(target);
     archive.start_file("project.json", SimpleFileOptions::default())?;
     archive.write_all(project)?;
-    for name in names {
+    for (mut file, name) in files {
         archive.start_file(name, SimpleFileOptions::default())?;
-        std::io::copy(&mut File::open(folder.join(name))?, &mut archive)?;
+        file.rewind()?;
+        std::io::copy(&mut file, &mut archive)?;
     }
     archive.finish()?;
     Ok(())

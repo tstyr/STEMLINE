@@ -28,16 +28,21 @@ pub fn run(folder: &Path) -> Result<()> {
     }
     let Err(error) = runner::run(folder, &options) else { return Ok(()) };
     let error = if resources::is_memory(&error) || error.is::<resources::Limit>() {
-        if !folder.join("recovery.json").exists() {
-            resources::write_recovery(folder, &json!({"kind": "resource_limit", "automatic_retry": false, "cache_enabled": options["use_cache"] != false,
-                "message": "メモリ・作業容量が不足しています。保存済み工程は保持しています。区間を短くするかモデルを小さくして再実行してください。"}))?;
-        }
-        "メモリ・作業容量が不足しています。保存済み工程を保持しています。メモリ節約を有効にし、短い区間または小さいモデルで再実行してください。".to_owned()
+        shortage(folder, &options)?.to_owned()
     } else {
         format!("{error:#}")
     };
     println!("@@{}", json!({"error": error}));
     std::process::exit(1)
+}
+
+/// Offer to run the job again with less memory, and return the text for the user.
+pub fn shortage(folder: &Path, options: &Value) -> Result<&'static str> {
+    if !folder.join("recovery.json").exists() {
+        resources::write_recovery(folder, &json!({"kind": "resource_limit", "automatic_retry": false, "cache_enabled": options["use_cache"] != false,
+            "message": "メモリ・作業容量が不足しています。保存済み工程は保持しています。区間を短くするかモデルを小さくして再実行してください。"}))?;
+    }
+    Ok("メモリ・作業容量が不足しています。保存済み工程を保持しています。メモリ節約を有効にし、短い区間または小さいモデルで再実行してください。")
 }
 
 /// What this computer can run.

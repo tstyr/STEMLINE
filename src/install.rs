@@ -66,8 +66,10 @@ const FFMPEG: Package = Package {
 };
 
 pub fn digest(path: &Path) -> Result<String> {
+    digest_of(&mut File::open(path)?)
+}
+pub fn digest_of(file: &mut File) -> Result<String> {
     let mut hash = Sha256::new();
-    let mut file = File::open(path)?;
     let mut block = vec![0; 1 << 20];
     loop {
         let count = file.read(&mut block)?;

@@ -110,7 +110,9 @@ pub struct Body<T>(pub T);
 impl<T: Model, S: Send + Sync> FromRequest<S> for Body<T> {
     type Rejection = Error;
     async fn from_request(request: Request, _: &S) -> std::result::Result<Self, Error> {
-        let bytes = axum::body::to_bytes(request.into_body(), 256 << 20).await.map_err(|_| refuse(413, "送信内容が大きすぎます"))?;
+        // Anyone who reaches the server can send a login.
+        let limit = if request.uri().path() == "/api/session" { 4096 } else { 256 << 20 };
+        let bytes = axum::body::to_bytes(request.into_body(), limit).await.map_err(|_| refuse(413, "送信内容が大きすぎます"))?;
         let value: Value = serde_json::from_slice(&bytes).map_err(|e| Invalid::Shape(e.to_string()))?;
         Ok(Self(crate::model::parse(value)?))
     }
@@ -168,8 +170,15 @@ impl Form {
         self.files.remove(key).ok_or_else(|| Invalid::Shape(format!("{key}: ファイルがありません")).into())
     }
 }
-async fn text(field: Field<'_>) -> std::result::Result<String, Error> {
-    field.text().await.map_err(|e| refuse(400, e.body_text()))
+async fn text(mut field: Field<'_>) -> std::result::Result<String, Error> {
+    let mut out = Vec::new();
+    while let Some(chunk) = field.chunk().await.map_err(|e| refuse(400, e.body_text()))? {
+        out.extend(chunk);
+        if out.len() > 1 << 20 {
+            return Err(refuse(413, "送信内容が大きすぎます"));
+        }
+    }
+    String::from_utf8(out).map_err(|_| refuse(400, "文字コードが不正です"))
 }
 
 /// ZIP archive in memory.
@@ -225,14 +234,19 @@ fn routes() -> Router {
 
 /// Serve on this computer until interrupted.
 pub fn serve(port: u16) -> Result<()> {
-    store::prepare()?;
-    store::db()?.execute("UPDATE jobs SET status='interrupted', stage='サーバー再起動で中断しました。再実行できます' WHERE status='running'", [])?;
     tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build()?.block_on(async {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.with_context(|| format!("ポート {port} を使えません"))?;
+        // Only now, since another server may be working in this folder.
+        store::prepare()?;
+        store::db()?.execute("UPDATE jobs SET status='interrupted', stage='サーバー再起動で中断しました。再実行できます' WHERE status='running'", [])?;
         let worker = std::thread::spawn(queue::run);
         println!("STEMLINE: http://{}", listener.local_addr()?);
         let app = routes().into_make_service_with_connect_info::<std::net::SocketAddr>();
-        axum::serve(listener, app).with_graceful_shutdown(async { let _ = tokio::signal::ctrl_c().await; }).await?;
+        // Paused players keep their connections open, so nobody waits for them.
+        tokio::select! {
+            result = axum::serve(listener, app).into_future() => result?,
+            _ = tokio::signal::ctrl_c() => (),
+        }
         queue::shutdown();
         runs::shutdown();
         let _ = worker.join();

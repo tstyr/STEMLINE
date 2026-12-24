@@ -301,8 +301,8 @@ pub fn encode(work: &Path, request: &Request, mix: &Path, report: Report) -> Res
         let process = Process::start(command.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(fs::File::create(&log)?)).context("FFmpegを起動できませんでした")?;
         let mut input = process.child().stdin.take().context("FFmpegを起動できませんでした")?;
         let mut stage = Stage::new(scene, settings, typeface.as_deref(), image.is_some())?;
-        // One group of frames is drawn while the one before is encoded.
-        let group = rayon::current_num_threads();
+        // One group of frames is drawn while the one before is encoded.  Large ones hold fewer.
+        let group = rayon::current_num_threads().min((128 << 20) / (width * height * 4) as usize).max(1);
         let (sender, frames) = sync_channel::<Vec<Picture>>(1);
         std::thread::scope(|scope| {
             scope.spawn(move || {

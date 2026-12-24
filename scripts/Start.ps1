@@ -9,14 +9,15 @@ $running = $false
 $serverUrl = 'http://127.0.0.1:' + $Port
 try {
     $health = Invoke-RestMethod -Uri ($serverUrl + '/api/health') -TimeoutSec 2
-    if ($health.name -ne 'STEMLINE') { throw "Port $Port is used by a different app." }
-    $running = $true
-} catch {
-    if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
-        throw "Port $Port is already in use. Check the existing process."
-    }
+    $running = $health.name -eq 'STEMLINE'
+} catch { }
+if ($running -and $health.version -ne (& $program version)) {
+    throw "STEMLINE $($health.version) is still running on port $Port. Run scripts/Stop.ps1 and start again."
 }
 if (-not $running) {
+    if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+        throw "Port $Port is used by a different app."
+    }
     $env:STEMLINE_PORT = [string]$Port
     $stdoutPath = Join-Path $dataRoot 'server.stdout.log'
     $stderrPath = Join-Path $dataRoot 'server.stderr.log'

@@ -8,8 +8,8 @@
 
 解析履歴・編集・設定・取得済みのモデル（`.data`）と、Hugging Faceのログイン情報は、そのまま引き継ぎます。
 
-1. **更新する前に**、起動中のSTEMLINEを以前の `scripts\Stop.ps1` で停止します。更新後の `Stop.ps1` は、以前のPythonのサーバーを停止しません。
-2. 新しいファイルに更新します（`git pull`、または配布ZIPを同じフォルダーへ展開）。
+1. 新しいファイルに更新します（`git pull`、または配布ZIPを同じフォルダーへ展開）。
+2. 起動中のSTEMLINEを `scripts\Stop.ps1` で停止します。以前のPythonのサーバーも停止できます。
 3. `scripts\Setup.ps1` を実行します。ドラム・ベースの専門モデルを導入済みなら、その重みもそのまま使います。
 
 `.data\Start-Local.ps1` を使っている場合、`Start.ps1` への引数（`-Port`、`-NoBrowser`）は同じです。CUDA・ROCm用に設定した環境変数は、設定したままでも影響しません。

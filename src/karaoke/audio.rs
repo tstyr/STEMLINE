@@ -270,7 +270,9 @@ pub fn build(folder: &Path, work: &Path, request: &Request, report: Report) -> R
         let guide = match &mut external {
             Some(guide) => {
                 let gain = request.vst_guide_gain as f32;
-                let mut samples: Vec<f32> = stereo(guide, start, length)?.chunks_exact(2).map(|v| (v[0] + v[1]) / 2. * gain).collect();
+                // Some plugins return more channels than two.
+                let channels = guide.channels;
+                let mut samples: Vec<f32> = guide.read(start, length)?.chunks_exact(channels).map(|v| v.iter().sum::<f32>() / channels as f32 * gain).collect();
                 samples.resize(length, 0.);
                 samples
             }

@@ -44,6 +44,7 @@ AI推論には処理PCへのエンジン導入と、利用者自身によるHugg
 ## 帰宅後：処理PCで起動
 
 配布ZIP（`output/stemline-0.5.0.zip`、約8MB）をWindows 11 PCへコピー・展開します。ZIPには実行ファイルが入っているので、開発ツールは不要です。
+[Visual C++ 再頒布可能パッケージ](https://aka.ms/vs/17/release/vc_redist.x64.exe)がない場合は、`Setup.ps1` が案内します。
 認証情報はPCごとに作成します。`.data` を別PCへコピーしないでください。
 
 ```powershell

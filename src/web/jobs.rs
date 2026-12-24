@@ -52,7 +52,13 @@ pub fn detail(id: &str) -> Result<(Job, Map<String, Value>), Error> {
     }
     let folder = job.folder();
     if job.status == "done" {
-        out.insert("result".into(), store::read_json(&folder.join("result.json"))?);
+        let mut result = store::read_json(&folder.join("result.json"))?;
+        // Older versions could name a default that was not there.
+        let known = |name: &str| result["candidates"].get(name).is_some();
+        if let Some(first) = result["candidates"].as_object().and_then(|c| c.keys().next()).filter(|_| !known(result["default_candidate"].as_str().unwrap_or("direct"))).cloned() {
+            result["default_candidate"] = first.into();
+        }
+        out.insert("result".into(), result);
         for (name, path) in [("edited", "edited.json"), ("lyrics_edited", "lyrics_edited.json")] {
             if let Some(value) = store::read_optional(&folder.join(path))? {
                 out.insert(name.into(), value);

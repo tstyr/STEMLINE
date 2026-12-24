@@ -10,13 +10,32 @@ fn first(text: &str, count: usize) -> String {
     text.chars().take(count).collect()
 }
 
+/// A tag of the file, or else of its sound, in FFmpeg's description.  Chapters and embedded
+/// pictures have titles too.
+fn tag<'a>(described: &'a str, key: &str) -> Option<&'a str> {
+    let mut found = [None; 2];
+    let mut place = None;
+    for line in described.lines() {
+        let start = line.trim_start();
+        if start.starts_with("Input #") {
+            place = Some(0);
+        } else if start.starts_with("Chapter") || start.starts_with("Stream #") {
+            place = start.contains(": Audio:").then_some(1);
+        } else if let (Some(place), Some((name, value))) = (place, line.split_once(':')) {
+            if name.trim().eq_ignore_ascii_case(key) && !value.trim().is_empty() {
+                found[place].get_or_insert(value.trim());
+            }
+        }
+    }
+    found[0].or(found[1])
+}
+
 /// Title, artist, album and seconds.  Without tags, a name like `artist - title` is divided.
 pub fn track_metadata(path: &Path, name: &str) -> Map<String, Value> {
     let described = media::describe(path).unwrap_or_default();
     let mut found = Map::new();
     for key in ["title", "artist", "album"] {
-        let value = described.lines().filter_map(|l| l.split_once(':')).find(|(tag, _)| tag.trim().eq_ignore_ascii_case(key)).map_or("", |(_, v)| v.trim());
-        if !value.is_empty() {
+        if let Some(value) = tag(&described, key) {
             found.insert(key.into(), first(value, 180).into());
         }
     }
@@ -37,7 +56,7 @@ pub fn track_metadata(path: &Path, name: &str) -> Map<String, Value> {
 }
 
 fn get(path: &str, query: &[(&str, &str)], limit: u64) -> Result<ureq::http::Response<ureq::Body>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent("STEMLINE/0.4 (https://github.com/tstyr/STEMLINE)")
+    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent(concat!("STEMLINE/", env!("CARGO_PKG_VERSION"), " (https://github.com/tstyr/STEMLINE)"))
         .timeout_global(Some(Duration::from_secs(limit))).max_redirects(0).http_status_as_error(false).build().into();
     Ok(agent.get(format!("https://lrclib.net/api/{path}")).query_pairs(query.iter().copied()).call()?)
 }
@@ -127,6 +146,13 @@ fn results(found: &Value, seconds: Option<f64>) -> Result<Vec<Value>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn titles_of_pictures_and_chapters_are_not_the_song() {
+        let file = "Input #0, mp3, from 'x':\n  Metadata:\n    artist          : 歌手\n  Duration: 00:00:01.00\n  Chapters:\n    Chapter #0:0: start 0.0, end 1.0\n      Metadata:\n        title           : 序章\n\
+            \x20 Stream #0:0: Audio: mp3, 44100 Hz\n    Metadata:\n      TITLE           : 曲: 名\n  Stream #0:1: Video: png (attached pic)\n    Metadata:\n      title           : 表紙\n      album           : 表紙";
+        assert_eq!((tag(file, "title"), tag(file, "artist"), tag(file, "album")), (Some("曲: 名"), Some("歌手"), None));
+    }
 
     #[test]
     fn lyrics_must_belong_to_the_same_recording() {

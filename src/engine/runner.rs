@@ -78,7 +78,10 @@ pub fn run(folder: &Path, stored: &Value) -> Result<()> {
     };
     if lyrics_wanted {
         let settings: Map<String, Value> = stored.as_object().into_iter().flatten().filter(|(name, _)| name.starts_with("lyrics_")).map(|(k, v)| (k.clone(), v.clone())).collect();
-        let settings = json!({"options": settings, "clip_start": stored["start"], "device": run.device_name()});
+        let mut settings = json!({"options": settings, "clip_start": stored["start"], "device": run.device_name()});
+        if options.lyrics_source == "vocals" {
+            settings["vocals_sha256"] = digest(&folder.join("stem_vocals.wav"))?.into();
+        }
         let found = match cache.get("lyrics", &settings) {
             Some(found) => found,
             None => {
@@ -156,7 +159,8 @@ impl Run<'_> {
             candidates.insert("direct".into(), json!({"label": "歌詞のみ", "notes": []}));
         }
         let direct = options.mode == "direct";
-        let default = if candidates.contains_key("auto") { "auto" } else if candidates.contains_key("band") && !direct { "band" } else if midi && !direct { "separated" } else { "direct" };
+        let order = if direct { ["auto", "direct", "band", "separated"] } else { ["auto", "band", "separated", "direct"] };
+        let default = order.into_iter().find(|name| candidates.contains_key(*name)).context("採譜候補がありません")?;
         let separation = need_stems.then(|| {
             let mut settings = json!(separation::Settings::preset(&options.separation_quality, None));
             settings["window_seconds"] = self.plan["separation_window_seconds"].clone();

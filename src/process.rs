@@ -15,7 +15,10 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
 }
 /// This program with other arguments.
 pub fn own() -> Result<Command> {
-    Ok(command(std::env::current_exe().context("実行ファイルの場所を取得できません")?))
+    let mut command = command(std::env::current_exe().context("実行ファイルの場所を取得できません")?);
+    // Relative paths would mean something else in the program folder.
+    command.env("STEMLINE_ROOT", paths::root()).env("STEMLINE_DATA", paths::data());
+    Ok(command)
 }
 
 pub struct Process {

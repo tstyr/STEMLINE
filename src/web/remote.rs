@@ -60,7 +60,9 @@ struct Service {
 impl Service {
     fn new(provider: &str, limit: Duration) -> Result<Self> {
         let (url, key) = configuration(provider)?;
-        let agent = ureq::Agent::config_builder().user_agent("STEMLINE").timeout_connect(Some(Duration::from_secs(10))).timeout_global(Some(limit))
+        let agent = ureq::Agent::config_builder().user_agent("STEMLINE").timeout_connect(Some(Duration::from_secs(10)))
+            // Not for the whole request: audio can take minutes over a slow line, and must arrive once.
+            .timeout_per_read(Some(limit)).timeout_per_write(Some(limit))
             .max_redirects(0).max_redirects_will_error(false).http_status_as_error(false).build().into();
         Ok(Self { agent, url, key })
     }

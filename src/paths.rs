@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 /// Folder with `web/` and `scripts/`: `STEMLINE_ROOT`, or the closest one above the program.
 pub fn root() -> PathBuf {
     if let Some(root) = std::env::var_os("STEMLINE_ROOT") {
-        return root.into();
+        return absolute(root.into());
     }
     let program = std::env::current_exe().unwrap_or_default();
     let here = std::env::current_dir().unwrap_or_default();
@@ -12,7 +12,10 @@ pub fn root() -> PathBuf {
 }
 
 pub fn data() -> PathBuf {
-    std::env::var_os("STEMLINE_DATA").map_or_else(|| root().join(".data"), PathBuf::from)
+    std::env::var_os("STEMLINE_DATA").map_or_else(|| root().join(".data"), |data| absolute(data.into()))
+}
+fn absolute(path: PathBuf) -> PathBuf {
+    std::path::absolute(&path).unwrap_or(path)
 }
 
 pub fn runtime() -> PathBuf {

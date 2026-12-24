@@ -13,6 +13,8 @@ if (Test-Path -LiteralPath 'Cargo.toml') {
         catch { throw 'stemline.exe is in use. Run scripts/Stop.ps1 and try again.' }
     } elseif (-not (Test-Path -LiteralPath $program)) {
         throw 'Building STEMLINE needs Rust. Install it with: winget install --id Rustlang.Rustup -e; then reopen PowerShell. A package made by Make-Package.ps1 already contains the program.'
+    } else {
+        Write-Warning 'Rust was not found, so stemline.exe was not rebuilt from these sources.'
     }
 }
 & (Join-Path $PSScriptRoot 'Install-Engine.ps1')

@@ -52,11 +52,15 @@ fn main() -> Result<()> {
             let port = options(&args[1..])?.remove("port").map(|p| p.parse()).transpose().context("--port は番号で指定してください")?;
             web::serve(port.unwrap_or_else(web::port))
         }
+        Some("version") => {
+            println!("{}", web::VERSION);
+            Ok(())
+        }
         Some("run-job") => engine::run(folder()?),
         Some("run-karaoke") => karaoke::worker::main(folder()?),
         Some("run-tones") => tone::search::run(folder()?),
         Some("run-demo") => tone::demo::run(folder()?),
         Some("run-export") => performance::run(folder()?),
-        _ => bail!("使い方: stemline serve | install | login | check"),
+        _ => bail!("使い方: stemline serve | install | login | check | version"),
     }
 }

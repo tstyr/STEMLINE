@@ -70,7 +70,7 @@ fn totals(db: &Connection, exclude: Option<&str>) -> Result<(f64, i64, i64), Err
             total += if *recorded == this_month { amount.unwrap_or(0.) } else { 0. };
             continue;
         }
-        let state = remote::state(&store::folder(&id)).unwrap_or(None).unwrap_or(Value::Null);
+        let state = remote::state(&store::folder(&id))?.unwrap_or(Value::Null);
         let submitted = state["submission_started"] == true || state["id"].as_str().is_some_and(|s| !s.is_empty());
         // Local cancellation does not prove that the provider stopped or did not charge.
         let retained = submitted || waiting || status == "interrupted";

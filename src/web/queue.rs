@@ -1,6 +1,6 @@
 //! Runs queued analyses one after another in a separate process.
 use super::{remote, runs};
-use crate::{engine::saved, model::{Model, lyrics::Lyrics, music::Note, parse}, process::{self, Process}, store::{self, Job, now}};
+use crate::{engine::{saved, shortage}, model::{Model, lyrics::Lyrics, music::Note, parse}, process::{self, Process}, store::{self, Job, now}};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
@@ -35,7 +35,10 @@ pub fn run() {
     while !STOP.load(Ordering::Relaxed) {
         std::thread::sleep(Duration::from_millis(300));
         match next() {
-            Ok(Some(id)) => finish(&id, work(&id)),
+            Ok(Some(id)) => {
+                let result = std::panic::catch_unwind(|| work(&id)).unwrap_or_else(|_| Err(anyhow!("処理中に内部エラーが発生しました")));
+                finish(&id, result);
+            }
             Ok(None) => (),
             Err(error) => {
                 eprintln!("解析キューを読み込めませんでした: {error:?}");
@@ -73,9 +76,12 @@ fn work(id: &str) -> Result<Option<&'static str>> {
             None => return Ok(None),
         }
     } else {
-        remote::run(id, &job.options, |progress, stage| {
+        let result = remote::run(id, &job.options, |progress, stage| {
             let _ = store::db().and_then(|db| Ok(db.execute("UPDATE jobs SET progress=?, stage=? WHERE id=? AND status='running'", params![progress, stage, id])?));
-        }, || STOP.load(Ordering::Relaxed) || Job::status(id).is_ok_and(|s| s != "running"))?
+        }, || STOP.load(Ordering::Relaxed) || Job::status(id).is_ok_and(|s| s != "running"))?;
+        // Paid for, so it is kept even if it fails the checks below.
+        store::write_json(&folder.join("result.json"), &result)?;
+        result
     };
     if Job::status(id)? != "running" {
         return Ok(None);
@@ -93,9 +99,9 @@ fn work(id: &str) -> Result<Option<&'static str>> {
 /// Check a result and cut notes that reach into the padding after the audio.
 fn tidy(result: &mut Value, duration: f64) -> Result<()> {
     for candidate in result["candidates"].as_object_mut().context("採譜結果の形式が不正です")?.values_mut() {
-        let notes = candidate["notes"].as_array_mut().context("採譜結果の形式が不正です")?;
+        let notes = candidate.get_mut("notes").and_then(Value::as_array_mut).context("採譜結果の形式が不正です")?;
         ensure!(notes.len() <= 100_000, "ノート数が上限を超えました");
-        let kept: Vec<Note> = std::mem::take(notes).into_iter().filter(|n| n["start"].as_f64().is_some_and(|s| (0. ..duration).contains(&s))).map(|mut n| {
+        let kept: Vec<Note> = std::mem::take(notes).into_iter().filter(|n| n.is_object() && n["start"].as_f64().is_some_and(|s| (0. ..duration).contains(&s))).map(|mut n| {
             n["end"] = n["end"].as_f64().unwrap_or(0.).min(duration).into();
             Ok(parse(n)?)
         }).collect::<Result<_>>()?;
@@ -158,6 +164,10 @@ fn local(id: &str, options: &Value, folder: &Path) -> Result<Option<Value>> {
         ensure!(path.is_file(), "{}", if errors.is_empty() { "エンジンが結果を返さず終了しました".into() } else { errors.join("\n") });
         return store::read_json(&path).map(Some);
     }
+    // Rust ends a process at once when an allocation fails.
+    if errors.iter().any(|e| e.starts_with("memory allocation of ")) {
+        errors = vec![shortage(folder, options)?.into()];
+    }
     let Some(mut result) = saved(folder, options) else {
         bail!("{}", if errors.is_empty() { "エンジンが終了しました".into() } else { errors.join("\n") });
     };
@@ -166,7 +176,6 @@ fn local(id: &str, options: &Value, folder: &Path) -> Result<Option<Value>> {
 }
 /// Remove working folders that a stopped karaoke process left behind.
 pub fn clean(folder: &Path) {
-
     for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         if ["separation-", "production-", "pitch-"].iter().any(|p| name.starts_with(p)) && entry.path().is_dir() {
@@ -195,5 +204,23 @@ fn finish(id: &str, outcome: Result<Option<&'static str>>) {
     })();
     if let Err(error) = saved {
         eprintln!("解析の状態を保存できませんでした ({:.0}): {error:?}", now());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn results_of_other_programs_are_refused_not_trusted() {
+        for bad in [json!([]), json!("x"), json!(null), json!({}), json!({"notes": 3}), json!({"notes": [{"start": 1, "end": 2}]})] {
+            assert!(tidy(&mut json!({"candidates": {"direct": bad}}), 10.).is_err(), "{bad}");
+        }
+        assert!(tidy(&mut json!({}), 10.).is_err());
+        let note = |start: f64, end: f64| json!({"instrument": "electric_bass", "pitch": 40, "start": start, "end": end, "velocity": 80});
+        let mut result = json!({"candidates": {"direct": {"label": "x", "notes": [7, note(1., 12.), note(11., 12.)]}}});
+        tidy(&mut result, 10.).unwrap();
+        let notes = result["candidates"]["direct"]["notes"].as_array().unwrap();
+        assert_eq!((notes.len(), &notes[0]["end"]), (1, &json!(10.)));
     }
 }

@@ -18,7 +18,7 @@ impl std::error::Error for Limit {}
 pub fn is_memory(error: &anyhow::Error) -> bool {
     let text = format!("{error:#}");
     // E_OUTOFMEMORY and ERROR_COMMITMENT_LIMIT, as DirectML and Windows report them.
-    ["8007000E", "8007000e", "os error 1455", "Not enough memory", "bad allocation", "out of memory"].iter().any(|m| text.contains(m))
+    ["8007000E", "8007000e", "os error 1455", "Not enough memory", "bad allocation", "out of memory", "Failed to allocate memory"].iter().any(|m| text.contains(m))
 }
 /// Whether the GPU gave up in a way that the CPU would not.
 pub fn is_gpu_failure(error: &anyhow::Error) -> bool {
