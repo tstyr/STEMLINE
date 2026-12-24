@@ -9,13 +9,16 @@ mod media;
 mod model;
 mod models;
 mod nn;
+mod npz;
 mod paths;
 mod process;
+mod review;
 mod scores;
 mod selection;
 mod separation;
 mod specialists;
 mod store;
+mod tablature;
 mod web;
 
 use anyhow::{Context, Result, bail};

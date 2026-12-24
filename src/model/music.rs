@@ -46,7 +46,7 @@ pub struct Note {
 fn loudness() -> i64 {
     80
 }
-fn compact<S: Serializer>(value: &Option<Articulation>, out: S) -> Result<S::Ok, S::Error> {
+pub fn compact<S: Serializer>(value: &Option<Articulation>, out: S) -> Result<S::Ok, S::Error> {
     value.as_ref().map(Articulation::compact).serialize(out)
 }
 impl Model for Note {
