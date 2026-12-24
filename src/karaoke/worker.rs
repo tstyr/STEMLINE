@@ -285,3 +285,43 @@ pub fn main(work: &Path) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognized_part_replaces_the_lines_there() {
+        let lyrics = |segments: Value| parse::<Lyrics>(json!({"mode": "align", "language": "ja", "model": "test", "source": "vocals", "segments": segments})).unwrap();
+        let existing = lyrics(json!([{"start": 0.1, "end": 0.4, "text": "前"}, {"start": 0.8, "end": 1, "text": "古い"}, {"start": 1.25, "end": 2, "text": "後"}]));
+        let found = lyrics(json!([{"start": 0.125, "end": 0.25, "text": "次", "words": [{"start": 0.125, "end": 0.25, "text": "次"}]}]));
+        let merged = merge(Some(&existing), found, (0.75, 1.25), 0.75).unwrap();
+        assert_eq!(merged.segments.iter().map(|l| (&*l.text, l.start)).collect::<Vec<_>>(), [("前", 0.1), ("次", 0.875), ("後", 1.25)]);
+        assert_eq!((merged.segments[1].words[0].end, merged.edited), (1., true));
+    }
+
+    #[test]
+    fn another_attempt_keeps_what_is_finished() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path();
+        for name in ["audio", "stem_vocals", "stem_bass", "stem_drums", "stem_other"] {
+            let mut file = Writer::create(&folder.join(format!("{name}.wav")), 44100, 2, wav::Format::Pcm16).unwrap();
+            file.write(&[0.1; 8820]).unwrap();
+            file.finish().unwrap();
+        }
+        let (root, work) = (folder.join("karaoke"), folder.join("run"));
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir(&work).unwrap();
+        let notes: Vec<Note> = serde_json::from_value(json!([{"instrument": "voice", "pitch": 69, "start": 0.01, "end": 0.08}])).unwrap();
+        save_melody(&root, &notes, "f0").unwrap();
+        store::write_json(&root.join("lyrics.json"), &json!({"segments": [{"start": 0.02, "end": 0.09, "text": "風"}]})).unwrap();
+        let mut attempt = || {
+            let result = produce(folder, &work, Request { duration: 0.1, ..Request::default() }, &mut |_, _| ()).unwrap();
+            assert_eq!(result["issues"], json!([]));
+            let audio = fs::read_dir(root.join("audio")).unwrap().flatten().flat_map(|e| fs::read_dir(e.path()).unwrap().flatten()).map(|e| e.path());
+            audio.chain([root.join("melody.json")]).map(|path| (fs::metadata(&path).unwrap().modified().unwrap(), path)).collect::<Vec<_>>()
+        };
+        let first = attempt();
+        assert_eq!((first.len(), attempt()), (4, first));
+    }
+}

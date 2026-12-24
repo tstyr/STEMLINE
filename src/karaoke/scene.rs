@@ -166,3 +166,40 @@ impl Scene {
         Self { pages: pages(&notes, &lines, window, duration), notes, lines, layout: layout() }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::parse;
+
+    fn lyrics(segments: Value) -> Lyrics {
+        parse(json!({"mode": "align", "language": "en", "model": "manual", "source": "vocals", "segments": segments})).unwrap()
+    }
+
+    #[test]
+    fn characters_follow_the_times_of_their_words() {
+        let mut line = json!({"text": "歌声", "start": 0.3, "end": 1.1, "words": [{"text": "歌声", "start": 0.5, "end": 0.75}]});
+        let times = |line: &Value| glyphs(&lyrics(json!([line])).segments[0]).iter().map(|g| (g.1, g.2)).collect::<Vec<_>>();
+        assert_eq!(times(&line), [(0.5, 0.625), (0.625, 0.75)]);
+        // Words of another text do not count.
+        line["text"] = "新声".into();
+        assert_eq!(times(&line)[0].0, 0.3);
+        // Without known times a line is painted at once, at its end.
+        (line["word_timing"], line["needs_review"], line["words"]) = ("none".into(), true.into(), json!([]));
+        assert_eq!(times(&line), [(1.1, 1.1); 2]);
+    }
+
+    #[test]
+    fn long_lines_and_songs_are_divided_where_singers_breathe() {
+        let text = "夜明けの風がとても静かに吹いている。遠くの街の明かりを数えて帰ろう";
+        let lyrics = lyrics(json!([{"text": text, "start": 1, "end": 8}, {"text": "約束", "ruby": "やくそく", "start": 8.3, "end": 9.3}]));
+        let note = |start: f64, end: f64| Note { start, end, ..serde_json::from_value(json!({"instrument": "voice", "pitch": 65, "start": 0, "end": 1})).unwrap() };
+        let scene = Scene::new(&[note(6.03, 6.7), note(1.1, 1.7)], Some(&lyrics), 6., 15.);
+        assert_eq!(scene.lines.iter().map(|l| &*l.text).collect::<Vec<_>>(), [&text[..54], &text[54..], "約束"]
+);
+        assert_eq!((scene.lines[0].end, &scene.lines[2].readings), (scene.lines[1].start, &vec![(0, 2, "やくそく".to_owned())]));
+        assert_eq!((scene.notes[0].start, scene.pages[0]), (1.1, (0., 6.03 - 0.12)));
+        assert!(scene.pages.windows(2).all(|p| p[0].1 == p[1].0) && scene.pages.last().unwrap().1 >= 15.);
+
+    }
+}

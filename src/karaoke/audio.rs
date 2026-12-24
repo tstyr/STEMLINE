@@ -297,3 +297,43 @@ pub fn build(folder: &Path, work: &Path, request: &Request, report: Report) -> R
     [guide_file, backing_file, mix_file].into_iter().try_for_each(Writer::finish)?;
     names.iter().try_for_each(|name| store::replace(&work.join(format!("{name}.tmp.wav")), &work.join(format!("{name}.wav"))))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::karaoke::settings::audio_key;
+
+    #[test]
+    fn both_accompaniments_stay_aligned_with_the_original() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path();
+        for (name, peak) in [("audio", 0.4), ("stem_vocals", 0.15), ("stem_drums", 0.15), ("stem_bass", 0.06), ("stem_other", 0.04)] {
+            let mut samples = vec![0f32; 88200];
+            samples[17400..17402].fill(peak);
+            let mut file = Writer::create(&folder.join(format!("{name}.wav")), 44100, 2, Format::Float32).unwrap();
+            file.write(&samples).unwrap();
+            file.finish().unwrap();
+        }
+        let note = |pitch: i64, start: f64, end: f64| serde_json::from_value::<Note>(json!({"instrument": "voice", "pitch": pitch, "start": start, "end": end})).unwrap();
+        let mut request = Request { notes: vec![note(69, 0.31, 0.68)], ..Request::default() };
+        let mut mixes = Vec::new();
+        for method in ["sum", "subtract"] {
+            request.settings.backing = method.into();
+            build(folder, folder, &request, &mut |_, _| ()).unwrap();
+            let read = |name: &str| Reader::open(&folder.join(name)).unwrap().read(0, 44100).unwrap();
+            let mix = read("mix.wav");
+            assert_eq!(mix.iter().step_by(2).enumerate().filter(|(_, v)| **v > 0.2).map(|(i, _)| i).collect::<Vec<_>>(), [8700]);
+            let sounding = read("guide.wav").iter().position(|v| *v != 0.).unwrap();
+            assert!((13671..13680).contains(&sounding), "{sounding}");
+            mixes.push(mix);
+        }
+        assert!(mixes[0].iter().zip(&mixes[1]).all(|(a, b)| (a - b).abs() < 1. / 32767.));
+
+        let key = |request: &Request| audio_key(folder, &request.settings, &request.notes, &[]).unwrap();
+        let before = key(&request);
+        request.settings.accent = "#123456".into();
+        assert_eq!(key(&request), before);
+        request.notes = vec![note(72, 0.48, 0.77)];
+        assert_ne!(key(&request), before);
+    }
+}

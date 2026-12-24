@@ -175,3 +175,49 @@ impl Picture {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shapes_cover_the_same_pixels_as_in_earlier_videos() {
+        let mut picture = Picture::new(15, 19, 3, *b".  .");
+        picture.rounded([1, 1, 13, 9], 3, *b"o  .", Some((*b"#  .", 1)));
+        picture.rounded([0, 11, 8, 17], 5, *b"o  .", Some((*b"#  .", 2)));
+        picture.arrow([10, 14, 12], (12, 17), *b"v  .");
+        let rows: Vec<String> = picture.data.chunks(45).map(|row| row.iter().step_by(3).map(|v| *v as char).collect()).collect();
+        assert_eq!(rows, [
+            "...............",
+            "...#########...",
+            "..#ooooooooo#..",
+            ".#ooooooooooo#.",
+            ".#ooooooooooo#.",
+            ".#ooooooooooo#.",
+            ".#ooooooooooo#.",
+            ".#ooooooooooo#.",
+            "..#ooooooooo#..",
+            "...#########...",
+            "...............",
+            "..#####........",
+            ".#######..vvvvv",
+            "##ooooo##.vvvvv",
+            "##ooooo##..vvv.",
+            "##ooooo##..vvv.",
+            ".#######....v..",
+            "..#####.....v..",
+            "...............",
+        ]);
+    }
+
+    #[test]
+    fn opacity_of_layers_adds_up() {
+        let mut layer = Picture::new(1, 1, 4, [0; 4]);
+        layer.ink(&Mask { width: 1, height: 1, data: vec![128], ..Mask::default() }, [200, 100, 0, 255]);
+        assert_eq!(layer.data, [200, 100, 0, 128]);
+        let (mut solid, mut clear) = (Picture::new(2, 1, 3, [0, 0, 100, 255]), Picture::new(1, 1, 4, [0, 0, 100, 128]));
+        solid.paste(&layer, [0, 0, 1, 1], 1, 0);
+        clear.paste(&layer, [0, 0, 1, 1], 0, 0);
+        assert_eq!((solid.data, clear.data), (vec![0, 0, 100, 100, 50, 50], vec![134, 67, 33, 192]));
+    }
+}

@@ -239,3 +239,28 @@ pub fn by_255(product: u32) -> u8 {
     let sum = product + 128;
     ((sum + (sum >> 8)) >> 8) as u8
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pen_rounds_corners_and_narrows_holes() {
+        let square = |at: f32, size: f32, clockwise: bool| {
+            let corners = [(at, at), (at, at + size), (at + size, at + size), (at + size, at)];
+            if clockwise { corners.to_vec() } else { corners.into_iter().rev().collect() }
+        };
+        let mut glyph = Outline::default();
+        for corners in [square(0., 20., true), square(4., 12., false)] {
+            glyph.move_to(corners[0].0, corners[0].1);
+            corners[1..].iter().for_each(|c| glyph.line_to(c.0, c.1));
+        }
+        let mask = glyph.stroked(4.).mask();
+        assert_eq!((mask.left, mask.top, mask.width, mask.height), (-4, -24, 28, 28));
+        let at = |x: usize, y: usize| mask.data[y * 28 + x];
+        assert_eq!((at(0, 0), at(14, 0), at(0, 14), at(11, 14), at(12, 14), at(15, 14), at(16, 14)), (0, 255, 255, 255, 0, 0, 255));
+        assert_eq!((mask.data.iter().filter(|v| **v == 0).count(), at(1, 1)), (20, at(26, 26)));
+
+
+    }
+}
