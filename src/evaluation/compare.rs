@@ -18,6 +18,14 @@ pub fn main(args: Args) -> Result<()> {
     Ok(())
 }
 
+/// Range that holds 95 % of the mean gains if the songs are drawn again at random.
+fn interval(gains: &[f64], samples: usize) -> [f64; 2] {
+    // `numpy.random.default_rng(SEED)`
+    let mut random = Generator::with(0xc234714d5769893fbcb259c6c56c13df, 0x962c7f461f377f3bd6bce745303f9b7d);
+    let means: Vec<f64> = (0..samples).map(|_| mean(&gains.iter().map(|_| gains[random.below(gains.len())]).collect::<Vec<_>>())).collect();
+    [quantile(&means, 0.025), quantile(&means, 0.975)]
+}
+
 fn evaluate(path: &Path, samples: usize) -> Result<Value> {
     let manifest = store::read_json(path)?;
     let folder = path.parent().context("ファイルの場所が不正です")?;
@@ -51,10 +59,7 @@ fn evaluate(path: &Path, samples: usize) -> Result<Value> {
         rows.push(row);
         deltas.push(quality[1] - quality[0]);
     }
-    // Which gain would other songs of this kind show?  `numpy.random.default_rng(SEED)`
-    let mut random = Generator::with(0xc234714d5769893fbcb259c6c56c13df, 0x962c7f461f377f3bd6bce745303f9b7d);
-    let bootstrap: Vec<f64> = (0..samples).map(|_| mean(&deltas.iter().map(|_| deltas[random.below(deltas.len())]).collect::<Vec<_>>())).collect();
-    let interval = [quantile(&bootstrap, 0.025), quantile(&bootstrap, 0.975)];
+    let interval = interval(&deltas, samples);
     let regressions: Vec<&String> = parts.iter().filter(|(_, ([baseline, candidate], appearances))| {
         baseline[1] >= 100 && *appearances >= 3 && f1(*candidate) < f1(*baseline) - 0.02 - 1e-12
     }).map(|(name, _)| name).collect();
@@ -76,4 +81,34 @@ fn evaluate(path: &Path, samples: usize) -> Result<Value> {
         "automatic_output_declared": automatic, "public_web_baseline_declared": web, "automatic_metric_gate_pass": pass,
         "final_goal_achieved": false,
         "limitations": ["公開Webサービス出力の出所と音源分割は利用者の記録に依存します", "編集時間と処理PCの実機試験は別途必要です", "CC64のペダル効果は展開しません"]}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{music::midi, parse, timeline::Timeline};
+
+    #[test]
+    fn the_interval_repeats_numpy() {
+        let gains: Vec<f64> = (0..9).map(|i| (i * i) as f64 * 0.013 - 0.7).collect();
+        assert_eq!(interval(&gains, 500), [-0.5844444444444444, -0.20405000000000043]);
+    }
+
+    #[test]
+    fn a_synthetic_success_is_not_the_goal() {
+        let folder = tempfile::tempdir().unwrap();
+        for (name, pitch) in [("truth.mid", 60), ("bad.mid", 70)] {
+            let note: Note = parse(json!({"instrument": "acoustic_piano", "pitch": pitch, "start": 0.5, "end": 1.5})).unwrap();
+            fs::write(folder.path().join(name), midi(&[note], &Timeline::default(), None)).unwrap();
+        }
+        let songs: Vec<Value> = (0..3).map(|i| json!({"id": format!("synthetic-{i}"), "reference": "truth.mid", "baseline": "bad.mid", "candidate": "truth.mid"})).collect();
+        let manifest = json!({"baseline": {"source": "https://muscriptor.kyutai.org/"}, "candidate": {"kind": "automatic"}, "songs": songs});
+        let path = folder.path().join("songs.json");
+        fs::write(&path, manifest.to_string()).unwrap();
+        let report = evaluate(&path, 100).unwrap();
+        assert_eq!((&report["onset_micro_f1_gain"], &report["paired_song_f1_delta_95ci"]), (&json!(1.), &json!([1., 1.])));
+        assert!(report["public_web_baseline_declared"] == true && report["automatic_output_declared"] == true);
+        // Fewer than 20 songs.
+        assert!(report["automatic_metric_gate_pass"] == false && report["final_goal_achieved"] == false);
+    }
 }

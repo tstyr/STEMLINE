@@ -170,3 +170,60 @@ fn analyse(folder: &Path, options: &Value) -> Result<(Value, f64)> {
     ensure!(done, "推論失敗: {} を実機で確認してください", folder.join("engine.log").display());
     Ok((store::read_json(&folder.join("result.json"))?, seconds))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{music, parse, timeline::Timeline};
+    use serde_json::json;
+
+    fn read(data: &[u8]) -> Result<Vec<(String, i64, f64, f64)>> {
+        let file = tempfile::NamedTempFile::new()?;
+        fs::write(file.path(), data)?;
+        let rounded = |seconds: f64| (seconds * 1000.).round() / 1000.;
+        Ok(notes(file.path())?.into_iter().map(|n| (n.instrument, n.pitch, rounded(n.start), rounded(n.end))).collect())
+    }
+
+    #[test]
+    fn times_follow_the_tempo_of_all_tracks() {
+        let (mut head, mut part) = (smf::Track::default(), smf::Track::default());
+        head.meta(0, 0x51, &smf::tempo(120.));
+        head.meta(480, 0x51, &smf::tempo(60.));
+        // The pedal does not lengthen notes, and a second attack without velocity ends the first.
+        part.message(0, &[0xb0, 64, 127]);
+        part.message(480, &[0x90, 60, 90]);
+        part.message(960, &[0x90, 60, 0]);
+        part.message(960, &[0x99, 36, 90]);
+        part.message(960, &[0x89, 36, 0]);
+        let data = smf::file(1, 480, vec![head, part]);
+        assert_eq!(read(&data).unwrap(), [("acoustic_piano".into(), 60, 0.5, 1.5), ("drums".into(), 36, 1.5, 1.5)]);
+        assert!(read(&data[..data.len() - 6]).is_err());
+        assert!(read(&smf::file(2, 480, Vec::new())).unwrap_err().to_string().starts_with("SMPTE"));
+        assert!(read(&smf::file(1, 0xe728, Vec::new())).unwrap_err().to_string().starts_with("SMPTE"));
+    }
+
+    #[test]
+    fn reads_what_the_program_writes() {
+        let note = |instrument: &str, pitch, start, end| parse::<Note>(json!({"instrument": instrument, "pitch": pitch, "start": start, "end": end})).unwrap();
+        // More instruments than channels, an overlap that is cut, and a program without a name.
+        let mut written: Vec<Note> = music::instruments().map(|name| note(name, 40, 0.5, 1.5)).collect();
+        written.extend([note("voice", 60, 0., 2.), note("voice", 60, 1., 3.), note("program_100", 50, 3., 4.)]);
+        let timeline: Timeline = parse(json!({"bpm": 73})).unwrap();
+        let mut found = read(&music::midi(&written, &timeline, None)).unwrap();
+        found.iter_mut().for_each(|n| (n.2, n.3) = ((n.2 * 100.).round() / 100., (n.3 * 100.).round() / 100.));
+        let mut expected: Vec<_> = music::instruments().map(|name| (name.to_owned(), 40, 0.5, 1.5)).collect();
+        expected.extend([("voice".into(), 60, 0., 1.), ("voice".into(), 60, 1., 3.), ("gm_100".into(), 50, 3., 4.)]);
+        let sorted = |mut notes: Vec<(String, i64, f64, f64)>| { notes.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.total_cmp(&b.2))); notes };
+        assert_eq!(sorted(found), sorted(expected));
+    }
+
+    #[test]
+    fn options_are_checked() {
+        let parse = |line: &str| Args::parse(&line.split(' ').map(str::to_owned).collect::<Vec<_>>(), "output= qualities* specialists");
+        let args = parse("--specialists songs.json --qualities fast quality --output x").unwrap();
+        assert!(args.has("specialists") && args.path("").unwrap().ends_with("songs.json") && args.path("output").unwrap().ends_with("x"));
+        assert_eq!(args.choices("qualities", &["fast", "quality"], &[]).unwrap(), ["fast", "quality"]);
+        assert!(args.choice("qualities", &["fast"], "fast").is_err());
+        assert!(parse("--unknown").is_err() && parse("songs.json --output").is_err() && parse("a b").unwrap().path("").is_err());
+    }
+}
