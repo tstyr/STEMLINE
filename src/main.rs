@@ -9,6 +9,7 @@ mod media;
 mod model;
 mod models;
 mod nn;
+mod npz;
 mod paths;
 mod process;
 mod scores;
@@ -16,6 +17,7 @@ mod selection;
 mod separation;
 mod specialists;
 mod store;
+mod vst;
 mod web;
 
 use anyhow::{Context, Result, bail};
@@ -32,7 +34,10 @@ fn options(args: &[String]) -> Result<BTreeMap<String, String>> {
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        Some("install") => install::runtime(&mut |line| println!("{line}")),
+        Some("install") => {
+            install::runtime(&mut |line| println!("{line}"))?;
+            karaoke::readings::install(&mut |line| println!("{line}"))
+        }
         Some("check") => {
             nn::load(&paths::runtime())?;
             check::run(options(&args[1..])?)
@@ -42,6 +47,7 @@ fn main() -> Result<()> {
             web::serve(port.unwrap_or_else(web::port))
         }
         Some("run-job") => engine::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
+        Some("run-karaoke") => karaoke::worker::main(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("lab") => lab(&args[1..]),
         _ => bail!("使い方: stemline serve | install | check"),
     }

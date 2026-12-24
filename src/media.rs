@@ -28,23 +28,26 @@ pub fn name(upload: &Upload) -> Result<(String, String), web::Error> {
     Ok((name.chars().take(180).collect(), suffix))
 }
 
-/// Seconds of a file whose length the browser cannot read.
-pub fn duration(path: &Path) -> Result<Option<f64>> {
+/// Length, tags and streams of a file as FFmpeg describes them.
+pub fn describe(path: &Path) -> Result<String> {
     let (_, _, text) = process::output(process::command(ffmpeg()?).args(["-nostdin", "-hide_banner", "-i"]).arg(path), Duration::from_secs(15))?;
-    let text = String::from_utf8_lossy(&text);
-    if !text.lines().any(|l| l.trim_start().starts_with("Stream #") && l.contains(": Audio:")) {
-        return Ok(None);
+    Ok(String::from_utf8_lossy(&text).into_owned())
+}
+/// Seconds of a described file with sound.
+pub fn length(described: &str) -> Option<f64> {
+    if !described.lines().any(|l| l.trim_start().starts_with("Stream #") && l.contains(": Audio:")) {
+        return None;
     }
     let seconds = |text: &str| -> Option<f64> {
         let mut parts = text.split(':').map(|p| p.trim().parse::<f64>().ok());
         Some(parts.next()?? * 3600. + parts.next()?? * 60. + parts.next()??)
     };
-    Ok(text.split("Duration: ").nth(1).and_then(|t| seconds(t.split(',').next()?)))
+    described.split("Duration: ").nth(1).and_then(|t| seconds(t.split(',').next()?))
 }
 pub async fn metadata(parts: Multipart) -> Reply {
     let upload = Form::read(parts, LARGEST, TOO_LARGE).await?.take("file")?;
     name(&upload)?;
-    let seconds = blocking(|| duration(upload.file.path())).ok().flatten();
+    let seconds = blocking(|| describe(upload.file.path())).ok().and_then(|text| length(&text));
     answer(json!({"duration": seconds.ok_or_else(|| refuse(422, "音源の長さを読み取れませんでした"))?}))
 }
 

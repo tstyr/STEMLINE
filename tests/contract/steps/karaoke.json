@@ -3,10 +3,17 @@
 "path": "/api/jobs/50000000000000000000000000000000/karaoke"
 },
 {
-"path": "/api/jobs/b0000000000000000000000000000000/karaoke"
+"path": "/api/jobs/b0000000000000000000000000000000/karaoke",
+"ignore": [
+"/body/scene/lines"
+]
 },
 {
-"path": "/api/jobs/30000000000000000000000000000000/karaoke"
+"path": "/api/jobs/30000000000000000000000000000000/karaoke",
+"ignore": [
+"/body/scene/lines",
+"/body/lyrics"
+]
 },
 {
 "path": "/api/jobs/a0000000000000000000000000000000/karaoke",

@@ -82,7 +82,7 @@ pub fn run(folder: &Path, stored: &Value) -> Result<()> {
         let found = match cache.get("lyrics", &settings) {
             Some(found) => found,
             None => {
-                let found = lyrics::extract(folder, stored, device)?;
+                let found = lyrics::extract(folder, stored, device, &mut |done, stage| emit(0.76 + 0.22 * done, stage))?;
                 cache.put("lyrics", &settings, &found)?;
                 found
             }
