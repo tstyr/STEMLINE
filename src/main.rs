@@ -17,6 +17,7 @@ mod selection;
 mod separation;
 mod specialists;
 mod store;
+mod tone;
 mod web;
 
 use anyhow::{Context, Result, bail};
