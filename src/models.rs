@@ -85,17 +85,31 @@ pub fn band(name: &str) -> Result<PathBuf> {
     Ok(path)
 }
 pub fn install_band(report: &mut dyn FnMut(&str)) -> Result<()> {
-    for (name, file) in &BAND {
-        let path = band_path(file);
-        if digest(&path).is_ok_and(|found| found == file.sha256) {
-            report(&format!("{name}: 導入済み"));
-            continue;
-        }
-        report(&format!("{name}: {} / {:.0} MB\n  {}", file.licence, file.size as f64 / 1e6, file.url));
-        fetch(file, &path, |_, _| Ok(()))?;
-        report(&format!("{name}: SHA-256を確認して保存しました"));
+    BAND.iter().try_for_each(|(name, file)| install(name, file, &band_path(file), report))
+}
+fn install(name: &str, file: &Download, path: &Path, report: &mut dyn FnMut(&str)) -> Result<()> {
+    if digest(path).is_ok_and(|found| found == file.sha256) {
+        report(&format!("{name}: 導入済み"));
+        return Ok(());
     }
+    report(&format!("{name}: {} / {:.0} MB\n  {}", file.licence, file.size as f64 / 1e6, file.url));
+    fetch(file, path, |_, _| Ok(()))?;
+    report(&format!("{name}: SHA-256を確認して保存しました"));
     Ok(())
+}
+
+/// Pitch of the singing voice for karaoke.
+const PITCH: Download = Download {
+    name: "rmvpe.onnx", size: 185845903, licence: "MIT / RMVPE / Scicom-intl",
+    url: "https://huggingface.co/Scicom-intl/rmvpe-onnx/resolve/df25b8a1296f183d0bd8ddabeb616f0dcbf26d54/rmvpe.onnx",
+    sha256: "648e1a7bf3795f39498841d35c2a100ab4997c045e7d5ed555b02aef0f3dfa32",
+};
+/// In `STEMLINE_RMVPE_HOME`, or where the Python version kept it.
+pub fn pitch_path() -> PathBuf {
+    env::var_os("STEMLINE_RMVPE_HOME").map_or_else(|| paths::data().join("rmvpe"), PathBuf::from).join(PITCH.name)
+}
+pub fn install_pitch(report: &mut dyn FnMut(&str)) -> Result<()> {
+    install("rmvpe", &PITCH, &pitch_path(), report)
 }
 
 /// The large model placed by hand in the data folder.

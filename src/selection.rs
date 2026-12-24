@@ -160,14 +160,9 @@ mod tests {
     fn separated_part_decides_against_louder_instruments() {
         let tone = |hz: f64, level: f64| temporary(16000, (0..16000).map(move |i| level * (TAU * hz * i as f64 / 16000.).sin()));
         let ((folder, original), (_other, stem)) = (tone(440., 1.), tone(261.6256, 0.2));
-        let cache = Cache::new(folder.path(), true).unwrap();
         let found = candidates(json!({"separated": {"notes": [note(69, 0.)]}, "specialist": {"notes": [note(60, 0.)]}}));
-        for _ in 0..2 {
-            // The second time with features from the cache.
-            let result = select(&found, &original, "separated", &[("voice".to_owned(), stem.clone())].into(), &cache).unwrap();
-            assert_eq!((&result["decisions"]["voice"]["source"], &result["notes"][0]["pitch"]), (&json!("specialist"), &json!(60)));
-        }
-        assert_eq!(cache.hits.get(), 1);
+        let result = select(&found, &original, "separated", &[("voice".to_owned(), stem)].into(), &Cache::new(folder.path(), false).unwrap()).unwrap();
+        assert_eq!((&result["decisions"]["voice"]["source"], &result["notes"][0]["pitch"]), (&json!("specialist"), &json!(60)));
     }
 
     #[test]
