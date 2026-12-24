@@ -1,7 +1,7 @@
 //! Child processes that never outlive the server and can be stopped with all their children.
 use crate::paths;
 use anyhow::{Context, Result};
-use std::{ffi::OsStr, process::{Child, Command, ExitStatus}, sync::Mutex, time::{Duration, Instant}};
+use std::{ffi::OsStr, path::PathBuf, process::{Child, Command, ExitStatus}, sync::Mutex, time::{Duration, Instant}};
 
 /// A command that starts in the program folder without opening a window.
 pub fn command(program: impl AsRef<OsStr>) -> Command {
@@ -16,6 +16,12 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
 /// This program with other arguments.
 pub fn own() -> Result<Command> {
     Ok(command(std::env::current_exe().context("実行ファイルの場所を取得できません")?))
+}
+
+/// A program on the search path.
+pub fn find(name: &str) -> Option<PathBuf> {
+    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|folder| folder.join(&file)).find(|p| p.is_file())
 }
 
 pub struct Process {

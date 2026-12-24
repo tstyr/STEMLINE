@@ -1,19 +1,25 @@
 //! NumPy's default generator, so that a search tries the same sounds as earlier versions.
 pub struct Generator {
     state: u128,
+    increment: u128,
     /// Unused half of the last number.
     half: Option<u32>,
 }
 impl Generator {
     /// `numpy.random.default_rng(0)`
     pub fn new() -> Self {
-        Self { state: 0x1aa1b5345996452d09585eb7a69561e3, half: None }
+        Self::with(0x1aa1b5345996452d09585eb7a69561e3, 0x418ddadb3af71a82588133bc447873a9)
+    }
+    /// A generator in the state that NumPy derives from another seed
+    /// (`default_rng(seed).bit_generator.state`).
+    pub fn with(state: u128, increment: u128) -> Self {
+        Self { state, increment, half: None }
     }
     fn next(&mut self) -> u32 {
         if let Some(half) = self.half.take() {
             return half;
         }
-        self.state = self.state.wrapping_mul(0x2360ed051fc65da44385df649fccf645).wrapping_add(0x418ddadb3af71a82588133bc447873a9);
+        self.state = self.state.wrapping_mul(0x2360ed051fc65da44385df649fccf645).wrapping_add(self.increment);
         let value = ((self.state >> 64) as u64 ^ self.state as u64).rotate_right((self.state >> 122) as u32);
         self.half = Some((value >> 32) as u32);
         value as u32

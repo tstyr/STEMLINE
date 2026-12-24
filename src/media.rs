@@ -11,10 +11,9 @@ pub const TOO_LARGE: &str = "音源は250 MB以内にしてください";
 
 /// FFmpeg from `STEMLINE_FFMPEG`, the data folder, or the search path.
 pub fn ffmpeg() -> Result<PathBuf> {
-    let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
     let configured = ["STEMLINE_FFMPEG", "IMAGEIO_FFMPEG_EXE"].into_iter().filter_map(std::env::var_os).map(PathBuf::from);
-    let search = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).map(|p| p.join(name)).collect::<Vec<_>>()).unwrap_or_default();
-    configured.chain([paths::data().join("runtime").join(name)]).chain(search).find(|p| p.is_file())
+    let own = paths::data().join("runtime").join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
+    configured.chain([own]).find(|p| p.is_file()).or_else(|| process::find("ffmpeg"))
         .context("FFmpegが見つかりません。scripts/Install-Engine.ps1 を実行してください")
 }
 

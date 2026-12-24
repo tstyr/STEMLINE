@@ -12,7 +12,13 @@ pub struct Style {
 
 pub fn python(value: &Value, style: Style) -> String {
     let mut out = String::new();
-    write(value, style, &mut out);
+    write(value, style, None, &mut out);
+    out
+}
+/// `json.dumps(value, ensure_ascii=False, indent=indent)`
+pub fn pretty(value: &Value, indent: usize) -> String {
+    let mut out = String::new();
+    write(value, Style { sorted: false, ascii: false, compact: false }, Some((indent, 0)), &mut out);
     out
 }
 
@@ -32,8 +38,13 @@ pub fn float(value: f64) -> String {
     }
 }
 
-fn write(value: &Value, style: Style, out: &mut String) {
-    let (comma, colon) = if style.compact { (",", ":") } else { (", ", ": ") };
+/// `lines` holds the indent and the current depth if every item gets a line of its own.
+fn write(value: &Value, style: Style, lines: Option<(usize, usize)>, out: &mut String) {
+    let (comma, colon) = if style.compact { (",", ":") } else { (if lines.is_some() { "," } else { ", " }, ": ") };
+    let inner = lines.map(|(indent, depth)| (indent, depth + 1));
+    let line = |lines: Option<(usize, usize)>, out: &mut String| if let Some((indent, depth)) = lines {
+        write!(out, "\n{:1$}", "", indent * depth).unwrap();
+    };
     match value {
         Value::Null => out.push_str("null"),
         Value::Bool(v) => out.push_str(if *v { "true" } else { "false" }),
@@ -42,14 +53,18 @@ fn write(value: &Value, style: Style, out: &mut String) {
             None => write!(out, "{v}").unwrap(),
         },
         Value::String(v) => string(v, style.ascii, out),
+        Value::Array(items) if items.is_empty() => out.push_str("[]"),
+        Value::Object(items) if items.is_empty() => out.push_str("{}"),
         Value::Array(items) => {
             out.push('[');
             for (i, item) in items.iter().enumerate() {
                 if i > 0 {
                     out.push_str(comma);
                 }
-                write(item, style, out);
+                line(inner, out);
+                write(item, style, inner, out);
             }
+            line(lines, out);
             out.push(']');
         }
         Value::Object(items) => {
@@ -62,10 +77,12 @@ fn write(value: &Value, style: Style, out: &mut String) {
                 if i > 0 {
                     out.push_str(comma);
                 }
+                line(inner, out);
                 string(key, style.ascii, out);
                 out.push_str(colon);
-                write(item, style, out);
+                write(item, style, inner, out);
             }
+            line(lines, out);
             out.push('}');
         }
     }
@@ -100,5 +117,6 @@ mod tests {
         assert_eq!(python(&value, Style { sorted: true, ascii: true, compact: false }),
             r#"{"a": "\u65e5\u672c\ud83c\udfb5\"\\\n\u007f", "b": [1, 1.0, 0.1, 1e-05, 1.5e+16, 1.2345678901234568e+17, 1e+22, 0.0001, -0.0], "\u00e9": null}"#);
         assert_eq!(python(&json!({"b": true, "a": "é"}), Style { sorted: false, ascii: false, compact: true }), r#"{"b":true,"a":"é"}"#);
+        assert_eq!(pretty(&json!({"b": [1, {"é": 1e-5}], "a": [], "c": {}}), 2), "{\n  \"b\": [\n    1,\n    {\n      \"é\": 1e-05\n    }\n  ],\n  \"a\": [],\n  \"c\": {}\n}");
     }
 }

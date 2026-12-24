@@ -81,8 +81,10 @@ pub fn clipped(note: &Note, start: f64, end: f64, origin: f64) -> Note {
     out
 }
 
-/// Standard MIDI file writer.
+/// Standard MIDI files.
 pub mod smf {
+    use anyhow::{Context, Result, bail, ensure};
+
     /// Messages of one track with absolute ticks in playing order.
     #[derive(Default)]
     pub struct Track {
@@ -134,6 +136,95 @@ pub mod smf {
     pub fn tempo(bpm: f64) -> [u8; 3] {
         let value = (60. * 1e6 / bpm * 4. / 4.).round_ties_even() as u32;
         [(value >> 16) as u8, (value >> 8) as u8, value as u8]
+    }
+
+    /// The events that decide about notes and their times.
+    pub enum Event {
+        Name(String),
+        Port(u8),
+        /// Microseconds per beat.
+        Tempo(u32),
+        Program { channel: u8, program: u8 },
+        On { channel: u8, pitch: u8, velocity: u8 },
+        Off { channel: u8, pitch: u8 },
+    }
+    pub struct Midi {
+        pub format: u16,
+        /// Ticks per beat, negative for SMPTE time.
+        pub division: i16,
+        /// Events with absolute ticks.
+        pub tracks: Vec<Vec<(i64, Event)>>,
+    }
+
+    const INVALID: &str = "MIDIファイルの内容が不正です";
+    struct Input<'a>(&'a [u8]);
+    impl<'a> Input<'a> {
+        fn take(&mut self, count: usize) -> Result<&'a [u8]> {
+            let (taken, rest) = self.0.split_at_checked(count).context("MIDIファイルが途中で切れています")?;
+            self.0 = rest;
+            Ok(taken)
+        }
+        fn byte(&mut self) -> Result<u8> {
+            Ok(self.take(1)?[0])
+        }
+        fn number(&mut self) -> Result<usize> {
+            let mut value = 0;
+            for _ in 0..4 {
+                let byte = self.byte()?;
+                value = value << 7 | (byte & 0x7f) as usize;
+                if byte < 0x80 {
+                    return Ok(value);
+                }
+            }
+            bail!(INVALID)
+        }
+        fn chunk(&mut self, name: &[u8]) -> Result<Input<'a>> {
+            ensure!(self.take(4)? == name, "MIDIファイルではありません");
+            let length = u32::from_be_bytes(self.take(4)?.try_into()?);
+            self.take(length as usize).map(Input)
+        }
+    }
+
+    pub fn read(data: &[u8]) -> Result<Midi> {
+        let mut input = Input(data);
+        let mut head = input.chunk(b"MThd")?;
+        let mut word = || Ok::<_, anyhow::Error>(u16::from_be_bytes(head.take(2)?.try_into()?));
+        let (format, count, division) = (word()?, word()?, word()? as i16);
+        let tracks = (0..count).map(|_| track(input.chunk(b"MTrk")?)).collect::<Result<_>>()?;
+        Ok(Midi { format, division, tracks })
+    }
+    fn track(mut input: Input) -> Result<Vec<(i64, Event)>> {
+        let (mut tick, mut running, mut events) = (0, None, Vec::new());
+        while !input.0.is_empty() {
+            tick += input.number()? as i64;
+            // A message leaves out its status if that is the same as before.
+            let status = if input.0.first().is_some_and(|b| *b < 0x80) { running.context(INVALID)? } else { input.byte()? };
+            if status != 0xff {
+                running = Some(status).filter(|s| *s < 0xf0);
+            }
+            let kind = if status == 0xff { input.byte()? } else { 0 };
+            let length = match status {
+                0xf0 | 0xf7 | 0xff => input.number()?,
+                0xc0..=0xdf | 0xf1 | 0xf3 => 1,
+                0x80..=0xef | 0xf2 => 2,
+                0xf6 | 0xf8 | 0xfa..=0xfc | 0xfe => 0,
+                _ => bail!(INVALID),
+            };
+            let data = input.take(length)?;
+            ensure!(status >= 0xf0 || data.iter().all(|b| *b < 0x80), INVALID);
+            let channel = status & 0x0f;
+            events.push((tick, match (status, data) {
+                (0xff, _) if kind == 0x03 => Event::Name(data.iter().map(|b| *b as char).collect()),
+                (0xff, _) if kind == 0x21 => Event::Port(data.first().copied().unwrap_or(0)),
+                (0xff, [a, b, c, ..]) if kind == 0x51 => Event::Tempo(u32::from_be_bytes([0, *a, *b, *c])),
+                (0xff, _) if kind == 0x51 => bail!(INVALID),
+                (0xc0..=0xcf, [program]) => Event::Program { channel, program: *program },
+                (0x90..=0x9f, [pitch, velocity @ 1..=127]) => Event::On { channel, pitch: *pitch, velocity: *velocity },
+                (0x80..=0x9f, [pitch, _]) => Event::Off { channel, pitch: *pitch },
+                _ => continue,
+            }));
+        }
+        Ok(events)
     }
 }
 

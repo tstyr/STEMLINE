@@ -1,6 +1,7 @@
 mod check;
 mod dsp;
 mod engine;
+mod evaluation;
 mod install;
 mod json;
 mod karaoke;
@@ -49,13 +50,14 @@ fn main() -> Result<()> {
             let port = options(&args[1..])?.remove("port").map(|p| p.parse()).transpose().context("--port は番号で指定してください")?;
             web::serve(port.unwrap_or_else(web::port))
         }
+        Some("evaluate") => evaluation::run(&args[1..]),
         Some("run-job") => engine::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("run-karaoke") => karaoke::worker::main(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("run-tones") => tone::search::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("run-demo") => tone::demo::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("run-export") => performance::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("lab") => lab(&args[1..]),
-        _ => bail!("使い方: stemline serve | install | check"),
+        _ => bail!("使い方: stemline serve | install | check | evaluate"),
     }
 }
 

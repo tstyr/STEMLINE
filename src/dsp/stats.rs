@@ -8,6 +8,27 @@ pub fn median(values: &[f64]) -> f64 {
     match sorted.len() { 0 => 0., n if n % 2 == 1 => sorted[half], _ => (sorted[half - 1] + sorted[half]) / 2. }
 }
 
+/// Arithmetic mean, added up in the order of NumPy so that even the last digit agrees.
+pub fn mean(values: &[f64]) -> f64 {
+    fn sum(values: &[f64]) -> f64 {
+        let count = values.len();
+        if count < 8 {
+            return values.iter().sum();
+        }
+        if count > 128 {
+            let (left, right) = values.split_at(count / 2 / 8 * 8);
+            return sum(left) + sum(right);
+        }
+        let blocks = values.chunks_exact(8);
+        let rest = blocks.remainder();
+        let mut lanes = [0.; 8];
+        blocks.for_each(|block| lanes.iter_mut().zip(block).for_each(|(lane, v)| *lane += v));
+        let [a, b, c, d, e, f, g, h] = lanes;
+        rest.iter().fold(((a + b) + (c + d)) + ((e + f) + (g + h)), |total, v| total + v)
+    }
+    sum(values) / values.len() as f64
+}
+
 /// Linear-interpolation quantile.
 pub fn quantile(values: &[f64], q: f64) -> f64 {
     let mut sorted = values.to_vec();
@@ -15,7 +36,8 @@ pub fn quantile(values: &[f64], q: f64) -> f64 {
     let at = q * (sorted.len() - 1) as f64;
     let low = at.floor() as usize;
     let high = (low + 1).min(sorted.len() - 1);
-    sorted[low] + (sorted[high] - sorted[low]) * (at - low as f64)
+    let (step, part) = (sorted[high] - sorted[low], at - low as f64);
+    if part < 0.5 { sorted[low] + step * part } else { sorted[high] - step * (1. - part) }
 }
 
 /// Median of `size` (odd) neighbouring values; the first and last value continue beyond the ends.
