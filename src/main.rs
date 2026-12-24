@@ -6,6 +6,7 @@ mod json;
 mod karaoke;
 mod lyrics;
 mod media;
+mod mix;
 mod model;
 mod models;
 mod nn;
