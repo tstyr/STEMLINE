@@ -1,6 +1,6 @@
 //! `stemline check`: runs the note model on one file and writes tokens, notes and timings, to
 //! compare implementations, precisions and GPUs.
-use crate::nn::{self, muscriptor::Transcriber};
+use crate::{engine::checkpoint::Engine, nn::{self, muscriptor::Transcriber}};
 use anyhow::{Context, Result};
 use serde_json::json;
 use std::{collections::BTreeMap, fs, path::PathBuf, time::Instant};
@@ -13,7 +13,10 @@ pub fn run(mut options: BTreeMap<String, String>) -> Result<()> {
     let audio = PathBuf::from(take("audio").context("--audio が必要です")?);
     let out = PathBuf::from(take("out").context("--out が必要です")?);
     let device = nn::Device::choose(&take("device").unwrap_or("auto".into()))?;
-    let half = device.is_gpu() && take("precision").as_deref() != Some("full");
+    let half = device.is_gpu() && match take("precision").as_deref() {
+        Some(precision) => precision == "half",
+        None => Engine::half(model.as_ref()),
+    };
     fs::create_dir_all(&out)?;
     let clock = Instant::now();
     let mut transcriber = Transcriber::load(model.as_ref(), &device, half, |_, _| Ok(()))?;

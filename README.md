@@ -132,11 +132,8 @@ NVIDIAでもRadeonでも同じ実行ファイルと同じ設定で動きます�
 
 ## 精度比較
 
-開発環境で評価用依存関係を追加します。
-
 ```powershell
-uv sync --frozen --extra evaluate --extra test
-uv run --extra evaluate python -m evaluation.compare evaluation/manifest.json --output evaluation/report.json
+.\stemline.exe evaluate compare evaluation/manifest.json --output evaluation/report.json
 ```
 
 `evaluation/manifest.example.json` を複製し、同一音源に対する正解MIDI・公開Webサービス出力・候補MIDIを指定します。

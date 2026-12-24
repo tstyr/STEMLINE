@@ -148,12 +148,11 @@ ADTOFは、コードを含むリポジトリ全体に同じライセンスが付
 ## 再現
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithBandModels
-git show a13d239:server/specialists.py | Out-File -Encoding utf8 .data/specialists-before.py
-uv run --frozen --extra test --extra evaluate python -m evaluation.rwc_band --audio RWCの音源フォルダー --annotations rwc-annotationsのフォルダー --output .data/benchmarks/rwc --engine-python .engine/Scripts/python.exe --baseline-specialists .data/specialists-before.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithBandModels
+.\stemline.exe evaluate rwc-band --audio RWCの音源フォルダー --annotations rwc-annotationsのフォルダー --output .data/benchmarks/rwc
 ```
 
-これで結果1を再現できます（MuScriptorは不要）。音源は [RWC 2.0](https://zenodo.org/records/17177919)、正解は [rwc-annotations](https://github.com/rwc-music/rwc-annotations) から各自で取得してください。
+結果1の専門モデルの値を再現できます（MuScriptorは不要）。比較対象の旧DSPは、Python版の最後の版 `f74dcd0` に含まれる `evaluation/rwc_band.py` で測定します。音源は [RWC 2.0](https://zenodo.org/records/17177919)、正解は [rwc-annotations](https://github.com/rwc-music/rwc-annotations) から各自で取得してください。
 結果1を最初に採点したスクリプトとは別に書き直したもので、49曲の記録済みの出力を採点し直し、同じ値になることを確認しました（丸めによる音符1個以内の差）。
 
 自分の曲でMuScriptorを含めて測る場合は、[既存の評価手順](pipeline-optimization.md)に `--experts auto` または `--experts off` を加えます。
