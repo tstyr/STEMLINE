@@ -1,4 +1,10 @@
+pub mod beats;
+pub mod constant_q;
 pub mod mt19937;
+pub mod onsets;
+pub mod pyin;
 pub mod resample;
+pub mod spectrum;
+pub mod stats;
 pub mod stft;
 pub mod wav;

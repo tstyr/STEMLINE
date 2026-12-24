@@ -35,18 +35,16 @@ pub struct Memory {
 
 #[inline(always)]
 fn dot_lanes<const FUSED: bool>(a: &[f32], b: &[f32]) -> f32 {
-    let mut sum = [[0f32; 8]; 4];
-    let (x, y) = (a.chunks_exact(32), b.chunks_exact(32));
-    let rest: f32 = x.remainder().iter().zip(y.remainder()).map(|(a, b)| a * b).sum();
-    for (x, y) in x.zip(y) {
-        for lane in 0..4 {
-            for i in 0..8 {
-                let (x, y) = (x[lane * 8 + i], y[lane * 8 + i]);
-                sum[lane][i] = if FUSED { x.mul_add(y, sum[lane][i]) } else { sum[lane][i] + x * y };
-            }
+    let mut sum = [0f32; 32];
+    let ((x, x_rest), (y, y_rest)) = (a.as_chunks::<32>(), b.as_chunks::<32>());
+    for (x, y) in x.iter().zip(y) {
+        // One flat loop over whole arrays: the compiler does not vectorise nested ones.
+        for i in 0..32 {
+            sum[i] = if FUSED { x[i].mul_add(y[i], sum[i]) } else { sum[i] + x[i] * y[i] };
         }
     }
-    sum.iter().flatten().sum::<f32>() + rest
+    let rest: f32 = x_rest.iter().zip(y_rest).map(|(a, b)| a * b).sum();
+    sum.iter().sum::<f32>() + rest
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -105,7 +103,7 @@ macro_rules! pick {
     }};
 }
 #[inline]
-fn dot(a: &[f32], b: &[f32]) -> f32 {
+pub fn dot(a: &[f32], b: &[f32]) -> f32 {
     pick!(dot(a, b), dot_lanes::<false>(a, b))
 }
 #[inline]

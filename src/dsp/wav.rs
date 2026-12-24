@@ -149,3 +149,14 @@ impl Writer {
         Ok(())
     }
 }
+
+/// A mono file that is deleted together with the returned folder.
+#[cfg(test)]
+pub fn temporary(rate: usize, samples: impl Iterator<Item = f64>) -> (tempfile::TempDir, std::path::PathBuf) {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("audio.wav");
+    let mut writer = Writer::create(&path, rate, 1, Format::Float32).unwrap();
+    writer.write(&samples.map(|v| v as f32).collect::<Vec<_>>()).unwrap();
+    writer.finish().unwrap();
+    (folder, path)
+}
