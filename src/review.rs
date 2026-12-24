@@ -273,3 +273,53 @@ pub fn review(notes: &[Note], candidates: &Map<String, Value>, folder: &Path, li
         "notice": "確認順を示す候補です。ユニゾンや弱い音も含むため、自動削除は行いません。",
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f64::consts::TAU;
+
+    fn note(instrument: &str, pitch: i64) -> Note {
+        crate::model::parse(json!({"instrument": instrument, "pitch": pitch, "start": 0.2, "end": 0.6})).unwrap()
+    }
+    /// One second of a stem with an A4 of the given level in noise.
+    fn stem(folder: &Path, name: &str, level: f64, noise: f64) {
+        let mut random = 1u32;
+        let samples: Vec<f32> = (0..16000).map(|i| {
+            random = random.wrapping_mul(1664525).wrapping_add(1013904223);
+            (level * (TAU * 440. * i as f64 / 16000.).sin() + noise * (random as f64 / u32::MAX as f64 - 0.5)) as f32
+        }).collect();
+        let mut writer = wav::Writer::create(&folder.join(format!("stem_{name}.wav")), 16000, 1, wav::Format::Float32).unwrap();
+        writer.write(&samples).unwrap();
+        writer.finish().unwrap();
+    }
+    fn codes(result: &Value, index: usize) -> Vec<&str> {
+        let item = result["items"].as_array().unwrap().iter().find(|i| i["index"] == index);
+        item.map_or(vec![], |i| i["reasons"].as_array().unwrap().iter().filter_map(|r| r["code"].as_str()).collect())
+    }
+
+    #[test]
+    fn a_leak_differs_from_a_unison() {
+        let (folder, notes) = (tempfile::tempdir().unwrap(), [note("voice", 69), note("acoustic_piano", 69)]);
+        let check = || review(&notes, &Map::new(), folder.path(), 100, 1000, &["other", "vocals"]).unwrap();
+        stem(folder.path(), "other", 0.3, 0.);
+        stem(folder.path(), "vocals", 0.3, 0.);
+        let unison = check();
+        assert!((0..2).all(|i| codes(&unison, i) == ["unison"]), "{unison}");
+        stem(folder.path(), "vocals", 0.0003, 0.3);
+        let leak = check();
+        assert!(leak["items"][0]["index"] == 0 && codes(&leak, 0).contains(&"leakage") && !codes(&leak, 1).contains(&"leakage"), "{leak}");
+    }
+
+    #[test]
+    fn stems_of_older_settings_are_ignored() {
+        let folder = tempfile::tempdir().unwrap();
+        for name in ["other", "piano"] {
+            stem(folder.path(), name, 0.3, 0.);
+        }
+        let found = |instrument: &str, stems: &[&str]| stem_for(instrument, folder.path(), stems).map(|p| p.file_name().unwrap().to_owned());
+        assert_eq!(found("acoustic_piano", &["other"]), Some("stem_other.wav".into()));
+        assert_eq!(found("acoustic_piano", &["other", "piano"]), Some("stem_piano.wav".into()));
+        assert_eq!(found("voice", &[]), None);
+    }
+}
