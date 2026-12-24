@@ -60,7 +60,7 @@ pub fn run(folder: &Path) -> Result<()> {
 
 /// Separate the vocals of the job, which later exports use again.
 fn separate(folder: &Path, target: &Path, report: &dyn Fn(Value) -> Result<()>) -> Result<()> {
-    nn::load(&paths::runtime())?;
+    nn::load(&paths::runtime()).context("推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください")?;
     let weights = models::separation("htdemucs", |_| Ok(()))?;
     let source = target.with_file_name("audio.wav");
     let run = |device: Device| separation::separate(&source, folder, &weights, &device, &Settings::preset("fast", None), Wanted::Vocals,

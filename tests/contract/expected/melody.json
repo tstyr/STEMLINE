@@ -1,0 +1,2525 @@
+[
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke/raw",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "notes": [
+          {
+            "instrument": "voice",
+            "pitch": 59,
+            "start": 0.01,
+            "end": 0.04,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 0.04,
+            "end": 0.44,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 61,
+            "start": 0.51,
+            "end": 0.54,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 0.54,
+            "end": 0.9400000000000001,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 63,
+            "start": 1.01,
+            "end": 1.04,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 1.04,
+            "end": 1.22,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 76,
+            "start": 1.22,
+            "end": 1.26,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 1.26,
+            "end": 1.44,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 66,
+            "start": 1.51,
+            "end": 1.54,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 67,
+            "start": 1.54,
+            "end": 1.94,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 2.0100000000000002,
+            "end": 2.04,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 65,
+            "start": 2.04,
+            "end": 2.44,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 63,
+            "start": 2.5100000000000002,
+            "end": 2.54,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 2.54,
+            "end": 2.94,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 61,
+            "start": 3.0100000000000002,
+            "end": 3.04,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 3.04,
+            "end": 3.44,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 59,
+            "start": 3.5100000000000002,
+            "end": 3.54,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 3.54,
+            "end": 3.94,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 59,
+            "start": 4.01,
+            "end": 4.04,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 4.04,
+            "end": 4.44,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 61,
+            "start": 4.51,
+            "end": 4.54,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 4.54,
+            "end": 4.94,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 63,
+            "start": 5.01,
+            "end": 5.04,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 5.04,
+            "end": 5.44,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 66,
+            "start": 5.51,
+            "end": 5.54,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 67,
+            "start": 5.54,
+            "end": 5.94,
+            "velocity": 80
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/karaoke/raw",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "生の音程データがありません"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/50000000000000000000000000000000/karaoke/runs",
+    "answer": {
+      "status": 201,
+      "type": "application/json",
+      "body": {
+        "id": "<id 1>",
+        "status": "running",
+        "kind": "melody",
+        "created": "<now>",
+        "progress": 0,
+        "stage": "起動中"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke/runs/{run10}",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "<id 1>",
+        "status": "done",
+        "kind": "melody",
+        "created": "<now>",
+        "progress": 1.0,
+        "stage": "完了",
+        "result": {
+          "notes": 11,
+          "backend": "yin-cpu"
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "backing": "sum",
+          "backing_volume": 1.0,
+          "vst_run": null,
+          "guide": 0.25,
+          "tone": "soft",
+          "vst_instrument": "acoustic_piano",
+          "octave": 0,
+          "vocals": 0.5,
+          "pitch_motion": "phrase",
+          "background_brightness": 0.76,
+          "lyric_sung": "#174dbb",
+          "furigana": true,
+          "window": 3.0,
+          "accent": "#44ccaa",
+          "background": "#111419",
+          "background_mode": "image",
+          "lyric_color": "#f0f2f5",
+          "font": "rounded",
+          "font_size": 64,
+          "show_pitch": true,
+          "show_lyrics": true,
+          "grid": true,
+          "height": 720,
+          "fps": 30,
+          "bitrate": 1500,
+          "encoder": "cpu"
+        },
+        "melody": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 0.49,
+              "end": 0.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 0.99,
+              "end": 1.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 1.49,
+              "end": 1.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 65,
+              "start": 1.99,
+              "end": 2.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.49,
+              "end": 2.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 2.99,
+              "end": 3.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 3.5,
+              "end": 4.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 4.49,
+              "end": 4.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.99,
+              "end": 5.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 5.49,
+              "end": 5.98,
+              "velocity": 80
+            }
+          ],
+          "source": "f0"
+        },
+        "lyrics": {
+          "mode": "extract",
+          "language": "ja",
+          "model": "stable-ts/medium",
+          "source": "vocals",
+          "segments": [
+            {
+              "start": 0.2,
+              "end": 1.4,
+              "text": "よるの かぜ",
+              "ruby": "",
+              "words": [
+                {
+                  "start": 0.2,
+                  "end": 0.8,
+                  "text": "よるの "
+                },
+                {
+                  "start": 0.8,
+                  "end": 1.4,
+                  "text": "かぜ"
+                }
+              ],
+              "word_timing": "estimated",
+              "needs_review": false
+            },
+            {
+              "start": 1.5,
+              "end": 2.6,
+              "text": "歌声",
+              "ruby": "うたごえ",
+              "words": [
+                {
+                  "start": 1.6,
+                  "end": 2.1,
+                  "text": "歌"
+                },
+                {
+                  "start": 2.1,
+                  "end": 2.55,
+                  "text": "声"
+                }
+              ],
+              "word_timing": "manual",
+              "needs_review": false
+            },
+            {
+              "start": 2.8,
+              "end": 3.4,
+              "text": "Hello world",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": false
+            },
+            {
+              "start": 3.5,
+              "end": 5.8,
+              "text": "とおくの まちの あかりを かぞえて、ゆっくり かえろう また あした",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": true
+            }
+          ],
+          "warnings": [
+            "歌唱・ハモリ・長い母音・伴奏で誤認識や同期ずれが生じることがあります。"
+          ],
+          "edited": false
+        },
+        "scene": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 0.49,
+              "end": 0.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 0.99,
+              "end": 1.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 1.49,
+              "end": 1.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 65,
+              "start": 1.99,
+              "end": 2.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.49,
+              "end": 2.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 2.99,
+              "end": 3.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 3.5,
+              "end": 4.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 4.49,
+              "end": 4.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.99,
+              "end": 5.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 5.49,
+              "end": 5.98,
+              "velocity": 80
+            }
+          ],
+          "lines": [
+            {
+              "start": 0.2,
+              "end": 1.4,
+              "text": "よるの かぜ",
+              "glyphs": [
+                [
+                  "よ",
+                  0.2,
+                  0.35000000000000003
+                ],
+                [
+                  "る",
+                  0.35000000000000003,
+                  0.5
+                ],
+                [
+                  "の",
+                  0.5,
+                  0.6500000000000001
+                ],
+                [
+                  " ",
+                  0.6500000000000001,
+                  0.6500000000000001
+                ],
+                [
+                  "か",
+                  0.8,
+                  1.1
+                ],
+                [
+                  "ぜ",
+                  1.1,
+                  1.4
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 1.5,
+              "end": 2.6,
+              "text": "歌声",
+              "glyphs": [
+                [
+                  "歌",
+                  1.6,
+                  2.1
+                ],
+                [
+                  "声",
+                  2.1,
+                  2.55
+                ]
+              ],
+              "readings": [
+                [
+                  0,
+                  2,
+                  "うたごえ"
+                ]
+              ]
+            },
+            {
+              "start": 2.8,
+              "end": 3.4,
+              "text": "Hello world",
+              "glyphs": [
+                [
+                  "H",
+                  2.8,
+                  2.8545454545454545
+                ],
+                [
+                  "e",
+                  2.8545454545454545,
+                  2.9090909090909087
+                ],
+                [
+                  "l",
+                  2.9090909090909087,
+                  2.9636363636363634
+                ],
+                [
+                  "l",
+                  2.9636363636363634,
+                  3.018181818181818
+                ],
+                [
+                  "o",
+                  3.018181818181818,
+                  3.0727272727272728
+                ],
+                [
+                  " ",
+                  3.0727272727272728,
+                  3.0727272727272728
+                ],
+                [
+                  "w",
+                  3.127272727272727,
+                  3.1818181818181817
+                ],
+                [
+                  "o",
+                  3.1818181818181817,
+                  3.2363636363636363
+                ],
+                [
+                  "r",
+                  3.2363636363636363,
+                  3.290909090909091
+                ],
+                [
+                  "l",
+                  3.290909090909091,
+                  3.3454545454545452
+                ],
+                [
+                  "d",
+                  3.3454545454545452,
+                  3.4
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 3.5,
+              "end": 5.8,
+              "text": "とおくの まちの あかりを かぞえて、",
+              "glyphs": [
+                [
+                  "と",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "お",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "く",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "の",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ま",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ち",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "の",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "あ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "か",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "り",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "を",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "か",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ぞ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "え",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "て",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "、",
+                  5.8,
+                  5.8
+                ]
+              ],
+              "readings": []
+            }
+          ],
+          "pages": [
+            [
+              0.0,
+              3.32
+            ],
+            [
+              3.32,
+              6.0
+            ]
+          ],
+          "layout": {
+            "pitch": [
+              34,
+              25,
+              1246,
+              210
+            ],
+            "pitch_inner": [
+              54,
+              52,
+              1226,
+              186
+            ],
+            "lyrics": [
+              76,
+              1204,
+              511,
+              635
+            ],
+            "lead": 4.5,
+            "hold": 0.54
+          }
+        },
+        "stems": [
+          "vocals",
+          "bass",
+          "drums",
+          "other"
+        ],
+        "duration": 6.0,
+        "offset": 30.0,
+        "name": "カラオケ曲.mp3",
+        "metadata": {
+          "title": "夜の歌",
+          "artist": "試験合唱団",
+          "duration": 183.25
+        },
+        "separation": {
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ],
+          "device": "cuda",
+          "fallback": false,
+          "reused": false,
+          "model": "htdemucs"
+        },
+        "production": {
+          "issues": [
+            {
+              "stage": "歌詞認識・同期",
+              "message": "歌詞を生成できませんでした。詳細編集でモデルや歌詞を変更して再試行できます。"
+            }
+          ],
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ]
+        },
+        "available_candidates": {},
+        "raw_available": true,
+        "background": "image",
+        "background_version": "<id 2>",
+        "audio_key": null,
+        "vst_exports": [
+          {
+            "id": "<id 3>",
+            "created": 1766500050.25
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke/raw",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "notes": [
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 0.0,
+            "end": 0.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 0.49,
+            "end": 0.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 0.99,
+            "end": 1.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 67,
+            "start": 1.49,
+            "end": 1.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 65,
+            "start": 1.99,
+            "end": 2.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 2.49,
+            "end": 2.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 2.99,
+            "end": 3.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 3.5,
+            "end": 3.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 4.0,
+            "end": 4.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 4.49,
+            "end": 4.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 4.99,
+            "end": 5.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 67,
+            "start": 5.49,
+            "end": 5.98,
+            "velocity": 80
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke/melody.mid",
+    "answer": {
+      "status": 200,
+      "type": "audio/midi",
+      "body": {
+        "bytes": 187,
+        "sha256": "2f9f9994f58ed1b9cce4c4e47233d30f3dc4d0000b4e244d96e2f7afb9a4b7fd"
+      },
+      "disposition": "attachment; filename=\"melody.mid\""
+    }
+  },
+  {
+    "request": "POST /api/jobs/a0000000000000000000000000000000/karaoke/runs",
+    "answer": {
+      "status": 201,
+      "type": "application/json",
+      "body": {
+        "id": "<id 4>",
+        "status": "running",
+        "kind": "melody",
+        "created": "<now>",
+        "progress": 0,
+        "stage": "起動中"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/karaoke/runs/{run11}",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "<id 4>",
+        "status": "done",
+        "kind": "melody",
+        "created": "<now>",
+        "progress": 1.0,
+        "stage": "完了",
+        "result": {
+          "notes": 15,
+          "backend": "yin-cpu"
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/karaoke",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "backing": "auto",
+          "backing_volume": 1,
+          "vst_run": null,
+          "guide": 0.3,
+          "tone": "soft",
+          "vst_instrument": "acoustic_piano",
+          "octave": 0,
+          "vocals": 0,
+          "pitch_motion": "phrase",
+          "background_brightness": 0.76,
+          "lyric_sung": "#174dbb",
+          "furigana": true,
+          "window": 6,
+          "accent": "#e5ba73",
+          "background": "#111419",
+          "background_mode": "solid",
+          "lyric_color": "#f0f2f5",
+          "font": "gothic",
+          "font_size": 64,
+          "show_pitch": true,
+          "show_lyrics": true,
+          "grid": true,
+          "height": 1080,
+          "fps": 60,
+          "bitrate": 12000,
+          "encoder": "auto"
+        },
+        "melody": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 0.49,
+              "end": 0.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 0.99,
+              "end": 1.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 1.49,
+              "end": 1.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 65,
+              "start": 1.99,
+              "end": 2.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.49,
+              "end": 2.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 2.99,
+              "end": 3.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 3.5,
+              "end": 4.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 4.49,
+              "end": 4.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.99,
+              "end": 5.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 5.49,
+              "end": 5.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 65,
+              "start": 5.99,
+              "end": 6.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 6.49,
+              "end": 6.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 6.99,
+              "end": 7.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 7.5,
+              "end": 7.98,
+              "velocity": 80
+            }
+          ],
+          "source": "f0"
+        },
+        "lyrics": {
+          "mode": "align",
+          "language": "ja",
+          "model": "small",
+          "source": "vocals",
+          "segments": [
+            {
+              "start": 0.5,
+              "end": 2.5,
+              "text": "こんにちは 世界",
+              "ruby": "",
+              "words": [
+                {
+                  "start": 0.5,
+                  "end": 1.4,
+                  "text": "こんにちは "
+                },
+                {
+                  "start": 1.4,
+                  "end": 2.5,
+                  "text": "世界"
+                }
+              ],
+              "word_timing": "estimated",
+              "needs_review": false
+            },
+            {
+              "start": 3.0,
+              "end": 5.25,
+              "text": "Hello world",
+              "ruby": "",
+              "words": [
+                {
+                  "start": 3.0,
+                  "end": 4.0,
+                  "text": "Hello "
+                },
+                {
+                  "start": 4.0,
+                  "end": 5.25,
+                  "text": "world"
+                }
+              ],
+              "word_timing": "estimated",
+              "needs_review": false
+            },
+            {
+              "start": 6.0,
+              "end": 7.5,
+              "text": "最後の行",
+              "ruby": "",
+              "words": [],
+              "word_timing": "estimated",
+              "needs_review": false
+            }
+          ],
+          "warnings": [
+            "要確認"
+          ],
+          "edited": false
+        },
+        "scene": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 0.49,
+              "end": 0.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 0.99,
+              "end": 1.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 1.49,
+              "end": 1.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 65,
+              "start": 1.99,
+              "end": 2.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.49,
+              "end": 2.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 2.99,
+              "end": 3.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 3.5,
+              "end": 4.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 4.49,
+              "end": 4.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.99,
+              "end": 5.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 67,
+              "start": 5.49,
+              "end": 5.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 65,
+              "start": 5.99,
+              "end": 6.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 6.49,
+              "end": 6.98,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 6.99,
+              "end": 7.48,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 7.5,
+              "end": 7.98,
+              "velocity": 80
+            }
+          ],
+          "lines": [
+            {
+              "start": 0.5,
+              "end": 2.5,
+              "text": "こんにちは 世界",
+              "glyphs": [
+                [
+                  "こ",
+                  0.5,
+                  0.65
+                ],
+                [
+                  "ん",
+                  0.65,
+                  0.8
+                ],
+                [
+                  "に",
+                  0.8,
+                  0.95
+                ],
+                [
+                  "ち",
+                  0.95,
+                  1.1
+                ],
+                [
+                  "は",
+                  1.1,
+                  1.25
+                ],
+                [
+                  " ",
+                  1.25,
+                  1.25
+                ],
+                [
+                  "世",
+                  1.4,
+                  1.95
+                ],
+                [
+                  "界",
+                  1.95,
+                  2.5
+                ]
+              ]
+            },
+            {
+              "start": 3.0,
+              "end": 5.25,
+              "text": "Hello world",
+              "glyphs": [
+                [
+                  "H",
+                  3.0,
+                  3.1666666666666665
+                ],
+                [
+                  "e",
+                  3.1666666666666665,
+                  3.3333333333333335
+                ],
+                [
+                  "l",
+                  3.3333333333333335,
+                  3.5
+                ],
+                [
+                  "l",
+                  3.5,
+                  3.6666666666666665
+                ],
+                [
+                  "o",
+                  3.6666666666666665,
+                  3.833333333333333
+                ],
+                [
+                  " ",
+                  3.833333333333333,
+                  3.833333333333333
+                ],
+                [
+                  "w",
+                  4.0,
+                  4.25
+                ],
+                [
+                  "o",
+                  4.25,
+                  4.5
+                ],
+                [
+                  "r",
+                  4.5,
+                  4.75
+                ],
+                [
+                  "l",
+                  4.75,
+                  5.0
+                ],
+                [
+                  "d",
+                  5.0,
+                  5.25
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 6.0,
+              "end": 7.5,
+              "text": "最後の行",
+              "glyphs": [
+                [
+                  "最",
+                  6.0,
+                  6.375
+                ],
+                [
+                  "後",
+                  6.375,
+                  6.75
+                ],
+                [
+                  "の",
+                  6.75,
+                  7.125
+                ],
+                [
+                  "行",
+                  7.125,
+                  7.5
+                ]
+              ]
+            }
+          ],
+          "pages": [
+            [
+              0.0,
+              5.82
+            ],
+            [
+              5.82,
+              9.120000000000001
+            ]
+          ],
+          "layout": {
+            "pitch": [
+              34,
+              25,
+              1246,
+              210
+            ],
+            "pitch_inner": [
+              54,
+              52,
+              1226,
+              186
+            ],
+            "lyrics": [
+              76,
+              1204,
+              511,
+              635
+            ],
+            "lead": 4.5,
+            "hold": 0.54
+          }
+        },
+        "stems": [
+          "vocals",
+          "bass",
+          "drums",
+          "other"
+        ],
+        "duration": 8.0,
+        "offset": 30.0,
+        "name": "テスト曲 A.wav",
+        "metadata": {},
+        "separation": null,
+        "production": null,
+        "available_candidates": {
+          "separated": "音源分離後に採譜",
+          "band": "分離・原曲・専門モデルを統合"
+        },
+        "raw_available": true,
+        "background": null,
+        "background_version": null,
+        "audio_key": null,
+        "vst_exports": []
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/karaoke/raw",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "notes": [
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 0.0,
+            "end": 0.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 0.49,
+            "end": 0.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 0.99,
+            "end": 1.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 67,
+            "start": 1.49,
+            "end": 1.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 65,
+            "start": 1.99,
+            "end": 2.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 2.49,
+            "end": 2.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 2.99,
+            "end": 3.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 3.5,
+            "end": 3.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 4.0,
+            "end": 4.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 4.49,
+            "end": 4.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 4.99,
+            "end": 5.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 67,
+            "start": 5.49,
+            "end": 5.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 65,
+            "start": 5.99,
+            "end": 6.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 64,
+            "start": 6.49,
+            "end": 6.98,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 62,
+            "start": 6.99,
+            "end": 7.48,
+            "velocity": 80
+          },
+          {
+            "instrument": "voice",
+            "pitch": 60,
+            "start": 7.5,
+            "end": 7.98,
+            "velocity": 80
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/50000000000000000000000000000000/karaoke",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "backing": "sum",
+          "backing_volume": 1.0,
+          "vst_run": null,
+          "guide": 0.25,
+          "tone": "soft",
+          "vst_instrument": "acoustic_piano",
+          "octave": 0,
+          "vocals": 0.5,
+          "pitch_motion": "phrase",
+          "background_brightness": 0.76,
+          "lyric_sung": "#174dbb",
+          "furigana": true,
+          "window": 3.0,
+          "accent": "#44ccaa",
+          "background": "#111419",
+          "background_mode": "image",
+          "lyric_color": "#f0f2f5",
+          "font": "rounded",
+          "font_size": 64,
+          "show_pitch": true,
+          "show_lyrics": true,
+          "grid": true,
+          "height": 720,
+          "fps": 30,
+          "bitrate": 1500,
+          "encoder": "cpu"
+        },
+        "melody": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 1.0,
+              "end": 2.0,
+              "velocity": 80
+            }
+          ],
+          "source": "edited"
+        },
+        "lyrics": {
+          "mode": "extract",
+          "language": "ja",
+          "model": "stable-ts/medium",
+          "source": "vocals",
+          "segments": [
+            {
+              "start": 0.2,
+              "end": 1.4,
+              "text": "よるの かぜ",
+              "ruby": "",
+              "words": [
+                {
+                  "start": 0.2,
+                  "end": 0.8,
+                  "text": "よるの "
+                },
+                {
+                  "start": 0.8,
+                  "end": 1.4,
+                  "text": "かぜ"
+                }
+              ],
+              "word_timing": "estimated",
+              "needs_review": false
+            },
+            {
+              "start": 1.5,
+              "end": 2.6,
+              "text": "歌声",
+              "ruby": "うたごえ",
+              "words": [
+                {
+                  "start": 1.6,
+                  "end": 2.1,
+                  "text": "歌"
+                },
+                {
+                  "start": 2.1,
+                  "end": 2.55,
+                  "text": "声"
+                }
+              ],
+              "word_timing": "manual",
+              "needs_review": false
+            },
+            {
+              "start": 2.8,
+              "end": 3.4,
+              "text": "Hello world",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": false
+            },
+            {
+              "start": 3.5,
+              "end": 5.8,
+              "text": "とおくの まちの あかりを かぞえて、ゆっくり かえろう また あした",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": true
+            }
+          ],
+          "warnings": [
+            "歌唱・ハモリ・長い母音・伴奏で誤認識や同期ずれが生じることがあります。"
+          ],
+          "edited": false
+        },
+        "scene": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 1.0,
+              "end": 2.0,
+              "velocity": 80
+            }
+          ],
+          "lines": [
+            {
+              "start": 0.2,
+              "end": 1.4,
+              "text": "よるの かぜ",
+              "glyphs": [
+                [
+                  "よ",
+                  0.2,
+                  0.35000000000000003
+                ],
+                [
+                  "る",
+                  0.35000000000000003,
+                  0.5
+                ],
+                [
+                  "の",
+                  0.5,
+                  0.6500000000000001
+                ],
+                [
+                  " ",
+                  0.6500000000000001,
+                  0.6500000000000001
+                ],
+                [
+                  "か",
+                  0.8,
+                  1.1
+                ],
+                [
+                  "ぜ",
+                  1.1,
+                  1.4
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 1.5,
+              "end": 2.6,
+              "text": "歌声",
+              "glyphs": [
+                [
+                  "歌",
+                  1.6,
+                  2.1
+                ],
+                [
+                  "声",
+                  2.1,
+                  2.55
+                ]
+              ],
+              "readings": [
+                [
+                  0,
+                  2,
+                  "うたごえ"
+                ]
+              ]
+            },
+            {
+              "start": 2.8,
+              "end": 3.4,
+              "text": "Hello world",
+              "glyphs": [
+                [
+                  "H",
+                  2.8,
+                  2.8545454545454545
+                ],
+                [
+                  "e",
+                  2.8545454545454545,
+                  2.9090909090909087
+                ],
+                [
+                  "l",
+                  2.9090909090909087,
+                  2.9636363636363634
+                ],
+                [
+                  "l",
+                  2.9636363636363634,
+                  3.018181818181818
+                ],
+                [
+                  "o",
+                  3.018181818181818,
+                  3.0727272727272728
+                ],
+                [
+                  " ",
+                  3.0727272727272728,
+                  3.0727272727272728
+                ],
+                [
+                  "w",
+                  3.127272727272727,
+                  3.1818181818181817
+                ],
+                [
+                  "o",
+                  3.1818181818181817,
+                  3.2363636363636363
+                ],
+                [
+                  "r",
+                  3.2363636363636363,
+                  3.290909090909091
+                ],
+                [
+                  "l",
+                  3.290909090909091,
+                  3.3454545454545452
+                ],
+                [
+                  "d",
+                  3.3454545454545452,
+                  3.4
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 3.5,
+              "end": 5.8,
+              "text": "とおくの まちの あかりを かぞえて、",
+              "glyphs": [
+                [
+                  "と",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "お",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "く",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "の",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ま",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ち",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "の",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "あ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "か",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "り",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "を",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "か",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ぞ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "え",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "て",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "、",
+                  5.8,
+                  5.8
+                ]
+              ],
+              "readings": []
+            }
+          ],
+          "pages": [
+            [
+              0.0,
+              3.32
+            ],
+            [
+              3.32,
+              6.0
+            ]
+          ],
+          "layout": {
+            "pitch": [
+              34,
+              25,
+              1246,
+              210
+            ],
+            "pitch_inner": [
+              54,
+              52,
+              1226,
+              186
+            ],
+            "lyrics": [
+              76,
+              1204,
+              511,
+              635
+            ],
+            "lead": 4.5,
+            "hold": 0.54
+          }
+        },
+        "stems": [
+          "vocals",
+          "bass",
+          "drums",
+          "other"
+        ],
+        "duration": 6.0,
+        "offset": 30.0,
+        "name": "カラオケ曲.mp3",
+        "metadata": {
+          "title": "夜の歌",
+          "artist": "試験合唱団",
+          "duration": 183.25
+        },
+        "separation": {
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ],
+          "device": "cuda",
+          "fallback": false,
+          "reused": false,
+          "model": "htdemucs"
+        },
+        "production": {
+          "issues": [
+            {
+              "stage": "歌詞認識・同期",
+              "message": "歌詞を生成できませんでした。詳細編集でモデルや歌詞を変更して再試行できます。"
+            }
+          ],
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ]
+        },
+        "available_candidates": {},
+        "raw_available": true,
+        "background": "image",
+        "background_version": "<id 2>",
+        "audio_key": null,
+        "vst_exports": [
+          {
+            "id": "<id 3>",
+            "created": 1766500050.25
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/50000000000000000000000000000000/karaoke/runs",
+    "answer": {
+      "status": 201,
+      "type": "application/json",
+      "body": {
+        "id": "<id 5>",
+        "status": "running",
+        "kind": "produce",
+        "created": "<now>",
+        "progress": 0,
+        "stage": "起動中"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke/runs/{run12}",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "<id 5>",
+        "status": "done",
+        "kind": "produce",
+        "created": "<now>",
+        "progress": 1.0,
+        "stage": "完了",
+        "result": {
+          "issues": [],
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/50000000000000000000000000000000/karaoke",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "backing": "sum",
+          "backing_volume": 1.0,
+          "vst_run": null,
+          "guide": 0.25,
+          "tone": "soft",
+          "vst_instrument": "acoustic_piano",
+          "octave": 0,
+          "vocals": 0.5,
+          "pitch_motion": "phrase",
+          "background_brightness": 0.76,
+          "lyric_sung": "#174dbb",
+          "furigana": true,
+          "window": 3.0,
+          "accent": "#44ccaa",
+          "background": "#111419",
+          "background_mode": "image",
+          "lyric_color": "#f0f2f5",
+          "font": "rounded",
+          "font_size": 64,
+          "show_pitch": true,
+          "show_lyrics": true,
+          "grid": true,
+          "height": 720,
+          "fps": 30,
+          "bitrate": 1500,
+          "encoder": "cpu"
+        },
+        "melody": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 1.0,
+              "end": 2.0,
+              "velocity": 80
+            }
+          ],
+          "source": "edited"
+        },
+        "lyrics": {
+          "mode": "extract",
+          "language": "ja",
+          "model": "stable-ts/medium",
+          "source": "vocals",
+          "segments": [
+            {
+              "start": 0.2,
+              "end": 1.4,
+              "text": "よるの かぜ",
+              "ruby": "",
+              "words": [
+                {
+                  "start": 0.2,
+                  "end": 0.8,
+                  "text": "よるの "
+                },
+                {
+                  "start": 0.8,
+                  "end": 1.4,
+                  "text": "かぜ"
+                }
+              ],
+              "word_timing": "estimated",
+              "needs_review": false
+            },
+            {
+              "start": 1.5,
+              "end": 2.6,
+              "text": "歌声",
+              "ruby": "うたごえ",
+              "words": [
+                {
+                  "start": 1.6,
+                  "end": 2.1,
+                  "text": "歌"
+                },
+                {
+                  "start": 2.1,
+                  "end": 2.55,
+                  "text": "声"
+                }
+              ],
+              "word_timing": "manual",
+              "needs_review": false
+            },
+            {
+              "start": 2.8,
+              "end": 3.4,
+              "text": "Hello world",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": false
+            },
+            {
+              "start": 3.5,
+              "end": 5.8,
+              "text": "とおくの まちの あかりを かぞえて、ゆっくり かえろう また あした",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": true
+            }
+          ],
+          "warnings": [
+            "歌唱・ハモリ・長い母音・伴奏で誤認識や同期ずれが生じることがあります。"
+          ],
+          "edited": false
+        },
+        "scene": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 1.0,
+              "end": 2.0,
+              "velocity": 80
+            }
+          ],
+          "lines": [
+            {
+              "start": 0.2,
+              "end": 1.4,
+              "text": "よるの かぜ",
+              "glyphs": [
+                [
+                  "よ",
+                  0.2,
+                  0.35000000000000003
+                ],
+                [
+                  "る",
+                  0.35000000000000003,
+                  0.5
+                ],
+                [
+                  "の",
+                  0.5,
+                  0.6500000000000001
+                ],
+                [
+                  " ",
+                  0.6500000000000001,
+                  0.6500000000000001
+                ],
+                [
+                  "か",
+                  0.8,
+                  1.1
+                ],
+                [
+                  "ぜ",
+                  1.1,
+                  1.4
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 1.5,
+              "end": 2.6,
+              "text": "歌声",
+              "glyphs": [
+                [
+                  "歌",
+                  1.6,
+                  2.1
+                ],
+                [
+                  "声",
+                  2.1,
+                  2.55
+                ]
+              ],
+              "readings": [
+                [
+                  0,
+                  2,
+                  "うたごえ"
+                ]
+              ]
+            },
+            {
+              "start": 2.8,
+              "end": 3.4,
+              "text": "Hello world",
+              "glyphs": [
+                [
+                  "H",
+                  2.8,
+                  2.8545454545454545
+                ],
+                [
+                  "e",
+                  2.8545454545454545,
+                  2.9090909090909087
+                ],
+                [
+                  "l",
+                  2.9090909090909087,
+                  2.9636363636363634
+                ],
+                [
+                  "l",
+                  2.9636363636363634,
+                  3.018181818181818
+                ],
+                [
+                  "o",
+                  3.018181818181818,
+                  3.0727272727272728
+                ],
+                [
+                  " ",
+                  3.0727272727272728,
+                  3.0727272727272728
+                ],
+                [
+                  "w",
+                  3.127272727272727,
+                  3.1818181818181817
+                ],
+                [
+                  "o",
+                  3.1818181818181817,
+                  3.2363636363636363
+                ],
+                [
+                  "r",
+                  3.2363636363636363,
+                  3.290909090909091
+                ],
+                [
+                  "l",
+                  3.290909090909091,
+                  3.3454545454545452
+                ],
+                [
+                  "d",
+                  3.3454545454545452,
+                  3.4
+                ]
+              ],
+              "readings": []
+            },
+            {
+              "start": 3.5,
+              "end": 5.8,
+              "text": "とおくの まちの あかりを かぞえて、",
+              "glyphs": [
+                [
+                  "と",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "お",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "く",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "の",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ま",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ち",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "の",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "あ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "か",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "り",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "を",
+                  5.8,
+                  5.8
+                ],
+                [
+                  " ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "か",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "ぞ",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "え",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "て",
+                  5.8,
+                  5.8
+                ],
+                [
+                  "、",
+                  5.8,
+                  5.8
+                ]
+              ],
+              "readings": []
+            }
+          ],
+          "pages": [
+            [
+              0.0,
+              3.32
+            ],
+            [
+              3.32,
+              6.0
+            ]
+          ],
+          "layout": {
+            "pitch": [
+              34,
+              25,
+              1246,
+              210
+            ],
+            "pitch_inner": [
+              54,
+              52,
+              1226,
+              186
+            ],
+            "lyrics": [
+              76,
+              1204,
+              511,
+              635
+            ],
+            "lead": 4.5,
+            "hold": 0.54
+          }
+        },
+        "stems": [
+          "vocals",
+          "bass",
+          "drums",
+          "other"
+        ],
+        "duration": 6.0,
+        "offset": 30.0,
+        "name": "カラオケ曲.mp3",
+        "metadata": {
+          "title": "夜の歌",
+          "artist": "試験合唱団",
+          "duration": 183.25
+        },
+        "separation": {
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ],
+          "device": "cuda",
+          "fallback": false,
+          "reused": false,
+          "model": "htdemucs"
+        },
+        "production": {
+          "issues": [],
+          "stems": [
+            "vocals",
+            "bass",
+            "drums",
+            "other"
+          ]
+        },
+        "available_candidates": {},
+        "raw_available": true,
+        "background": "image",
+        "background_version": "<id 2>",
+        "audio_key": "<id 6>",
+        "vst_exports": [
+          {
+            "id": "<id 3>",
+            "created": 1766500050.25
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/b0000000000000000000000000000000/karaoke/raw",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "生の音程データがありません"
+      }
+    }
+  }
+]

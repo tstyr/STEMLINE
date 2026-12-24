@@ -3,6 +3,7 @@
 //! The folder `karaoke` of a job holds what the user edits (`settings.json`, `melody.json`,
 //! `lyrics.json`, the background) and generated audio below `audio/`.
 pub mod audio;
+mod canvas;
 pub mod catalog;
 pub mod pitch;
 pub mod readings;

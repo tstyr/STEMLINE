@@ -253,7 +253,17 @@ pub fn readings(text: &[char]) -> Vec<(usize, usize, String)> {
     };
     dictionary.map_or(Vec::new(), |d| spans(text, d.divide(text)))
 }
-fn spans(text: &[char], words: Vec<(Range<usize>, &str)>) -> Vec<(usize, usize, String)> {
+fn spans(text: &[char], mut words: Vec<(Range<usize>, &str)>) -> Vec<(usize, usize, String)> {
+    // One and two people have words of their own, which the dictionary finds too unlikely.
+    for i in (1..words.len()).rev() {
+        let (number, people) = (words[i - 1].0.clone(), words[i].0.clone());
+        let alone = number.start.checked_sub(1).is_none_or(|before| Kind::of(text[before]).name != "KANJINUMERIC");
+        let word = match text[number.start..people.end] { ['一', '人'] => "ひとり", ['二', '人'] => "ふたり", _ => continue };
+        if alone {
+            words[i - 1] = (number.start..people.end, word);
+            words.remove(i);
+        }
+    }
     words.into_iter().filter_map(|(place, reading)| {
         let (mut word, mut reading) = (&text[place.clone()], &reading.chars().collect::<Vec<_>>()[..]);
         if !word.iter().any(|c| is_kanji(*c)) {
@@ -268,4 +278,25 @@ fn spans(text: &[char], words: Vec<(Range<usize>, &str)>) -> Vec<(usize, usize, 
         }
         (!reading.is_empty()).then(|| (start, start + word.len(), reading.iter().collect()))
     }).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn readings_stand_above_kanji_only() {
+        let words = [("夜", 900, "ヨル"), ("風", 900, "カゼ"), ("夜風", 1500, "ヨカゼ"), ("に", 100, "ニ"), ("吹か", 500, "フカ"), ("れる", 100, "レル"), ("一", 100, "イチ"), ("人", 100, "ニン"), ("十", 100, "ジュウ")];
+        let list = words.map(|(word, cost, reading)| format!("{word},1,1,{cost},*,*,*,*,*,*,{word},{reading},{reading}\n")).concat();
+        let unknown = ["KANJI", "HIRAGANA", "KANJINUMERIC", "SYMBOL"].map(|kind| format!("{kind},1,1,9000,*,*,*,*,*,*,*\n")).concat();
+        let files = [("words.csv", list), ("unk.def", unknown), ("matrix.def", "2 2\n0 0 0\n0 1 0\n1 0 0\n1 1 10\n".into())].map(|(name, text)| (name.to_owned(), text));
+        let dictionary = Dictionary::new(compile(&files).unwrap()).unwrap();
+        let read = |text: &str| {
+            let text: Vec<char> = text.chars().collect();
+            spans(&text, dictionary.divide(&text)).into_iter().map(|(a, b, reading)| format!("{}={reading}", text[a..b].iter().collect::<String>())).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(read("夜風に吹かれる"), "夜風=よかぜ 吹=ふ");
+        assert_eq!(read("鬱に 一人、十一人"), "一人=ひとり 十=じゅう 一=いち 人=にん");
+        assert!(Dictionary::new(compile(&files).unwrap()[1..].to_vec()).is_none());
+    }
 }

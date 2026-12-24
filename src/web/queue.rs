@@ -165,7 +165,8 @@ fn local(id: &str, options: &Value, folder: &Path) -> Result<Option<Value>> {
     Ok(Some(result))
 }
 /// Remove working folders that a stopped karaoke process left behind.
-fn clean(folder: &Path) {
+pub fn clean(folder: &Path) {
+
     for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         if ["separation-", "production-", "pitch-"].iter().any(|p| name.starts_with(p)) && entry.path().is_dir() {

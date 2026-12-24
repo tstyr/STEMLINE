@@ -19,7 +19,10 @@ pub fn parts(folder: &Path) -> Vec<&'static str> {
     STEMS.into_iter().filter(|name| aligned(&folder.join(format!("stem_{name}.wav")), &folder.join("audio.wav"))).collect()
 }
 
+const MISSING: &str = "推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください";
+
 fn choose(options: &Value) -> Result<Device> {
+
     Device::choose(if options["device"] == "cpu" { "cpu" } else { "auto" })
 }
 fn text<'a>(options: &'a Value, key: &str, default: &'a str) -> &'a str {
@@ -42,7 +45,7 @@ pub fn prepare(folder: &Path, options: &Value, report: Report, all: bool, replac
     let memory = available_ram();
     ensure!(memory.is_none_or(|m| m >= 512 << 20), "音源分離に使えるメモリが不足しています");
     let model = text(options, "karaoke_separation_model", "htdemucs");
-    nn::load(&paths::runtime()).context("推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください")?;
+    nn::load(&paths::runtime()).context(MISSING)?;
     let weights = models::separation(model, |text| { report(0., text); Ok(()) })?;
     let mut cache = Cache::new(folder, options["use_cache"] != false)?;
     let root = folder.join("karaoke");
@@ -116,7 +119,7 @@ pub fn lyrics(folder: &Path, options: &Value, report: Report) -> Result<Value> {
     let mut options = options.clone();
     options["lyrics_source"] = "vocals".into();
     let device = choose(&options)?;
-    nn::load(&paths::runtime()).context("推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください")?;
+    nn::load(&paths::runtime()).context(MISSING)?;
     let found = lyrics::extract(folder, &options, &device, report).or_else(|error| {
         if !device.is_gpu() {
             return Err(error);
@@ -296,4 +299,44 @@ pub fn build(folder: &Path, work: &Path, request: &Request, report: Report) -> R
     }
     [guide_file, backing_file, mix_file].into_iter().try_for_each(Writer::finish)?;
     names.iter().try_for_each(|name| store::replace(&work.join(format!("{name}.tmp.wav")), &work.join(format!("{name}.wav"))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::karaoke::settings::audio_key;
+
+    #[test]
+    fn both_accompaniments_stay_aligned_with_the_original() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path();
+        for (name, peak) in [("audio", 0.4), ("stem_vocals", 0.15), ("stem_drums", 0.15), ("stem_bass", 0.06), ("stem_other", 0.04)] {
+            let mut samples = vec![0f32; 88200];
+            samples[17400..17402].fill(peak);
+            let mut file = Writer::create(&folder.join(format!("{name}.wav")), 44100, 2, Format::Float32).unwrap();
+            file.write(&samples).unwrap();
+            file.finish().unwrap();
+        }
+        let note = |pitch: i64, start: f64, end: f64| serde_json::from_value::<Note>(json!({"instrument": "voice", "pitch": pitch, "start": start, "end": end})).unwrap();
+        let mut request = Request { notes: vec![note(69, 0.31, 0.68)], ..Request::default() };
+        let mut mixes = Vec::new();
+        for method in ["sum", "subtract"] {
+            request.settings.backing = method.into();
+            build(folder, folder, &request, &mut |_, _| ()).unwrap();
+            let read = |name: &str| Reader::open(&folder.join(name)).unwrap().read(0, 44100).unwrap();
+            let mix = read("mix.wav");
+            assert_eq!(mix.iter().step_by(2).enumerate().filter(|(_, v)| **v > 0.2).map(|(i, _)| i).collect::<Vec<_>>(), [8700]);
+            let sounding = read("guide.wav").iter().position(|v| *v != 0.).unwrap();
+            assert!((13671..13680).contains(&sounding), "{sounding}");
+            mixes.push(mix);
+        }
+        assert!(mixes[0].iter().zip(&mixes[1]).all(|(a, b)| (a - b).abs() < 1. / 32767.));
+
+        let key = |request: &Request| audio_key(folder, &request.settings, &request.notes, &[]).unwrap();
+        let before = key(&request);
+        request.settings.accent = "#123456".into();
+        assert_eq!(key(&request), before);
+        request.notes = vec![note(72, 0.48, 0.77)];
+        assert_ne!(key(&request), before);
+    }
 }
