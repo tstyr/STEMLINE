@@ -1,6 +1,8 @@
 mod check;
 mod dsp;
 mod install;
+mod json;
+mod model;
 mod nn;
 mod paths;
 mod separation;
