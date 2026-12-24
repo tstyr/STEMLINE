@@ -5,8 +5,10 @@
 mod access;
 mod budget;
 pub mod jobs;
+pub mod karaoke;
 mod queue;
 pub mod remote;
+pub mod runs;
 mod setup;
 
 use crate::{media, model::{Invalid, Model}, paths, store};
@@ -203,6 +205,7 @@ fn routes() -> Router {
         .route("/api/demo", post(jobs::demo))
         .route("/api/setup/checklist", get(setup::checklist))
         .merge(budget::routes())
+        .merge(karaoke::routes())
         .fallback_service(ServeDir::new(paths::root().join("web")).fallback(any(async || refuse(404, "Not Found"))))
         .layer(axum::extract::DefaultBodyLimit::disable())
         .layer(axum::middleware::from_fn(access::guard))
@@ -219,6 +222,7 @@ pub fn serve(port: u16) -> Result<()> {
         let app = routes().into_make_service_with_connect_info::<std::net::SocketAddr>();
         axum::serve(listener, app).with_graceful_shutdown(async { let _ = tokio::signal::ctrl_c().await; }).await?;
         queue::shutdown();
+        runs::shutdown();
         let _ = worker.join();
         Ok(())
     })

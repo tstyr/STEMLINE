@@ -1,11 +1,17 @@
 //! Karaoke production: accompaniment, melody, timed lyrics and video.
+//!
+//! The folder `karaoke` of a job holds what the user edits (`settings.json`, `melody.json`,
+//! `lyrics.json`, the background) and generated audio below `audio/`.
 pub mod audio;
 pub mod catalog;
 pub mod pitch;
+pub mod readings;
+pub mod scene;
+pub mod settings;
+mod text;
+pub mod video;
+pub mod worker;
 
-use std::path::PathBuf;
+pub use text::font;
 
-/// Font file for a family of Japanese typefaces.
-pub fn font(_family: &str) -> Option<PathBuf> {
-    None
-}
+pub const STEMS: [&str; 4] = ["vocals", "bass", "drums", "other"];
