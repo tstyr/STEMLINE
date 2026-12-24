@@ -11,7 +11,7 @@ $null = New-Item -ItemType Directory -Path output -Force
 $package = Join-Path $projectRoot "output/stemline-$version.zip"
 if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package }
 # Only files that Git knows, so that nothing private can slip in.
-$files = @(& git ls-files -- README.md Start-STEMLINE.bat .dockerignore cloud docs scripts vst web)
+$files = @(& git ls-files -- README.md Start-STEMLINE.bat .dockerignore cloud docs evaluation scripts vst web)
 if ($LASTEXITCODE -ne 0 -or -not $files) { throw 'Packing needs a Git checkout.' }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::Open($package, 'Create')
