@@ -58,7 +58,7 @@ def main():
     config_file = data/"configuration.json"
     config = json.loads(config_file.read_bytes())
     template = data/"TONE3000-factory.state"
-    subprocess.run([sys.executable, "-m", "server.tone_worker", "--inspect", str(plugin),
+    subprocess.run([sys.executable, str(root/"vst/host.py"), "--inspect", str(plugin),
                     "--save-state", str(template)], cwd=root, check=True, timeout=30,
                    stdout=subprocess.DEVNULL)
     for part, name in {"clean_electric_guitar": "Matchless Crunch", "distorted_electric_guitar": "Bogner Fullstack",

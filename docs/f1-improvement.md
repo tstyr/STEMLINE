@@ -78,14 +78,12 @@ Webサーバーを再起動した後、現在のAPIからNirvanaのsmall/compare
 
 ## 再現コマンド
 
-```powershell
-uv run --frozen --extra test --extra evaluate python -m evaluation.multtipop --output .data/benchmarks/f1-test --split test --song-ids LAgQMKprgyO KexEONDLm_B ZbgOByGwmnY --download-audio
+上記の結果はPython版（v0.4）で測定しました。以下は現在の版のコマンドです。
 
-$env:PYTHONUTF8='1'
-$env:OMP_NUM_THREADS='2'
-$env:MKL_NUM_THREADS='2'
-$env:HF_HUB_OFFLINE='1'
-uv run --frozen --extra test --extra evaluate python -m evaluation.pipeline .data/benchmarks/f1-test/manifest.json --output .data/benchmarks/new-routing-run --engine-python .engine/Scripts/python.exe --model small --device cpu --qualities standard --cache-mode cold
+```powershell
+.\stemline.exe evaluate multtipop --output .data/benchmarks/f1-test --split test --song-ids LAgQMKprgyO KexEONDLm_B ZbgOByGwmnY --download-audio
+
+.\stemline.exe evaluate pipeline .data/benchmarks/f1-test/manifest.json --output .data/benchmarks/new-routing-run --model small --device cpu --qualities standard --cache-mode cold
 ```
 
 従来の楽器指定方式は、別の空の出力先へ `--legacy-accompaniment` を付けて実行します。調整や対照比較には `--auto-select` を付けず、同じモデル・区間・キャッシュ条件を維持してください。

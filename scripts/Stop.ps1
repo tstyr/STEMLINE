@@ -1,19 +1,21 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $pidPath = Join-Path $projectRoot '.data/server.pid'
-if (-not (Test-Path -LiteralPath $pidPath)) { throw 'No server started by Start.ps1 is recorded. Stop a manual uvicorn session in its own terminal.' }
+if (-not (Test-Path -LiteralPath $pidPath)) { throw 'No server started by Start.ps1 is recorded. Stop a server that you started yourself in its own terminal.' }
 $serverPid = [int](Get-Content -LiteralPath $pidPath -Raw)
 $serverProcess = Get-CimInstance Win32_Process -Filter "ProcessId=$serverPid"
 if (-not $serverProcess) { Write-Host 'The recorded server is already stopped.'; exit 0 }
-$expectedPython = (Resolve-Path -LiteralPath (Join-Path $projectRoot '.venv/Scripts/python.exe')).Path
-if ($serverProcess.ExecutablePath -ne $expectedPython -or $serverProcess.CommandLine -notmatch 'uvicorn server\.app:app') {
+if ($serverProcess.ExecutablePath -eq (Join-Path $projectRoot 'stemline.exe') -and $serverProcess.CommandLine -match ' serve ') {
+    $app = ' serve '
+} elseif ($serverProcess.ExecutablePath -eq (Join-Path $projectRoot '.venv\Scripts\python.exe') -and $serverProcess.CommandLine -match 'uvicorn server\.app:app') {
+    # Version 0.4 and older, still running after an update.  Its real server is a child of this process.
+    $app = 'uvicorn server\.app:app'
+} else {
     throw 'The recorded PID does not match this project server. It has not been stopped.'
 }
-# Windows venv launchers can keep the real Python server in a child process.
-# Stop only children of this verified launcher that run the same app and arguments.
-$serverChildren = @(Get-CimInstance Win32_Process | Where-Object {
-    $_.ParentProcessId -eq $serverPid -and $_.CommandLine -match 'uvicorn server\.app:app'
-})
-foreach ($serverChild in $serverChildren) { Stop-Process -Id $serverChild.ProcessId -ErrorAction Stop }
+Get-CimInstance Win32_Process -Filter "ParentProcessId=$serverPid" | Where-Object { $_.CommandLine -match $app } | ForEach-Object { Stop-Process -Id $_.ProcessId }
+# Running analyses end together with the server.
 Stop-Process -Id $serverPid -ErrorAction SilentlyContinue
+Wait-Process -Id $serverPid -Timeout 10 -ErrorAction SilentlyContinue
+if (Get-Process -Id $serverPid -ErrorAction SilentlyContinue) { throw "Process $serverPid could not be stopped." }
 Write-Host 'STEMLINE stopped. Remote jobs can continue on the provider; check its console if one was running.'

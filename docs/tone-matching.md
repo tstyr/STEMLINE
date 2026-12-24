@@ -8,13 +8,13 @@
 
 ## 処理PCで一度だけ行う準備
 
-Windows 11・64bit・Python 3.12を想定します。アプリとは独立した`.tones`環境へ導入するため、採譜エンジンのPyTorchを変更しません。
+Windows 11・64bitを想定します。VSTを鳴らすDawDreamerはPython用の部品なので、[uv](https://docs.astral.sh/uv/)（`winget install --id astral-sh.uv -e`）を使って専用の`.tones`環境（約0.2GB）へ導入します。音色合わせと演奏の書き出しを使わない場合は不要です。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Tones.ps1
 ```
 
-既に音色エンジンを導入済みの場合も、ドラム対応への更新後に同じスクリプトを再実行してMIDI再生用の依存関係を追加します。
+以前の版で作成した`.tones`環境もそのまま使えます。
 
 無料の音源候補：
 
@@ -34,7 +34,7 @@ STEMLINEのフォルダーで実行します。パスは実際の配置へ変更
 
 ```powershell
 New-Item -ItemType Directory -Force .\tone-states
-.\.tones\Scripts\python.exe -m server.tone_worker --inspect 'C:\Program Files\Common Files\VST3\Vital.vst3' --edit --save-state .\tone-states\vital.state > .\tone-states\vital-parameters.json
+.\.tones\Scripts\python.exe vst\host.py --inspect 'C:\Program Files\Common Files\VST3\Vital.vst3' --edit --save-state .\tone-states\vital.state > .\tone-states\vital-parameters.json
 ```
 
 GUIが開いたら最初の音色を設定し、GUIを閉じるとstateとパラメータ一覧を保存します。

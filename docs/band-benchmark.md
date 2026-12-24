@@ -93,21 +93,17 @@ APIで候補のノート件数とMIDIダウンロードを確認しました。�
 
 ## 再実行
 
-Python 3.12 / uv / Node 22以上と、導入済みのCPU推論環境を使用します。
+上記の結果はPython版（v0.4）で測定しました。現在の版では次のコマンドを使います。音源の取得には [uv](https://docs.astral.sh/uv/) とNode.js 22以上が必要です。
 取得スクリプトは固定revisionのMIDIを照合し、既存ファイルが異なる場合は上書きせず停止します。
 
 ```powershell
-uv run --frozen --extra test --extra evaluate python -m evaluation.multtipop --output .data/benchmarks/multtipop-dev-3 --download-audio
+.\stemline.exe evaluate multtipop --output .data/benchmarks/multtipop-dev-3 --download-audio
 
-$env:PYTHONUTF8='1'
-$env:OMP_NUM_THREADS='4'
-$env:MKL_NUM_THREADS='4'
-$env:HF_HUB_OFFLINE='1'
-uv run --frozen --extra test --extra evaluate python -m evaluation.pipeline .data/benchmarks/multtipop-dev-3/manifest.json --output .data/benchmarks/new-small-run --engine-python .engine/Scripts/python.exe --model small --device cpu --qualities standard --cache-mode cold
+.\stemline.exe evaluate pipeline .data/benchmarks/multtipop-dev-3/manifest.json --output .data/benchmarks/new-small-run --model small --device cpu --qualities standard --cache-mode cold
 ```
 
 mediumは別の空の出力先へ `--model medium` で実行します。`--download-audio` を省略すると、指定された各フォルダーにある `audio.wav` を検証します。
-ダウンロード用のyt-dlpはuvxの隔離環境で起動し、アプリのロックファイル・依存関係は変更しません。取得ログには一時URL等が含まれるため公開しません。
+ダウンロード用のyt-dlpはuvxの隔離環境で起動し。取得ログには一時URL等が含まれるため公開しません。
 
 ## 解釈上の制約
 

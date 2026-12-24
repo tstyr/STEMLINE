@@ -8,7 +8,7 @@
 2026-11-05追記：[実録音バンド3区間のCPU比較](band-benchmark.md) を追加しました。以下の「未測定」は実装時点の記録です。
 同日、[伴奏判別の修正と6区間の再測定](f1-improvement.md)を追加。楽器未指定のother/accompanimentは自動判別後に対応楽器を残します。従来方式は `accompaniment_auto=false` で比較できます。
 
-1. **同一条件の比較評価**：`evaluation.pipeline` が同じクリップを直接採譜と分離採譜へ渡し、楽器別のonset・onset+offset指標、処理秒数、音源・正解MIDIのハッシュ、モデル・設定・キャッシュ条件を記録します。既存の `evaluation.compare` は公開Webサービスとの比較用として維持しています。
+1. **同一条件の比較評価**：`stemline evaluate pipeline` が同じクリップを直接採譜と分離採譜へ渡し、楽器別のonset・onset+offset指標、処理秒数、音源・正解MIDIのハッシュ、モデル・設定・キャッシュ条件を記録します。既存の `stemline evaluate compare` は公開Webサービスとの比較用として維持しています。
 2. **無音の省略**：ピークが既定の−80 dBFS未満のstem・再開チャンクはモデルを実行しません。チャンネルごとに判定するので逆相ステレオも消しません。画面で無効化、APIでは `skip_silence=false` にできます。小さな楽器を含む音源は無効化して比較してください。全音声から有音区間を切り詰める処理ではありません。
 3. **専門処理の改善**：実験的DSPを更新。ボーカル・ベースはpYINの有声確率とエネルギーで絞り、短い同音の途切れを補間、再アタックで分割し、音量からvelocityを計算します。ドラムは低・中・高域の立ち上がりを別々に検出し、同時のキックとハイハットも候補にできます。新たな学習済み採譜モデルを導入したわけではありません。
 4. **対応stemで候補を選択**：音高の支持は各楽器のstem、ドラムはそのstemの帯域別打点支持で採点します。同じ音源の特徴量は共有し、圧縮した配列でキャッシュします。僅差なら分離候補を維持します。候補のスコアは精度確率ではありません。
@@ -26,8 +26,7 @@
 Windows PowerShellでの例（推論環境にMuScriptor・Demucs・モデルを導入済みであること）：
 
 ```powershell
-uv sync --frozen --extra test --extra evaluate
-uv run --frozen --extra test --extra evaluate python -m evaluation.pipeline evaluation/manifest.json --output .data/benchmarks/basic --engine-python .engine/Scripts/python.exe --model small --device cpu --qualities fast standard quality
+.\stemline.exe evaluate pipeline evaluation/manifest.json --output .data/benchmarks/basic --model small --device cpu --qualities fast standard quality
 ```
 
 出力先は毎回新しいディレクトリを指定します。GPUで検証する場合は、確認済みの環境で `--device cuda` を指定してください。medium / largeの比較もモデルを固定した別実験で行います。

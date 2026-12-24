@@ -1,0 +1,1385 @@
+[
+{
+"path": "/api/studio/capabilities"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/timeline"
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000/timeline"
+},
+{
+"path": "/api/jobs/99999999999999999999999999999999/timeline"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+}
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000/timeline"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {}
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000/timeline"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"first_downbeat": 6
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"changes": [
+{
+"time": 5.5,
+"bpm": 100
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"changes": [
+{
+"time": 2,
+"bpm": 100
+},
+{
+"time": 2,
+"bpm": 90
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"denominator": 3
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"bpm": 10
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"numerator": 0
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"beats": [
+-1
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/timeline",
+"json": {
+"changes": [
+{
+"time": 1
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/99999999999999999999999999999999/timeline",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+],
+"timeline": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+],
+"timeline": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+},
+"subdivisions": 3
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+],
+"timeline": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+},
+"subdivisions": 8,
+"strength": 0.4
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+],
+"timeline": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+},
+"subdivisions": 1,
+"strength": 0
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+],
+"timeline": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+},
+"subdivisions": 5
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+],
+"timeline": {
+"bpm": 97.5,
+"numerator": 3,
+"denominator": 8,
+"first_downbeat": 0.25,
+"changes": [
+{
+"time": 1.5,
+"bpm": "110"
+},
+{
+"time": 3,
+"bpm": 80
+}
+],
+"beats": [
+0.25,
+0.5
+],
+"method": "manual",
+"warnings": [
+"x"
+]
+},
+"strength": 1.5
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+]
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/quantize",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 1,
+"end": 1
+}
+],
+"timeline": {}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/99999999999999999999999999999999/quantize",
+"json": {
+"notes": [],
+"timeline": {}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "band-midi"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "part-midi",
+"part": "acoustic_bass"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "band-midi",
+"part": "voice"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "part-midi"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "musicxml"
+},
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "musicxml",
+"part": "voice",
+"settings": {
+"grid": 6,
+"title": "曲"
+}
+},
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "xml"
+},
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "xml",
+"part": "voice",
+"settings": {
+"grid": 6,
+"title": "曲"
+}
+},
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-musicxml",
+"part": "clean_electric_guitar",
+"settings": {
+"tab": {
+"capo": 1
+}
+}
+},
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-musicxml"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-musicxml",
+"part": "voice"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-xml",
+"part": "clean_electric_guitar",
+"settings": {
+"tab": {
+"capo": 1
+}
+}
+},
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-xml"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-xml",
+"part": "voice"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "pdf",
+"part": "acoustic_bass"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "tab-pdf",
+"part": "acoustic_bass"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "mp3"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "xml",
+"part": "cello"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "xml",
+"settings": {
+"grid": 5
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"settings": {
+"grid": 5
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"format": "xml",
+"settings": {
+"title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"settings": {
+"tab": {
+"tuning": [
+1
+]
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {},
+"ignore": [
+"/body/zip/full_score.musicxml",
+"/body/zip/acoustic_bass.musicxml",
+"/body/zip/acoustic_bass_tab.musicxml",
+"/body/zip/acoustic_piano.musicxml",
+"/body/zip/clean_electric_guitar.musicxml",
+"/body/zip/clean_electric_guitar_tab.musicxml",
+"/body/zip/drums.musicxml",
+"/body/zip/voice.musicxml"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"include_pdf": true,
+"settings": {
+"grid": 8,
+"title": "題",
+"tab": {
+"tuning": [
+38,
+45,
+50,
+55,
+59,
+64
+],
+"capo": 2,
+"max_fret": 15
+}
+}
+},
+"ignore": [
+"/body/zip/full_score.musicxml",
+"/body/zip/acoustic_bass.musicxml",
+"/body/zip/acoustic_bass_tab.musicxml",
+"/body/zip/acoustic_piano.musicxml",
+"/body/zip/clean_electric_guitar.musicxml",
+"/body/zip/clean_electric_guitar_tab.musicxml",
+"/body/zip/drums.musicxml",
+"/body/zip/voice.musicxml"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/export",
+"json": {
+"part": "acoustic_bass",
+"settings": {
+"tab": {
+"tuning": [
+23,
+28,
+33,
+38,
+43
+]
+}
+}
+},
+"ignore": [
+"/body/zip/full_score.musicxml",
+"/body/zip/acoustic_bass.musicxml",
+"/body/zip/acoustic_bass_tab.musicxml",
+"/body/zip/acoustic_piano.musicxml",
+"/body/zip/clean_electric_guitar.musicxml",
+"/body/zip/clean_electric_guitar_tab.musicxml",
+"/body/zip/drums.musicxml",
+"/body/zip/voice.musicxml"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/30000000000000000000000000000000/export",
+"json": {},
+"ignore": [
+"/body/zip/full_score.musicxml",
+"/body/zip/acoustic_piano.musicxml",
+"/body/zip/electric_bass.musicxml",
+"/body/zip/electric_bass_tab.musicxml",
+"/body/zip/clean_electric_guitar.musicxml",
+"/body/zip/clean_electric_guitar_tab.musicxml",
+"/body/zip/drums.musicxml",
+"/body/zip/voice.musicxml"
+]
+},
+{
+"method": "POST",
+"path": "/api/jobs/b0000000000000000000000000000000/export",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/c0000000000000000000000000000000/export",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/99999999999999999999999999999999/export",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/fingering?part=clean_electric_guitar",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/fingering?part=clean_electric_guitar",
+"json": {
+"tuning": [
+38,
+45,
+50,
+55,
+59,
+64
+],
+"capo": 2
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/fingering?part=acoustic_bass",
+"json": {
+"tuning": [
+28,
+33,
+38,
+43
+]
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/fingering?part=kazoo",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/fingering",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/fingering?part=voice",
+"json": {
+"capo": 30
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/c0000000000000000000000000000000/fingering?part=voice",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {},
+"tolerance": 1e-06
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {
+"limit": 7,
+"audio_budget": 0
+},
+"tolerance": 1e-06
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0.13,
+"end": 0.61
+},
+{
+"instrument": "voice",
+"pitch": 62,
+"start": 0.7,
+"end": 1.02,
+"velocity": 99
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1.3,
+"end": 1.31,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+},
+{
+"instrument": "drums",
+"pitch": 36,
+"start": 4.99,
+"end": 5.4
+},
+{
+"instrument": "violin",
+"pitch": 70,
+"start": 7.9,
+"end": 8
+}
+]
+},
+"tolerance": 1e-06
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 1,
+"end": 9
+}
+]
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {
+"limit": 0
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {
+"audio_budget": 2001
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/review",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 1,
+"end": 1
+}
+]
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/c0000000000000000000000000000000/review",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/b0000000000000000000000000000000/review",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 0.5,
+"text": "あ い",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 9,
+"text": "あ い",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "auto"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "ja",
+"backend": "http"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "ja",
+"backend": "http",
+"remote_consent": true
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "ja",
+"backend": "runpod",
+"remote_consent": true
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/e0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 2,
+"text": "あ い",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/c0000000000000000000000000000000/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/99999999999999999999999999999999/lyrics/realign",
+"json": {
+"start": 1,
+"end": 3,
+"text": "あ い",
+"language": "ja"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "e0000000000000000000000000000000"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "99999999999999999999999999999999"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "c0000000000000000000000000000000"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "../x"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/b0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "f0000000000000000000000000000000"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "f0000000000000000000000000000000"
+}
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=json"
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/merge",
+"json": {
+"child_id": "f0000000000000000000000000000000"
+}
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000"
+},
+{
+"method": "POST",
+"path": "/api/providers/quote",
+"json": {}
+},
+{
+"method": "POST",
+"path": "/api/providers/quote",
+"json": {
+"backend": "http",
+"remote_hourly_usd": 2,
+"remote_estimated_seconds": 300
+}
+},
+{
+"method": "POST",
+"path": "/api/providers/quote",
+"json": {
+"backend": "runpod",
+"remote_max_seconds": 600
+}
+},
+{
+"method": "POST",
+"path": "/api/providers/quote",
+"json": {
+"remote_hourly_usd": 101
+}
+},
+{
+"path": "/api/providers/history"
+},
+{
+"method": "POST",
+"path": "/api/providers/budget/10000000000000000000000000000000/reconcile",
+"json": {
+"amount_usd": 0.02,
+"provider_stopped_confirmed": true
+},
+"ignore": [
+"/body/month"
+]
+},
+{
+"path": "/api/providers/history"
+},
+{
+"method": "POST",
+"path": "/api/system/resources/plan",
+"json": {},
+"ignore": [
+"/body/available_ram_bytes",
+"/body/disk_free_bytes"
+]
+},
+{
+"method": "POST",
+"path": "/api/system/resources/plan",
+"json": {
+"duration": 600,
+"mode": "compare",
+"refine_other": true
+},
+"ignore": [
+"/body/available_ram_bytes",
+"/body/disk_free_bytes"
+]
+},
+{
+"method": "POST",
+"path": "/api/system/resources/plan",
+"json": {
+"duration": 600,
+"memory_safe": false,
+"use_cache": false
+},
+"ignore": [
+"/body/available_ram_bytes",
+"/body/disk_free_bytes"
+]
+},
+{
+"method": "POST",
+"path": "/api/system/resources/plan",
+"json": {
+"task": "lyrics",
+"chunk_seconds": 30
+},
+"ignore": [
+"/body/available_ram_bytes",
+"/body/disk_free_bytes"
+]
+},
+{
+"method": "POST",
+"path": "/api/system/resources/plan",
+"json": {
+"backend": "http"
+},
+"ignore": [
+"/body/available_ram_bytes",
+"/body/disk_free_bytes"
+]
+},
+{
+"method": "POST",
+"path": "/api/system/resources/plan",
+"json": {
+"duration": 0
+},
+"ignore": [
+"/body/available_ram_bytes",
+"/body/disk_free_bytes"
+]
+}
+]

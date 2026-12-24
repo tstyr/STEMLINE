@@ -1,5 +1,7 @@
 # Windows CPU実機検証
 
+> 以下のコマンドと環境は、記録した当時のPython版（v0.4まで）のものです。現在の手順は[README](../README.md)を参照してください。
+
 実施日：2026-11-05。実曲での精度向上・MuScriptor公開Webサービス超えは未測定です。
 
 同日追記：実録音バンド曲と対応MIDIを取得して行った追加比較は [band-benchmark.md](band-benchmark.md) を参照してください。以下は先に行った合成音・API操作の検証記録です。

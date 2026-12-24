@@ -1,9 +1,4 @@
-.data
-.venv
-.engine
-.env
-.codex-remote-attachments
-output
-.git
+*
+!cloud
+cloud/tests
 **/__pycache__
-evaluation/private

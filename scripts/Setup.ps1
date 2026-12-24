@@ -1,12 +1,21 @@
-param([string]$PythonVersion = '3.12', [switch]$NoStart, [ValidateRange(1,65535)][int]$Port = 8765)
+param([switch]$NoStart, [ValidateRange(1,65535)][int]$Port = 8765)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 Set-Location -LiteralPath $projectRoot
-if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
-    throw 'uv is required. Install it with: winget install --id astral-sh.uv -e; then reopen PowerShell.'
+$program = Join-Path $projectRoot 'stemline.exe'
+if (Test-Path -LiteralPath 'Cargo.toml') {
+    if (Get-Command cargo -ErrorAction SilentlyContinue) {
+        & cargo build --release --locked
+        if ($LASTEXITCODE -ne 0) { throw 'Building STEMLINE failed. Rust on Windows needs the "Desktop development with C++" tools: https://aka.ms/vs/17/release/vs_BuildTools.exe' }
+        $target = 'target'
+        if ($env:CARGO_TARGET_DIR) { $target = $env:CARGO_TARGET_DIR }
+        try { Copy-Item -LiteralPath (Join-Path $target 'release/stemline.exe') -Destination $program -Force }
+        catch { throw 'stemline.exe is in use. Run scripts/Stop.ps1 and try again.' }
+    } elseif (-not (Test-Path -LiteralPath $program)) {
+        throw 'Building STEMLINE needs Rust. Install it with: winget install --id Rustlang.Rustup -e; then reopen PowerShell. A package made by Make-Package.ps1 already contains the program.'
+    } else {
+        Write-Warning 'Rust was not found, so stemline.exe was not rebuilt from these sources.'
+    }
 }
-& uv sync --frozen --python $PythonVersion
-if ($LASTEXITCODE -ne 0) { throw 'Web environment installation failed.' }
-Write-Host 'Web environment ready. AI inference is installed separately with Install-Engine.ps1.'
-Write-Host 'Karaoke rendering uses the bundled FFmpeg. See docs/karaoke.md for model and optional AMF setup.'
+& (Join-Path $PSScriptRoot 'Install-Engine.ps1')
 if (-not $NoStart) { & (Join-Path $PSScriptRoot 'Start.ps1') -Port $Port }

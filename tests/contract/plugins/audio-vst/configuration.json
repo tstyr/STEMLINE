@@ -1,0 +1,20 @@
+{
+ "plugin": "{data}/synth.vst3",
+ "state": "{data}/general.state",
+ "parts": {
+  "voice": {
+   "plugin": "{data}/kit.vst3",
+   "state": "{data}/kit.state",
+   "name": "Choir",
+   "amp": "{data}/amp.vst3",
+   "amp_state": "{data}/amp.state",
+   "amp_name": "Room"
+  },
+  "acoustic_piano": {
+   "amp": "{data}/amp.vst3"
+  },
+  "clean_electric_guitar": {
+   "plugin": "{data}/nowhere.vst3"
+  }
+ }
+}

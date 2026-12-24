@@ -127,12 +127,11 @@ TailscaleアカウントへのログインとHugging Faceの利用条件への�
 
 ## 6. GPU・エンジンの扱い
 
-- Web/API用Python環境 `.venv` と、AI用Python環境 `.engine` を分離する。
+- Webサーバーと推論は1つの実行ファイル `stemline.exe` にまとめ、解析は別プロセスで行う（v0.5でPythonから移行）。
 - 初期導入はCPUで疎通する。CPUのlargeはv0.1では受け付けない。
-- AMDの対応表でRX 7600・Windowsのビルド番号・ドライバー・PyTorchの組み合わせを確認し、ROCmの実機テストを行う。
-- ROCm版PyTorchでもPythonのデバイス名が `cuda` となる場合がある。診断では `torch.version.hip` を確認し、NVIDIAと誤表示しない。
-- `torch.cuda.is_available()`だけで合格としない。テンソル演算と30秒音源の実推論、ピークVRAM、再実行での解放を確認する。
-- WindowsのROCmが動かない場合は、CPUでUI・処理を維持し、Vulkan対応のmuscriptor.cppを別アダプター候補として検証する。v0.1では未実装。
+- GPUはDirectX 12（ONNX RuntimeのDirectML）で使い、NVIDIAとRadeonで処理を分けない。
+- APIのデバイス名 `cuda` は以前の版との互換のために残した「GPU」の意味であり、NVIDIAとは限らない。GPU名は別に表示する。
+- GPUの検出だけで合格としない。30秒音源の実推論、ピークVRAM、再実行での解放を確認する。
 - GPUを認識しないのに「GPU実行済み」と表示しない。モデル導入済みと推論検証済みを区別する。
 - 実機試験前のハードウェア購入やOS変更は前提としない。
 

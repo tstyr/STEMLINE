@@ -49,6 +49,8 @@ APIキーはPCユーザーが管理する秘密情報として扱う。ブラウ
 
 ## GPUワーカーの配置
 
+ワーカーはLinux用で、`cloud/` のPython（PyTorch）で動く。STEMLINE本体はRustへ移行したが、ワーカーは料金が発生するGPU環境でしか確認できないため、移行前の処理をそのまま使う。
+
 ```text
 docker build -f cloud/Dockerfile -t 自分のレジストリー/stemline-worker:0.2 .
 ```
@@ -95,8 +97,8 @@ HTTPワーカーのジョブ状態はメモリ上にあり、再起動で失わ�
 | 自動抽出 | 原曲または分離ボーカル | 認識した文字、行・単語の推定時刻 |
 | 入力歌詞の同期 | 音声＋解析区間に対応する正しい歌詞＋言語 | 歌詞に対応する行・単語の推定時刻 |
 
-歌詞アダプターはstable-tsのPyTorch版を使用する。CPUと、動作確認できたGPUで使う。
-stable-tsの元リポジトリーは開発停止の表示があるため、依存関係を分離し、今後別のアライナーへ交換できる構造とする。
+歌詞はWhisperのモデル（OpenAIの公開元から取得）で認識し、stable-ts 2.19と同じ手順で時刻を調整する。CPUとGPU（NVIDIA / Radeon）で使える。
+外部GPUのワーカーは、従来どおりstable-tsとPyTorchを使う。
 WhisperXなどの別方式は、特に日本語歌唱の精度・依存関係を比較してから追加する。
 
 言語は自動判別のほか、日本語・英語・韓国語・中国語・フランス語・ドイツ語・スペイン語・イタリア語・ポルトガル語を選択可能。
@@ -109,8 +111,7 @@ WhisperXなどの別方式は、特に日本語歌唱の精度・依存関係を
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithLyrics -WithSeparation
 ```
 
-GPUは自動判別し、動作中のGPU用PyTorchは維持する。CPUだけで使う場合は `-Backend CPU` を加える。
-既存のGPU環境へ、既定のCPUインストールを上書き実行しない。
+GPUは自動判別する。CPUだけで使う場合は、画面の処理装置で「CPU」を選ぶ。
 原曲で試し、認識しづらい場合は分離ボーカルと比較する。分離で歌声が欠ける場合もある。
 分離、MIDIモデル、歌詞モデルは順番に処理し、モデルを解放してから次を読み込む。
 

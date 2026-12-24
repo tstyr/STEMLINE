@@ -15,3 +15,8 @@ evaluation/report.json
 
 .tones/
 tone-states/
+
+# Rust build output
+/target/
+
+/stemline.exe

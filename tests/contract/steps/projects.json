@@ -1,0 +1,175 @@
+[
+{
+"path": "/api/jobs/a0000000000000000000000000000000/project",
+"ignore": []
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/project?include_stems=true",
+"ignore": []
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/project?include_stems=1",
+"ignore": []
+},
+{
+"path": "/api/jobs/30000000000000000000000000000000/project",
+"ignore": [
+"/body/zip/project.json/sha256/audio.wav"
+]
+},
+{
+"path": "/api/jobs/10000000000000000000000000000000/project",
+"ignore": []
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000/project"
+},
+{
+"path": "/api/jobs/99999999999999999999999999999999/project"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/project?include_stems=x"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/project?include_stems=true",
+"keep": "file1",
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/projects/import",
+"form": {
+"file": {
+"file": "p.zip",
+"saved": "file1"
+}
+},
+"save": {
+"new": "/body/id"
+}
+},
+{
+"path": "/api/jobs/{new}"
+},
+{
+"path": "/api/jobs/{new}/timeline"
+},
+{
+"path": "/api/jobs/{new}/audio"
+},
+{
+"path": "/api/jobs/{new}/audio?stem=bass"
+},
+{
+"path": "/api/jobs/{new}/project?include_stems=true"
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/project",
+"keep": "file2",
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/projects/import",
+"form": {
+"file": {
+"file": "p.zip",
+"saved": "file2"
+}
+},
+"save": {
+"new": "/body/id"
+}
+},
+{
+"path": "/api/jobs/{new}"
+},
+{
+"path": "/api/jobs/{new}/timeline"
+},
+{
+"path": "/api/jobs/{new}/audio"
+},
+{
+"path": "/api/jobs/{new}/audio?stem=bass"
+},
+{
+"path": "/api/jobs/{new}/karaoke",
+"ignore": [
+"/body/fonts"
+]
+},
+{
+"path": "/api/jobs/{new}/project?include_stems=true"
+},
+{
+"path": "/api/jobs/10000000000000000000000000000000/project",
+"keep": "file3",
+"ignore": [
+"/body"
+]
+},
+{
+"method": "POST",
+"path": "/api/projects/import",
+"form": {
+"file": {
+"file": "p.zip",
+"saved": "file3"
+}
+},
+"save": {
+"new": "/body/id"
+}
+},
+{
+"path": "/api/jobs/{new}"
+},
+{
+"path": "/api/jobs/{new}/timeline"
+},
+{
+"path": "/api/jobs/{new}/audio"
+},
+{
+"path": "/api/jobs/{new}/audio?stem=bass"
+},
+{
+"path": "/api/jobs/{new}/project?include_stems=true"
+},
+{
+"method": "POST",
+"path": "/api/projects/import",
+"form": {
+"file": {
+"file": "p.zip",
+"text": "no archive"
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/projects/import",
+"form": {
+"other": "x"
+}
+},
+{
+"method": "POST",
+"path": "/api/projects/import",
+"form": {
+"file": {
+"file": "p.wav",
+"audio": "mix",
+"seconds": 1
+}
+}
+},
+{
+"path": "/api/jobs"
+}
+]
