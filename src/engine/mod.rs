@@ -8,7 +8,7 @@ mod experts;
 pub mod resources;
 mod runner;
 
-use crate::{lyrics, models, nn, paths, store};
+use crate::{models, nn, paths, store};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 use std::{io::Write, path::Path};
@@ -44,7 +44,7 @@ pub fn run(folder: &Path) -> Result<()> {
 pub fn probe() -> Value {
     let gpu = nn::adapters().into_iter().find(|a| nn::is_wanted(&a.name));
     let ready = paths::runtime().is_file();
-    let mut found = json!({"muscriptor": ready, "engine_ready": ready, "lyrics": ready && lyrics::ready(), "specialists": true, "demucs": ready, "device": "cpu", "gpu": null,
+    let mut found = json!({"muscriptor": ready, "engine_ready": ready, "lyrics": ready, "specialists": true, "demucs": ready, "device": "cpu", "gpu": null,
         "band_models": models::band_installed(), "hf_login": models::hub::logged_in(),
         "message": if ready { "モデルの利用許諾と短い音源での動作確認が必要です" } else { "処理PCで scripts/Install-Engine.ps1 を実行してください" }});
     if let Some(gpu) = gpu {

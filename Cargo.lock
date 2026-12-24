@@ -1211,6 +1211,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "bytemuck",
+ "flate2",
  "getrandom 0.3.4",
  "half",
  "libm",

@@ -17,6 +17,7 @@ mod separation;
 mod specialists;
 mod store;
 mod web;
+mod whisper;
 
 use anyhow::{Context, Result, bail};
 use std::{collections::BTreeMap, path::Path, time::Instant};
@@ -53,6 +54,20 @@ fn lab(args: &[String]) -> Result<()> {
     let device = nn::Device::choose(&args[1])?;
     let clock = Instant::now();
     match &*args[2] {
+        "lyrics" => {
+            // lab <runtime> <device> lyrics <cases.json> <jobs> <out.json> <model> [case]...
+            let all = store::read_json(a(3))?;
+            let mut model = whisper::Recognizer::load(&models::lyrics(&args[6], |s| { println!("{s}"); Ok(()) })?, &device)?;
+            println!("loaded {:?}", clock.elapsed());
+            let mut out = serde_json::Map::new();
+            for (name, case) in all.as_object().context("cases")?.iter().filter(|(n, _)| args.len() == 7 || args[7..].contains(n)) {
+                let start = Instant::now();
+                let value = lyrics::recognize(&mut model, &a(4).join(case["folder"].as_str().unwrap_or_default()), &case["options"]).unwrap_or_else(|e| serde_json::json!({"error": format!("{e:#}")}));
+                eprintln!("{name} {:.2} {} {}", start.elapsed().as_secs_f64(), value["segments"].as_array().map_or(0, Vec::len), value["error"]);
+                out.insert(name.clone(), serde_json::json!({"seconds": start.elapsed().as_secs_f64(), "value": value}));
+            }
+            std::fs::write(a(5), serde_json::to_string_pretty(&out)?)?;
+        }
         "separate" => {
             let weights: Vec<_> = args[5..].iter().map(|v| v.into()).collect();
             let wanted = if args[5].contains("5c90dfd2") { separation::Wanted::Refined } else { separation::Wanted::All };

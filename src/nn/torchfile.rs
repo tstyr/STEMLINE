@@ -3,6 +3,8 @@
 //! The pickle is interpreted by a small stack machine that can only build plain data and
 //! tensor descriptions.  Classes are kept as opaque names and nothing is ever executed.
 use anyhow::{Context, Result, anyhow, bail};
+use half::slice::HalfFloatSliceExt;
+use rayon::prelude::*;
 use std::{collections::BTreeMap, fs::File, io::Read, path::Path, rc::Rc};
 
 #[derive(Clone, Debug)]
@@ -210,17 +212,16 @@ fn call(name: Rc<str>, args: Vec<Item>) -> Result<Item> {
     })
 }
 
-pub fn half(bits: u16) -> f32 {
-    half::f16::from_bits(bits).to_f32()
-}
-
 fn decode(kind: &str, raw: &[u8]) -> Result<Vec<f32>> {
     fn map<const N: usize>(raw: &[u8], f: impl Fn([u8; N]) -> f32) -> Vec<f32> {
         raw.chunks_exact(N).map(|c| f(c.try_into().unwrap())).collect()
     }
     Ok(match kind.rsplit('.').next().unwrap_or_default() {
         "FloatStorage" | "<f4" | "f4" => map(raw, f32::from_le_bytes),
-        "HalfStorage" => map(raw, |b| half(u16::from_le_bytes(b))),
+        "HalfStorage" => {
+            let bits: Vec<half::f16> = raw.chunks_exact(2).map(|b| half::f16::from_le_bytes([b[0], b[1]])).collect();
+            bits.to_f32_vec()
+        }
         "DoubleStorage" | "<f8" | "f8" => map(raw, |b| f64::from_le_bytes(b) as f32),
         "LongStorage" | "<i8" | "i8" => map(raw, |b| i64::from_le_bytes(b) as f32),
         "IntStorage" | "i4" => map(raw, |b| i32::from_le_bytes(b) as f32),
@@ -244,19 +245,26 @@ impl TorchFile {
                 self.archive.by_name(&format!("{}data/{key}", self.prefix))?.read_to_end(&mut raw)?;
                 let all = decode(kind, &raw)?;
                 let count: usize = shape.iter().product();
-                let mut dense = vec![1; shape.len()];
-                for i in (1..shape.len()).rev() {
-                    dense[i - 1] = dense[i] * shape[i];
-                }
-                let contiguous = shape.iter().zip(stride).zip(&dense).all(|((size, s), d)| *size == 1 || s == d);
-                let data = if contiguous {
-                    all.get(*offset..offset + count).context("テンソルが途中で切れています")?.to_vec()
-                } else {
-                    (0..count).map(|flat| {
-                        let at = offset + dense.iter().zip(shape).zip(stride).map(|((d, size), s)| flat / d % size * s).sum::<usize>();
-                        all.get(at).copied().context("テンソルが途中で切れています")
-                    }).collect::<Result<_>>()?
+                // Row by row: weights converted from other frameworks are stored transposed.
+                let (outer, width, step) = match (shape.split_last(), stride.last()) {
+                    (Some((width, outer)), Some(step)) => (outer, *width, *step),
+                    _ => (&shape[..0], 1, 1),
                 };
+                let mut data = vec![0f32; count];
+                data.par_chunks_mut(width.max(1)).enumerate().try_for_each(|(row, out)| {
+                    let (mut rest, mut at) = (row, *offset);
+                    for (size, stride) in outer.iter().zip(stride).rev() {
+                        at += rest % size * stride;
+                        rest /= size;
+                    }
+                    let values = all.get(at..).filter(|v| v.len() > (width - 1) * step).context("テンソルが途中で切れています")?;
+                    if step == 1 {
+                        out.copy_from_slice(&values[..width]);
+                    } else {
+                        out.iter_mut().zip(values.iter().step_by(step.max(1))).for_each(|(o, v)| *o = *v);
+                    }
+                    anyhow::Ok(())
+                })?;
                 Ok(Tensor { shape: shape.clone(), data })
             }
             // numpy.ndarray: state = (version, shape, dtype, fortran_order, bytes)

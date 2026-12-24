@@ -6,6 +6,7 @@ pub mod graphs;
 pub mod htdemucs;
 pub mod muscriptor;
 pub mod onnx;
+pub mod pool;
 pub mod safetensors;
 pub mod tokens;
 pub mod torchfile;

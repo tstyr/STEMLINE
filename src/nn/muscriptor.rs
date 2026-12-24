@@ -6,11 +6,11 @@
 //! prefix is computed in one call, and the attention cache of the generated part is a fixed
 //! window that is replaced by a larger one when a dense chunk needs it.  Weights are graph
 //! inputs, so every graph shares a single copy in GPU memory.
-use super::{Device, cpu, Options, onnx::{Attr, Dim, Graph, Type}, safetensors::SafeTensors, session, tokens::{self, Heard, Tracker}};
+use super::{Device, Options, cpu, onnx::{Attr, Dim, Graph, Type}, pool::{Named, Pool, tensor}, safetensors::SafeTensors, session, tokens::{self, Heard, Tracker}};
 use crate::dsp::{resample, wav};
 use anyhow::{Context, Result, bail, ensure};
 use half::f16;
-use ort::{memory::{AllocationDevice, Allocator, AllocatorType, MemoryInfo, MemoryType}, session::{IoBinding, Session}, value::{DynTensor, Tensor}};
+use ort::{memory::MemoryInfo, session::{IoBinding, Session}, value::Tensor};
 use rayon::prelude::*;
 use realfft::RealFftPlanner;
 use std::path::Path;
@@ -193,15 +193,6 @@ impl Config {
     }
 }
 
-/// Values for a graph in the precision of the model.
-fn tensor(half: bool, shape: &[usize], data: &[f32]) -> Result<DynTensor> {
-    Ok(if half {
-        Tensor::from_array((shape.to_vec(), data.iter().map(|v| f16::from_f32(*v)).collect::<Vec<_>>()))?.upcast()
-    } else {
-        Tensor::from_array((shape.to_vec(), data.to_vec()))?.upcast()
-    })
-}
-
 /// Parts of the model that run on the CPU: spectrogram, projections and embeddings.
 struct Front {
     dim: usize,
@@ -281,8 +272,6 @@ impl Front {
     }
 }
 
-type Named = Vec<(String, DynTensor)>;
-
 /// One window size: its graph and two bindings that alternate between two caches.
 struct Stepper {
     session: Session,
@@ -302,9 +291,8 @@ struct Gpu {
     prefix: Named,
     prefill: (Session, IoBinding),
     steppers: Vec<Stepper>,
-    allocator: Allocator,
-    // Owns the allocator's device; dropped last.
-    _upload: Session,
+    // Dropped last: it owns the memory of the tensors above.
+    pool: Pool,
 }
 
 enum Engine {
@@ -328,34 +316,19 @@ fn options() -> Options {
 
 impl Gpu {
     fn load(file: &SafeTensors, config: Config, device: &Device, mut report: impl FnMut(usize, usize) -> Result<()>) -> Result<Self> {
-        // Copying through an identity graph is the supported way into DirectML memory.
-        let copy = |rank: usize| -> Result<Session> {
-            let mut g = Graph::default();
-            let shape: Vec<Dim> = ["a", "b"][..rank].iter().map(|n| Dim::Any(n)).collect();
-            let kind = if rank == 1 { Type::F32 } else { config.kind() };
-            g.input("x", kind, &shape);
-            g.output("x", "y", kind, &shape);
-            session(&g.finish(), device, &Options::default())
-        };
-        let mut upload = [copy(1)?, copy(2)?];
-        let allocator = Allocator::new(&upload[0], MemoryInfo::new(AllocationDevice::DIRECTML, 0, AllocatorType::Device, MemoryType::Default)?)?;
+        let mut pool = Pool::new(device)?;
         let names = config.weights();
         let count = names.len();
         let mut weights = Vec::with_capacity(count);
         for (index, (name, shape)) in names.into_iter().enumerate() {
             let source = original(file, &name);
-            let value: DynTensor = if config.half && shape.len() == 2 { Tensor::from_array((shape.clone(), file.f16(source)?))?.upcast() } else { Tensor::from_array((shape.clone(), file.f32(source)?))?.upcast() };
-            let session = &mut upload[shape.len() - 1];
-            let mut target = DynTensor::new(&allocator, *value.data_type(), shape)?;
-            let mut binding = session.create_binding()?;
-            binding.bind_input("x", &value)?;
-            binding.bind_output("y", &mut target)?;
-            session.run_binding(&binding)?;
-            weights.push((name, target));
+            let half = config.half && shape.len() == 2;
+            let value = if half { Tensor::from_array((shape.clone(), file.f16(source)?))?.upcast() } else { Tensor::from_array((shape.clone(), file.f32(source)?))?.upcast() };
+            weights.push((name, pool.place(half, value, &shape)?));
             report(index + 1, count)?;
         }
         let (h, d) = (config.heads, config.head());
-        let mut prefix = Self::caches(&config, &allocator, "prefix_", [1, h, d, PREFIX], [1, h, PREFIX, d])?;
+        let mut prefix = Self::caches(&config, &pool, "prefix_", [1, h, d, PREFIX], [1, h, PREFIX, d])?;
         let prefill = session(&config.graph(None), device, &options())?;
         let mut binding = prefill.create_binding()?;
         for (name, value) in &weights {
@@ -365,20 +338,18 @@ impl Gpu {
             binding.bind_output(&**name, value)?;
         }
         binding.bind_output_to_device("logits", &MemoryInfo::default())?;
-        let [_, upload] = upload;
-        Ok(Self { config, device: device.clone(), weights, prefix, prefill: (prefill, binding), steppers: Vec::new(), allocator, _upload: upload })
+        Ok(Self { config, device: device.clone(), weights, prefix, prefill: (prefill, binding), steppers: Vec::new(), pool })
     }
 
-    fn caches(config: &Config, allocator: &Allocator, lead: &str, k: [usize; 4], v: [usize; 4]) -> Result<Named> {
-        let kind = if config.half { ort::value::TensorElementType::Float16 } else { ort::value::TensorElementType::Float32 };
-        (0..config.layers).flat_map(|i| [(format!("{lead}k{i}"), k), (format!("{lead}v{i}"), v)]).map(|(name, shape)| Ok((name, DynTensor::new(allocator, kind, shape)?))).collect()
+    fn caches(config: &Config, pool: &Pool, lead: &str, k: [usize; 4], v: [usize; 4]) -> Result<Named> {
+        (0..config.layers).flat_map(|i| [(format!("{lead}k{i}"), k), (format!("{lead}v{i}"), v)]).map(|(name, shape)| Ok((name, pool.empty(config.half, &shape)?))).collect()
     }
 
     /// Prepare the graph for the next larger window.
     fn widen(&mut self) -> Result<()> {
         let (config, window) = (self.config, TIERS[self.steppers.len()]);
         let (h, d) = (config.heads, config.head());
-        let new = || Self::caches(&config, &self.allocator, "", [1, h, d, window], [1, h, window, d]);
+        let new = || Self::caches(&config, &self.pool, "", [1, h, d, window], [1, h, window, d]);
         let mut caches = [new()?, new()?];
         // Hidden entries still enter the products, so they must be finite numbers.
         let mut fill = session(&config.grow(0, window), &self.device, &Options::default())?;
@@ -567,7 +538,7 @@ impl Transcriber {
         let samples = reader.read(0, reader.frames)?;
         let mono: Vec<f32> = samples.chunks_exact(reader.channels).map(|f| f.iter().sum::<f32>() / reader.channels as f32).collect();
         drop(samples);
-        let audio = resample::sinc(&mono, reader.rate, RATE);
+        let audio = resample::sinc(&mono, reader.rate, RATE, &resample::JULIUS);
         let groups: Vec<usize> = instruments.iter().map(|name| tokens::group(name).map(|g| g.0).with_context(|| format!("未対応の楽器名です: {name}"))).collect::<Result<_>>()?;
         let allowed = tokens::allowed(instruments);
         let count = audio.len().div_ceil(CHUNK);

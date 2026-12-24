@@ -49,6 +49,12 @@ impl PythonRandom {
         y ^ y >> 18
     }
 
+    /// `random.random()`: from 0 to below 1.
+    pub fn uniform(&mut self) -> f64 {
+        let (a, b) = (self.next() >> 5, self.next() >> 6);
+        (a as f64 * 67108864. + b as f64) / 9007199254740992.
+    }
+
     /// `random.randrange(limit)`.
     pub fn below(&mut self, limit: u32) -> u32 {
         let bits = 32 - limit.leading_zeros();

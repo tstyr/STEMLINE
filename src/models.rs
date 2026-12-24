@@ -41,6 +41,41 @@ pub const BAND: [(&str, Download); 2] = [
     }),
 ];
 
+/// Lyrics models, published by OpenAI.
+const LYRICS: [Download; 5] = [
+    whisper("tiny.pt", "https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9/tiny.pt", 75572083, "65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9"),
+    whisper("base.pt", "https://openaipublic.azureedge.net/main/whisper/models/ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e/base.pt", 145262807, "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e"),
+    whisper("small.pt", "https://openaipublic.azureedge.net/main/whisper/models/9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794/small.pt", 483617219, "9ecf779972d90ba49c06d968637d720dd632c55bbf19d441fb42bf17a411e794"),
+    whisper("medium.pt", "https://openaipublic.azureedge.net/main/whisper/models/345ae4da62f9b3d59415adc60127b97c714f32e89e936602e85993674d08dcb1/medium.pt", 1528008539, "345ae4da62f9b3d59415adc60127b97c714f32e89e936602e85993674d08dcb1"),
+    whisper("large-v3.pt", "https://openaipublic.azureedge.net/main/whisper/models/e5b1a55b89c1367dacf97e3e19bfd829a01529dbfdeefa8caeb59b3f1b81dadb/large-v3.pt", 3087371615, "e5b1a55b89c1367dacf97e3e19bfd829a01529dbfdeefa8caeb59b3f1b81dadb"),
+];
+const fn whisper(name: &'static str, url: &'static str, size: u64, sha256: &'static str) -> Download {
+    Download { name, url, size, sha256, licence: "MIT（Whisper / OpenAI）" }
+}
+
+/// Weights of a lyrics model in the cache that Whisper uses itself, fetched on first use.
+pub fn lyrics(size: &str, mut report: impl FnMut(&str) -> Result<()>) -> Result<PathBuf> {
+    let file = LYRICS.iter().find(|f| f.name.strip_suffix(".pt") == Some(size)).context("未対応の歌詞モデルです")?;
+    let path = env::var_os("XDG_CACHE_HOME").map_or_else(|| home().join(".cache"), PathBuf::from).join("whisper").join(file.name);
+    if !complete(&path, file) {
+        fetch(file, &path, percent("歌詞モデルを取得しています", &mut report))?;
+    }
+    Ok(path)
+}
+
+/// Report a download in steps of 5 %.
+fn percent(stage: &str, report: &mut impl FnMut(&str) -> Result<()>) -> impl FnMut(u64, u64) -> Result<()> {
+    let mut shown = u64::MAX;
+    move |done, total| {
+        let percent = done * 100 / total.max(1);
+        if percent / 5 == shown / 5 {
+            return Ok(());
+        }
+        shown = percent;
+        report(&format!("{stage} · {percent}%"))
+    }
+}
+
 /// Weights of a separation model, fetched on first use.  Files that an earlier Python
 /// installation left in the PyTorch cache are used where they are.
 pub fn separation(model: &str, mut report: impl FnMut(&str) -> Result<()>) -> Result<Vec<PathBuf>> {
@@ -52,15 +87,7 @@ pub fn separation(model: &str, mut report: impl FnMut(&str) -> Result<()>) -> Re
             return Ok(path);
         }
         let path = own.join(file.name);
-        let mut shown = u64::MAX;
-        fetch(file, &path, |done, total| {
-            let percent = done * 100 / total.max(1);
-            if percent / 5 == shown / 5 {
-                return Ok(());
-            }
-            shown = percent;
-            report(&format!("分離モデルを取得しています · {percent}%"))
-        })?;
+        fetch(file, &path, percent("分離モデルを取得しています", &mut report))?;
         Ok(path)
     }).collect()
 }
