@@ -19,7 +19,10 @@ pub fn parts(folder: &Path) -> Vec<&'static str> {
     STEMS.into_iter().filter(|name| aligned(&folder.join(format!("stem_{name}.wav")), &folder.join("audio.wav"))).collect()
 }
 
+const MISSING: &str = "推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください";
+
 fn choose(options: &Value) -> Result<Device> {
+
     Device::choose(if options["device"] == "cpu" { "cpu" } else { "auto" })
 }
 fn text<'a>(options: &'a Value, key: &str, default: &'a str) -> &'a str {
@@ -42,7 +45,7 @@ pub fn prepare(folder: &Path, options: &Value, report: Report, all: bool, replac
     let memory = available_ram();
     ensure!(memory.is_none_or(|m| m >= 512 << 20), "音源分離に使えるメモリが不足しています");
     let model = text(options, "karaoke_separation_model", "htdemucs");
-    nn::load(&paths::runtime()).context("推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください")?;
+    nn::load(&paths::runtime()).context(MISSING)?;
     let weights = models::separation(model, |text| { report(0., text); Ok(()) })?;
     let mut cache = Cache::new(folder, options["use_cache"] != false)?;
     let root = folder.join("karaoke");
@@ -83,6 +86,19 @@ pub fn prepare(folder: &Path, options: &Value, report: Report, all: bool, replac
     Ok(json!({"stems": required, "device": if device.is_gpu() { "cuda" } else { "cpu" }, "fallback": fallback, "reused": false, "model": model}))
 }
 
+/// Separate only the voice of `source`, for audio exports that need it.  `folder` is the working
+/// folder and gets `progress.json`; the finished file moves to `target`.
+pub fn export_vocals(source: &Path, folder: &Path, target: &Path) -> Result<()> {
+    nn::load(&paths::runtime()).context(MISSING)?;
+    let weights = models::separation("htdemucs", |_| Ok(()))?;
+    separation::separate(source, folder, &weights, &Device::choose("auto")?, &separation::Settings::preset("fast", None), Wanted::Vocals, |(_, _, _, index, total)| {
+        // A missed update must not interrupt the work.
+        let _ = store::write_json(&folder.join("progress.json"), &json!({"phase": "vocals", "vocal_window": index, "vocal_windows": total}));
+        Ok(())
+    })?;
+    store::replace(&folder.join("stem_vocals.wav"), target)
+}
+
 /// Store a melody as notes and as a MIDI file.
 pub fn save_melody(folder: &Path, notes: &[Note], source: &str) -> Result<()> {
     store::write_json(&folder.join("melody.json"), &json!({"notes": notes, "source": source}))?;
@@ -116,7 +132,7 @@ pub fn lyrics(folder: &Path, options: &Value, report: Report) -> Result<Value> {
     let mut options = options.clone();
     options["lyrics_source"] = "vocals".into();
     let device = choose(&options)?;
-    nn::load(&paths::runtime()).context("推論エンジンが未導入です。scripts/Install-Engine.ps1 を実行してください")?;
+    nn::load(&paths::runtime()).context(MISSING)?;
     let found = lyrics::extract(folder, &options, &device, report).or_else(|error| {
         if !device.is_gpu() {
             return Err(error);

@@ -48,7 +48,12 @@ fn main() -> Result<()> {
         }
         Some("run-job") => engine::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("run-karaoke") => karaoke::worker::main(Path::new(args.get(1).context("フォルダーを指定してください")?)),
+        Some("run-vocals") => {
+            let [source, folder, target] = &args[1..] else { bail!("run-vocals <音声> <作業フォルダー> <出力>") };
+            karaoke::audio::export_vocals(Path::new(source), Path::new(folder), Path::new(target))
+        }
         Some("lab") => lab(&args[1..]),
+
         _ => bail!("使い方: stemline serve | install | check"),
     }
 }

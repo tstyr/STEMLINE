@@ -1,0 +1,110 @@
+[
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/raw"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/karaoke/raw"
+},
+{
+"method": "POST",
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/runs",
+"json": {
+"kind": "melody"
+},
+"save": {
+"run10": "/body/id"
+}
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/runs/{run10}",
+"until": {
+"/body/status": [
+"done",
+"failed",
+"done"
+]
+},
+"ignore": []
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke"
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/raw"
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/melody.mid"
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/karaoke/runs",
+"json": {
+"kind": "melody"
+},
+"save": {
+"run11": "/body/id"
+}
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/karaoke/runs/{run11}",
+"until": {
+"/body/status": [
+"done",
+"failed",
+"done"
+]
+},
+"ignore": []
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/karaoke",
+"ignore": [
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
+]
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/karaoke/raw"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/50000000000000000000000000000000/karaoke",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 1,
+"end": 2
+}
+]
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/runs",
+"json": {
+"kind": "produce"
+},
+"save": {
+"run12": "/body/id"
+}
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke/runs/{run12}",
+"until": {
+"/body/status": [
+"done",
+"failed",
+"done"
+]
+},
+"ignore": []
+},
+{
+"path": "/api/jobs/50000000000000000000000000000000/karaoke"
+},
+{
+"path": "/api/jobs/b0000000000000000000000000000000/karaoke/raw"
+}
+]
