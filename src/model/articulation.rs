@@ -69,10 +69,10 @@ impl Articulation {
 }
 
 /// Short name of a technique, as written into scores.
-pub fn label(kind: &str) -> &str {
+pub fn label(kind: &str) -> &'static str {
     match kind {
-        "palm_mute" => "P.M.", "staccato" => "stacc.", "harmonic" => "harm.", "hammer_on" => "H", "pull_off" => "P", "vibrato" => "vib.", "dead_note" => "dead",
-        other => other,
+        "palm_mute" => "P.M.", "staccato" => "stacc.", "harmonic" => "harm.", "hammer_on" => "H", "pull_off" => "P", "slide" => "slide",
+        "bend" => "bend", "vibrato" => "vib.", "slap" => "slap", "pop" => "pop", _ => "dead",
     }
 }
 
