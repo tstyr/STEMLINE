@@ -1,5 +1,5 @@
 //! Lyrics of a job: recognition of the singing, or timing of a given text.
-use crate::{dsp::{resample, wav}, model::{Model, lyrics::{LyricLine, LyricWord, Lyrics}}, models, nn::Device, whisper::{self, Recognizer, Word}};
+use crate::{dsp::resample, model::{Model, lyrics::{LyricLine, LyricWord, Lyrics}}, models, nn::Device, whisper::{self, Recognizer, Word}};
 use anyhow::{Context, Result, anyhow, ensure};
 use regex_lite::Regex;
 use serde_json::Value;
@@ -161,11 +161,9 @@ pub fn extract(folder: &Path, options: &Value, device: &Device, report: &mut dyn
 pub fn recognize(model: &mut Recognizer, folder: &Path, options: &Value, report: &mut dyn FnMut(f64, &str)) -> Result<Value> {
     let option = |name: &str, default: &'static str| options[name].as_str().unwrap_or(default).to_owned();
     let (source, mode, size) = (option("lyrics_source", "original"), option("lyrics_mode", "extract"), option("lyrics_model", "small"));
-    let mut reader = wav::Reader::open(&folder.join(if source == "vocals" { "stem_vocals.wav" } else { "audio.wav" }))?;
-    let duration = reader.frames as f64 / reader.rate as f64;
-    let all = reader.read(0, reader.frames)?;
-    let mono: Vec<f32> = all.chunks_exact(reader.channels).map(|frame| frame.iter().sum::<f32>() / frame.len() as f32).collect();
-    let audio = resample::sinc(&mono, reader.rate, RATE, &resample::TORCHAUDIO);
+    let (audio, rate) = resample::mono(&folder.join(if source == "vocals" { "stem_vocals.wav" } else { "audio.wav" }))?;
+    let duration = audio.len() as f64 / rate as f64;
+    let audio = resample::sinc(&audio, rate, RATE, &resample::TORCHAUDIO);
     let (language, text) = (option("lyrics_language", "auto"), option("lyrics_text", ""));
     let wanted = Request { align: mode == "align", thorough: options["lyrics_quality"] == "quality", language: &language, text: &text, origin: options["start"].as_f64().unwrap_or(0.) };
     let stage = if wanted.align { "歌詞の同期" } else { "歌詞の抽出・時刻付け" };

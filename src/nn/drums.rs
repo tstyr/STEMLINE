@@ -6,6 +6,7 @@
 //! was consulted and used to check the output.  The code here was written for STEMLINE.  The
 //! weights are not part of STEMLINE: they are downloaded from the authors' repository.
 use super::{Device, Options, graphs::*, onnx::{Attr, Dim, Graph, Type}, session};
+use crate::dsp::stats;
 use anyhow::{Context, Result};
 use ort::{session::Session, value::Tensor};
 use rayon::prelude::*;
@@ -195,16 +196,6 @@ pub fn loudness(audio: &[f32]) -> Vec<Vec<f64>> {
     (0..5).map(|class| rows.iter().map(|row| row[class]).collect()).collect()
 }
 
-/// Linear-interpolation quantile, as in NumPy.
-pub fn quantile(values: &[f64], q: f64) -> f64 {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    let at = q * (sorted.len() - 1) as f64;
-    let low = at.floor() as usize;
-    let high = (low + 1).min(sorted.len() - 1);
-    sorted[low] + (sorted[high] - sorted[low]) * (at - low as f64)
-}
-
 /// MIDI velocity from the attack level relative to this song's own louder hits.
 pub fn velocities(envelope: &[f64], frames: &[usize], class: usize) -> Vec<i32> {
     if frames.is_empty() {
@@ -216,6 +207,6 @@ pub fn velocities(envelope: &[f64], frames: &[usize], class: usize) -> Vec<i32> 
         let before = part(i.saturating_sub(5), i.saturating_sub(1).max(1)).iter().copied().fold(f64::INFINITY, f64::min);
         10. * (attack - if before.is_finite() { before } else { 0. }).max(1e-9).log10()
     }).collect();
-    let reference = quantile(&level, 0.8);
+    let reference = stats::quantile(&level, 0.8);
     level.iter().map(|l| (ATTACK[class].2 + 1.5 * (l - reference).clamp(-25., 6.)).round_ties_even().clamp(1., 127.) as i32).collect()
 }

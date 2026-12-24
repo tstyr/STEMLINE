@@ -1,5 +1,5 @@
 //! Timing of a known text.  Follows the aligner of stable-ts (MIT).
-use super::{Passage, RATE, Recognizer, SAMPLES, Tokenizer, silence::{self, Pause}, tokenizer::{decode, encode}, words::{self, CLOSING, Line, Piece, Word, ms}};
+use super::{Passage, RATE, Recognizer, SAMPLES, silence::{self, Pause}, tokenizer::encode, words::{self, CLOSING, Line, Piece, Word, ms}};
 use anyhow::{Context, Result};
 
 /// Tokens that are timed at once.

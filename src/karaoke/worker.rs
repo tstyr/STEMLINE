@@ -1,6 +1,6 @@
 //! Karaoke stages in a process of their own: `stemline run-karaoke <folder of the run>`.
 use super::{audio::{Report, aligned, build, lyrics, melody, parts, prepare, save_melody}, catalog, scene::Scene, settings::{Settings, audio_key}, video};
-use crate::{dsp::wav::{self, Reader, Writer}, lyrics as recognition, model::{self, Model, lyrics::Lyrics, music::Note, parse}, store, vst};
+use crate::{dsp::wav::{self, Reader, Writer}, model::{self, Model, lyrics::Lyrics, music::Note, parse}, store, vst};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

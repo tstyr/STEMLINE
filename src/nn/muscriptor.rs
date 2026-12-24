@@ -7,7 +7,7 @@
 //! window that is replaced by a larger one when a dense chunk needs it.  Weights are graph
 //! inputs, so every graph shares a single copy in GPU memory.
 use super::{Device, Options, cpu, onnx::{Attr, Dim, Graph, Type}, pool::{Named, Pool, tensor}, safetensors::SafeTensors, session, tokens::{self, Heard, Tracker}};
-use crate::dsp::{resample, wav};
+use crate::dsp::resample;
 use anyhow::{Context, Result, bail, ensure};
 use half::f16;
 use ort::{memory::MemoryInfo, session::{IoBinding, Session}, value::Tensor};
@@ -541,11 +541,8 @@ impl Transcriber {
     /// Transcribe a WAV file.  `report` receives finished chunks, their count, and all notes so
     /// far after every chunk and every new token.
     pub fn transcribe(&mut self, path: &Path, instruments: &[String], mut report: impl FnMut(usize, usize, bool, &[Heard]) -> Result<()>) -> Result<Vec<Heard>> {
-        let mut reader = wav::Reader::open(path)?;
-        let samples = reader.read(0, reader.frames)?;
-        let mono: Vec<f32> = samples.chunks_exact(reader.channels).map(|f| f.iter().sum::<f32>() / reader.channels as f32).collect();
-        drop(samples);
-        let audio = resample::sinc(&mono, reader.rate, RATE, &resample::JULIUS);
+        let (audio, rate) = resample::mono(path)?;
+        let audio = resample::sinc(&audio, rate, RATE, &resample::JULIUS);
         let groups: Vec<usize> = instruments.iter().map(|name| tokens::group(name).map(|g| g.0).with_context(|| format!("未対応の楽器名です: {name}"))).collect::<Result<_>>()?;
         let allowed = tokens::allowed(instruments);
         let count = audio.len().div_ceil(CHUNK);

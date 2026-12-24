@@ -12,9 +12,9 @@ pub fn slaney(rate: usize, size: usize, bands: usize) -> Vec<(usize, Vec<f32>)> 
     edges.windows(3).map(|e| {
         let weight = |bin: usize| {
             let hz = bin as f64 * rate as f64 / size as f64;
-            ((hz - e[0]) / (e[1] - e[0])).min((e[2] - hz) / (e[2] - e[1])) * 2. / (e[2] - e[0])
+            (((hz - e[0]) / (e[1] - e[0])).min((e[2] - hz) / (e[2] - e[1])) as f32 as f64 * 2. / (e[2] - e[0])) as f32
         };
-        let bins: Vec<usize> = (0..=size / 2).filter(|bin| weight(*bin) > 0.).collect();
-        (bins.first().copied().unwrap_or(0), bins.iter().map(|bin| weight(*bin) as f32).collect())
+        let first = (0..=size / 2).find(|bin| weight(*bin) > 0.).unwrap_or(0);
+        (first, (first..=size / 2).map(weight).take_while(|w| *w > 0.).collect())
     }).collect()
 }
