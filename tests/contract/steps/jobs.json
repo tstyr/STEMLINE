@@ -1,0 +1,931 @@
+[
+{
+"path": "/api/health",
+"ignore": [
+"/body/version"
+]
+},
+{
+"path": "/",
+"ignore": [
+"/body"
+]
+},
+{
+"path": "/app.js",
+"ignore": [
+"/body",
+"/type"
+]
+},
+{
+"path": "/missing"
+},
+{
+"path": "/api/missing"
+},
+{
+"path": "/api/system",
+"ignore": [
+"/body/engine",
+"/body/connection",
+"/body/local_large",
+"/body/karaoke_rmvpe"
+]
+},
+{
+"path": "/api/jobs"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/b0000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/d0000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/e0000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/f0000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/10000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/20000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/30000000000000000000000000000000"
+},
+{
+"path": "/api/jobs/x"
+},
+{
+"path": "/api/jobs/99999999999999999999999999999999"
+},
+{
+"path": "/api/jobs",
+"headers": {
+"X-Forwarded-For": "100.64.0.1"
+}
+},
+{
+"method": "POST",
+"path": "/api/session",
+"json": {
+"key": "wrong"
+},
+"headers": {
+"X-Forwarded-For": "100.64.0.1"
+}
+},
+{
+"method": "POST",
+"path": "/api/session",
+"json": {
+"wrong": 1
+},
+"headers": {
+"X-Forwarded-For": "100.64.0.1"
+}
+},
+{
+"method": "POST",
+"path": "/api/session",
+"json": {
+"key": "contract-test-key"
+},
+"headers": {
+"X-Forwarded-For": "100.64.0.1"
+}
+},
+{
+"path": "/api/jobs",
+"headers": {
+"X-Forwarded-For": "100.64.0.1",
+"Cookie": "stemline_session=nope"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/cancel",
+"headers": {
+"Origin": "https://evil.example"
+}
+},
+{
+"method": "DELETE",
+"path": "/api/session"
+},
+{
+"method": "POST",
+"path": "/api/system/probe",
+"ignore": [
+"/body"
+]
+},
+{
+"method": "PUT",
+"path": "/api/jobs/b0000000000000000000000000000000/notes",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0,
+"end": 1
+},
+{
+"instrument": "electric_bass",
+"pitch": 40,
+"start": 1,
+"end": 2,
+"velocity": 99,
+"articulation": {
+"kind": "slide",
+"target_pitch": 45
+}
+}
+],
+"bpm": 90
+}
+},
+{
+"path": "/api/jobs/b0000000000000000000000000000000"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/b0000000000000000000000000000000/notes",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 0,
+"end": 100
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/b0000000000000000000000000000000/notes",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 200,
+"start": 0,
+"end": 1
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/b0000000000000000000000000000000/notes",
+"json": {
+"notes": [
+{
+"instrument": "kazoo",
+"pitch": 60,
+"start": 0,
+"end": 1
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/b0000000000000000000000000000000/notes",
+"json": {
+"notes": [
+{
+"instrument": "voice",
+"pitch": 60,
+"start": 2,
+"end": 1
+}
+]
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/c0000000000000000000000000000000/notes",
+"json": {
+"notes": []
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/99999999999999999999999999999999/notes",
+"json": {
+"notes": []
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/b0000000000000000000000000000000/notes",
+"json": {
+"notes": [],
+"bpm": 5
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics",
+"json": {
+"mode": "align",
+"language": "ja",
+"model": "small",
+"source": "vocals",
+"segments": [
+{
+"start": 0.5,
+"end": 2.5,
+"text": "こんばんは",
+"ruby": "",
+"words": [
+{
+"start": 0.5,
+"end": 1.4,
+"text": "こんにちは "
+},
+{
+"start": 1.4,
+"end": 2.5,
+"text": "世界"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 3.0,
+"end": 5.25,
+"text": "Hello world",
+"ruby": "",
+"words": [
+{
+"start": 3.0,
+"end": 3.9,
+"text": "Hello "
+},
+{
+"start": 4.0,
+"end": 5.25,
+"text": "world"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 6.0,
+"end": 7.75,
+"text": "最後の行",
+"ruby": "",
+"words": [],
+"word_timing": "estimated",
+"needs_review": false
+}
+],
+"warnings": [
+"要確認"
+],
+"edited": false
+}
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics",
+"json": {
+"mode": "align",
+"language": "ja",
+"model": "small",
+"source": "vocals",
+"segments": [
+{
+"start": 0.5,
+"end": 2.5,
+"text": "こんにちは 世界",
+"ruby": "",
+"words": [
+{
+"start": 0.5,
+"end": 1.4,
+"text": "こんにちは "
+},
+{
+"start": 1.4,
+"end": 2.5,
+"text": "世界"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 3.0,
+"end": 5.25,
+"text": "Hello world",
+"ruby": "",
+"words": [
+{
+"start": 3.1,
+"end": 3.5,
+"text": "Hello "
+},
+{
+"start": 3.5,
+"end": 5.2,
+"text": "world"
+}
+],
+"word_timing": "manual",
+"needs_review": false
+},
+{
+"start": 6.0,
+"end": 7.5,
+"text": "最後の行",
+"ruby": "",
+"words": [],
+"word_timing": "estimated",
+"needs_review": false
+}
+],
+"warnings": [
+"要確認"
+],
+"edited": false
+}
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=lrc&timeline=original"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=srt&timeline=original"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=vtt&timeline=original"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=txt&timeline=original"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=json&timeline=original"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?format=exe&timeline=original"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics/download?timeline=x"
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000/lyrics/download"
+},
+{
+"method": "PUT",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics",
+"json": {
+"mode": "align",
+"language": "ja",
+"model": "small",
+"source": "vocals",
+"segments": [
+{
+"start": 0.5,
+"end": 2.5,
+"text": "こんにちは 世界",
+"ruby": "",
+"words": [
+{
+"start": 0.5,
+"end": 1.4,
+"text": "こんにちは "
+},
+{
+"start": 1.4,
+"end": 2.5,
+"text": "世界"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 3.0,
+"end": 5.25,
+"text": "Hello world",
+"ruby": "",
+"words": [
+{
+"start": 3.0,
+"end": 4.0,
+"text": "Hello "
+},
+{
+"start": 4.0,
+"end": 5.25,
+"text": "world"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 6.0,
+"end": 99,
+"text": "最後の行",
+"ruby": "",
+"words": [],
+"word_timing": "estimated",
+"needs_review": false
+}
+],
+"warnings": [
+"要確認"
+],
+"edited": false
+}
+},
+{
+"method": "PUT",
+"path": "/api/jobs/a0000000000000000000000000000000/lyrics",
+"json": {
+"mode": "align",
+"language": "ja",
+"model": "small",
+"source": "vocals",
+"segments": [
+{
+"start": 0.5,
+"end": 2.5,
+"text": "こんにちは 世界",
+"ruby": "",
+"words": [
+{
+"start": 0.5,
+"end": 1.4,
+"text": "こんにちは "
+},
+{
+"start": 1.4,
+"end": 2.5,
+"text": "世界"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 3.0,
+"end": 5.25,
+"text": "Hello world",
+"ruby": "",
+"words": [
+{
+"start": 3.0,
+"end": 4.0,
+"text": "Hello "
+},
+{
+"start": 4.0,
+"end": 5.25,
+"text": "world"
+}
+],
+"word_timing": "estimated",
+"needs_review": false
+},
+{
+"start": 6.0,
+"end": 1,
+"text": "最後の行",
+"ruby": "",
+"words": [],
+"word_timing": "estimated",
+"needs_review": false
+}
+],
+"warnings": [
+"要確認"
+],
+"edited": false
+}
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/audio"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/audio?stem=bass"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/audio?stem=piano"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/audio?stem=../x"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/audio",
+"headers": {
+"Range": "bytes=100-199"
+},
+"ignore": [
+"/body"
+]
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/download"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/download?source=direct"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/download?source=band"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/download?source=none"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/download?bundle=true"
+},
+{
+"path": "/api/jobs/a0000000000000000000000000000000/download?bundle=1&source=separated"
+},
+{
+"path": "/api/jobs/b0000000000000000000000000000000/download"
+},
+{
+"path": "/api/jobs/c0000000000000000000000000000000/download"
+},
+{
+"path": "/api/jobs/30000000000000000000000000000000/download?bundle=true"
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"model": "small"
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"task": "lyrics"
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"device": "cuda",
+"experts": "only",
+"instruments": [
+"voice"
+]
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"model": "huge"
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"experts": "only"
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "a.exe",
+"text": "x"
+},
+"options": {
+"json": {}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"options": {
+"json": {}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"duration": 90
+}
+},
+"analysis_range": "preview"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {}
+},
+"analysis_range": "x"
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"backend": "http"
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"backend": "http",
+"remote_consent": true
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"backend": "runpod",
+"remote_consent": true
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs",
+"form": {
+"file": {
+"file": "曲 1.wav",
+"audio": "mix",
+"seconds": 2
+},
+"options": {
+"json": {
+"task": "lyrics",
+"lyrics_mode": "align"
+}
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/audio/metadata",
+"form": {
+"file": {
+"file": "x.wav",
+"audio": "mix",
+"seconds": 2.5
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/audio/metadata",
+"form": {
+"file": {
+"file": "x.mp3",
+"text": "no audio"
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/audio/metadata",
+"form": {
+"file": {
+"file": "x.txt",
+"text": "no audio"
+}
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/cancel"
+},
+{
+"method": "POST",
+"path": "/api/jobs/a0000000000000000000000000000000/retry"
+},
+{
+"method": "POST",
+"path": "/api/jobs/20000000000000000000000000000000/retry",
+"json": {
+"chunk_seconds": 30
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/99999999999999999999999999999999/cancel"
+},
+{
+"method": "POST",
+"path": "/api/jobs/c0000000000000000000000000000000/retry",
+"json": {
+"chunk_seconds": 45
+}
+},
+{
+"method": "POST",
+"path": "/api/jobs/c0000000000000000000000000000000/retry",
+"json": {
+"memory_safe": false
+}
+},
+{
+"method": "POST",
+"path": "/api/demo",
+"save": {
+"demo": "/body/id"
+}
+},
+{
+"path": "/api/jobs/{demo}"
+},
+{
+"path": "/api/jobs/{demo}/audio"
+},
+{
+"path": "/api/jobs/{demo}/download?bundle=true"
+},
+{
+"path": "/api/providers/budget",
+"ignore": [
+"/body/month"
+]
+},
+{
+"method": "PUT",
+"path": "/api/providers/budget",
+"json": {
+"enabled": true,
+"monthly_usd": "5.5",
+"per_job_usd": 1,
+"max_remote_jobs": 2
+},
+"ignore": [
+"/body/month"
+]
+},
+{
+"method": "PUT",
+"path": "/api/providers/budget",
+"json": {
+"monthly_usd": 0
+}
+},
+{
+"method": "PUT",
+"path": "/api/providers/budget",
+"json": {
+"max_remote_jobs": 4
+}
+},
+{
+"method": "POST",
+"path": "/api/providers/budget/10000000000000000000000000000000/reconcile",
+"json": {
+"amount_usd": 0.02,
+"provider_stopped_confirmed": true
+},
+"ignore": [
+"/body/month"
+]
+},
+{
+"method": "POST",
+"path": "/api/providers/budget/10000000000000000000000000000000/reconcile",
+"json": {
+"amount_usd": 0.02
+}
+},
+{
+"method": "POST",
+"path": "/api/providers/budget/a0000000000000000000000000000000/reconcile",
+"json": {
+"amount_usd": 0.02,
+"provider_stopped_confirmed": true
+}
+},
+{
+"path": "/api/setup/checklist",
+"ignore": [
+"/body/checks"
+]
+},
+{
+"path": "/api/jobs"
+}
+]

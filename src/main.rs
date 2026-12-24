@@ -1,11 +1,22 @@
 mod check;
 mod dsp;
+mod engine;
 mod install;
 mod json;
+mod karaoke;
+mod lyrics;
+mod media;
 mod model;
+mod models;
 mod nn;
 mod paths;
+mod process;
+mod scores;
+mod selection;
 mod separation;
+mod specialists;
+mod store;
+mod web;
 
 use anyhow::{Context, Result, bail};
 use std::{collections::BTreeMap, path::Path, time::Instant};
@@ -26,8 +37,13 @@ fn main() -> Result<()> {
             nn::load(&paths::runtime())?;
             check::run(options(&args[1..])?)
         }
+        Some("serve") => {
+            let port = options(&args[1..])?.remove("port").map(|p| p.parse()).transpose().context("--port は番号で指定してください")?;
+            web::serve(port.unwrap_or_else(web::port))
+        }
+        Some("run-job") => engine::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("lab") => lab(&args[1..]),
-        _ => bail!("使い方: stemline install | check"),
+        _ => bail!("使い方: stemline serve | install | check"),
     }
 }
 

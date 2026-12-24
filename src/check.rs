@@ -17,7 +17,7 @@ pub fn run(mut options: BTreeMap<String, String>) -> Result<()> {
     fs::create_dir_all(&out)?;
     let clock = Instant::now();
     let mut transcriber = Transcriber::load(model.as_ref(), &device, half, |_, _| Ok(()))?;
-    println!("{}", json!({"device": format!("{device:?}"), "half": half, "load_seconds": clock.elapsed().as_secs_f64(), "gpu_bytes": nn::memory_used(&device)}));
+    println!("{}", json!({"device": format!("{device:?}"), "half": half, "load_seconds": clock.elapsed().as_secs_f64(), "gpu_bytes": nn::memory(&device).map(|m| m.used)}));
     if let Some(limit) = take("limit") {
         transcriber.limit = limit.parse()?;
     }
@@ -32,7 +32,7 @@ pub fn run(mut options: BTreeMap<String, String>) -> Result<()> {
         let tokens: usize = transcriber.history.iter().map(Vec::len).sum();
         let list: Vec<_> = notes.iter().map(|n| json!([n.instrument, n.pitch, (n.start * 1e4).round() / 1e4, (n.end * 1e4).round() / 1e4])).collect();
         fs::write(out.join(format!("{name}.json")), json!({"tokens": transcriber.history, "notes": list, "seconds": seconds}).to_string())?;
-        println!("{}", json!({"case": name, "chunks": transcriber.history.len(), "tokens": tokens, "notes": notes.len(), "seconds": seconds, "gpu_bytes": nn::memory_used(&device)}));
+        println!("{}", json!({"case": name, "chunks": transcriber.history.len(), "tokens": tokens, "notes": notes.len(), "seconds": seconds, "gpu_bytes": nn::memory(&device).map(|m| m.used)}));
     }
     Ok(())
 }

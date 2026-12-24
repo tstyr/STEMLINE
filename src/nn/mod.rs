@@ -58,22 +58,37 @@ pub fn adapters() -> Vec<Adapter> {
     Vec::new()
 }
 
-/// Dedicated GPU memory this process uses at the moment.
+#[derive(Clone, Copy, Debug)]
+pub struct Memory {
+    /// Dedicated GPU memory this process uses at the moment, and the most it was seen using.
+    pub used: u64,
+    pub peak: u64,
+    /// What Windows lets this process use, given all other programs.
+    pub budget: u64,
+}
 #[cfg(windows)]
-pub fn memory_used(device: &Device) -> u64 {
+pub fn memory(device: &Device) -> Option<Memory> {
+    use std::sync::atomic::{AtomicU64, Ordering};
     use windows::{Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO, IDXGIAdapter3, IDXGIFactory1}, core::Interface};
-    let Device::Gpu(adapter) = device else { return 0 };
+    static PEAK: AtomicU64 = AtomicU64::new(0);
+    let Device::Gpu(adapter) = device else { return None };
     let mut info = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
     // SAFETY: plain COM calls; `info` outlives the query.
-    let _ = unsafe {
+    unsafe {
         CreateDXGIFactory1::<IDXGIFactory1>().and_then(|f| f.EnumAdapters1(adapter.index as u32)).and_then(|a| a.cast::<IDXGIAdapter3>())
             .and_then(|a| a.QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut info))
-    };
-    info.CurrentUsage
+    }.ok()?;
+    let used = info.CurrentUsage;
+    Some(Memory { used, peak: PEAK.fetch_max(used, Ordering::Relaxed).max(used), budget: info.Budget })
 }
 #[cfg(not(windows))]
-pub fn memory_used(_: &Device) -> u64 {
-    0
+pub fn memory(_: &Device) -> Option<Memory> {
+    None
+}
+
+/// Whether `STEMLINE_GPU` allows a GPU with this name.
+pub fn is_wanted(name: &str) -> bool {
+    name.to_lowercase().contains(&std::env::var("STEMLINE_GPU").unwrap_or_default().to_lowercase())
 }
 
 static ENVIRONMENT: OnceLock<Arc<Environment>> = OnceLock::new();
@@ -100,8 +115,7 @@ impl Device {
         if wanted == "cpu" {
             return Ok(Self::Cpu);
         }
-        let named = std::env::var("STEMLINE_GPU").unwrap_or_default().to_lowercase();
-        match adapters().into_iter().find(|a| a.name.to_lowercase().contains(&named)) {
+        match adapters().into_iter().find(|a| is_wanted(&a.name)) {
             Some(adapter) => Ok(Self::Gpu(adapter)),
             None if wanted == "auto" => Ok(Self::Cpu),
             None => bail!("DirectX 12対応のGPUが見つかりません"),

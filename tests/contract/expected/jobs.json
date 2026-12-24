@@ -1,0 +1,6280 @@
+[
+  {
+    "request": "GET /api/health",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "status": "ok",
+        "name": "STEMLINE"
+      }
+    }
+  },
+  {
+    "request": "GET /",
+    "answer": {
+      "status": 200,
+      "type": "text/html"
+    }
+  },
+  {
+    "request": "GET /app.js",
+    "answer": {
+      "status": 200
+    }
+  },
+  {
+    "request": "GET /missing",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "Not Found"
+      }
+    }
+  },
+  {
+    "request": "GET /api/missing",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "Not Found"
+      }
+    }
+  },
+  {
+    "request": "GET /api/system",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "accuracy_verified": false,
+        "instruments": [
+          {
+            "id": "acoustic_piano",
+            "label": "ピアノ"
+          },
+          {
+            "id": "electric_piano",
+            "label": "エレピ"
+          },
+          {
+            "id": "chromatic_percussion",
+            "label": "chromatic_percussion"
+          },
+          {
+            "id": "organ",
+            "label": "organ"
+          },
+          {
+            "id": "acoustic_guitar",
+            "label": "アコースティックギター"
+          },
+          {
+            "id": "clean_electric_guitar",
+            "label": "クリーンギター"
+          },
+          {
+            "id": "distorted_electric_guitar",
+            "label": "歪みギター"
+          },
+          {
+            "id": "acoustic_bass",
+            "label": "ウッドベース"
+          },
+          {
+            "id": "electric_bass",
+            "label": "ベース"
+          },
+          {
+            "id": "violin",
+            "label": "violin"
+          },
+          {
+            "id": "viola",
+            "label": "viola"
+          },
+          {
+            "id": "cello",
+            "label": "cello"
+          },
+          {
+            "id": "contrabass",
+            "label": "contrabass"
+          },
+          {
+            "id": "orchestral_harp",
+            "label": "orchestral_harp"
+          },
+          {
+            "id": "timpani",
+            "label": "timpani"
+          },
+          {
+            "id": "string_ensemble",
+            "label": "ストリングス"
+          },
+          {
+            "id": "synth_strings",
+            "label": "synth_strings"
+          },
+          {
+            "id": "voice",
+            "label": "ボーカル"
+          },
+          {
+            "id": "orchestra_hit",
+            "label": "orchestra_hit"
+          },
+          {
+            "id": "trumpet",
+            "label": "trumpet"
+          },
+          {
+            "id": "trombone",
+            "label": "trombone"
+          },
+          {
+            "id": "tuba",
+            "label": "tuba"
+          },
+          {
+            "id": "french_horn",
+            "label": "french_horn"
+          },
+          {
+            "id": "brass_section",
+            "label": "brass_section"
+          },
+          {
+            "id": "soprano_and_alto_sax",
+            "label": "soprano_and_alto_sax"
+          },
+          {
+            "id": "tenor_sax",
+            "label": "tenor_sax"
+          },
+          {
+            "id": "baritone_sax",
+            "label": "baritone_sax"
+          },
+          {
+            "id": "oboe",
+            "label": "oboe"
+          },
+          {
+            "id": "english_horn",
+            "label": "english_horn"
+          },
+          {
+            "id": "bassoon",
+            "label": "bassoon"
+          },
+          {
+            "id": "clarinet",
+            "label": "clarinet"
+          },
+          {
+            "id": "flutes",
+            "label": "flutes"
+          },
+          {
+            "id": "synth_lead",
+            "label": "シンセリード"
+          },
+          {
+            "id": "synth_pad",
+            "label": "パッド"
+          },
+          {
+            "id": "drums",
+            "label": "ドラム"
+          }
+        ],
+        "providers": [
+          {
+            "id": "runpod",
+            "name": "RunPod Serverless",
+            "configured": false,
+            "destination": null
+          },
+          {
+            "id": "http",
+            "name": "自前GPU API",
+            "configured": false,
+            "destination": null
+          }
+        ],
+        "local_access": true
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": [
+        {
+          "id": "30000000000000000000000000000000",
+          "name": "操作デモ",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500008.25,
+          "duration": 6.0,
+          "demo": 1
+        },
+        {
+          "id": "20000000000000000000000000000000",
+          "name": "外部不明.wav",
+          "status": "interrupted",
+          "progress": 0.1,
+          "stage": "中断",
+          "created": 1766500007.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "10000000000000000000000000000000",
+          "name": "外部.wav",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500006.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "f0000000000000000000000000000000",
+          "name": "テスト曲 A.wav · 歌詞再同期",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500005.25,
+          "duration": 2.75,
+          "demo": 0
+        },
+        {
+          "id": "e0000000000000000000000000000000",
+          "name": "テスト曲 A.wav · 部分再採譜",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500004.25,
+          "duration": 3.0,
+          "demo": 0
+        },
+        {
+          "id": "d0000000000000000000000000000000",
+          "name": "中断.wav",
+          "status": "interrupted",
+          "progress": 0.4,
+          "stage": "サーバー再起動で中断しました。再実行できます",
+          "created": 1766500003.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "c0000000000000000000000000000000",
+          "name": "失敗.flac",
+          "status": "failed",
+          "progress": 0.2,
+          "stage": "処理に失敗しました",
+          "created": 1766500002.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "b0000000000000000000000000000000",
+          "name": "歌詞だけ.mp3",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500001.25,
+          "duration": 6.0,
+          "demo": 0
+        },
+        {
+          "id": "a0000000000000000000000000000000",
+          "name": "テスト曲 A.wav",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500000.25,
+          "duration": 8.0,
+          "demo": 0
+        }
+      ]
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "a0000000000000000000000000000000",
+        "name": "テスト曲 A.wav",
+        "created": 1766500000.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "compare",
+          "instruments": [],
+          "start": 30.0,
+          "duration": 8.0,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "both",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "ja",
+          "lyrics_model": "small",
+          "lyrics_source": "vocals",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 8.0,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "separated": {
+              "label": "音源分離後に採譜",
+              "notes": [
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 36,
+                  "start": 0.0,
+                  "end": 0.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 0.0,
+                  "end": 0.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 0.0,
+                  "end": 0.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 0.5,
+                  "end": 0.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 0.5,
+                  "end": 0.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 37,
+                  "start": 1.0,
+                  "end": 1.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 1.0,
+                  "end": 1.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 1.0,
+                  "end": 1.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 1.5,
+                  "end": 1.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 1.5,
+                  "end": 1.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 38,
+                  "start": 2.0,
+                  "end": 2.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 2.0,
+                  "end": 2.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 2.0,
+                  "end": 2.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 2.5,
+                  "end": 2.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 2.5,
+                  "end": 2.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 39,
+                  "start": 3.0,
+                  "end": 3.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 3.0,
+                  "end": 3.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 3.0,
+                  "end": 3.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 3.5,
+                  "end": 3.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 3.5,
+                  "end": 3.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 36,
+                  "start": 4.0,
+                  "end": 4.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 4.0,
+                  "end": 4.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 4.0,
+                  "end": 4.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 4.5,
+                  "end": 4.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 4.5,
+                  "end": 4.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 37,
+                  "start": 5.0,
+                  "end": 5.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 5.0,
+                  "end": 5.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 5.0,
+                  "end": 5.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 5.5,
+                  "end": 5.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 5.5,
+                  "end": 5.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 38,
+                  "start": 6.0,
+                  "end": 6.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 6.0,
+                  "end": 6.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 6.0,
+                  "end": 6.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 6.5,
+                  "end": 6.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 6.5,
+                  "end": 6.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 39,
+                  "start": 7.0,
+                  "end": 7.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 7.0,
+                  "end": 7.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 7.0,
+                  "end": 7.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 7.5,
+                  "end": 7.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 7.5,
+                  "end": 7.9,
+                  "velocity": 80
+                }
+              ]
+            },
+            "direct": {
+              "label": "原曲から直接採譜（比較用）",
+              "notes": [
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 0.0,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 0.01,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 0.02,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 2.0,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 2.01,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 2.02,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 4.0,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 4.01,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 4.02,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 6.0,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 6.01,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 6.02,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 48,
+                  "start": 0.0,
+                  "end": 1.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 49,
+                  "start": 2.0,
+                  "end": 3.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 50,
+                  "start": 4.0,
+                  "end": 5.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 51,
+                  "start": 6.0,
+                  "end": 7.5,
+                  "velocity": 80
+                }
+              ]
+            },
+            "band": {
+              "label": "分離・原曲・専門モデルを統合",
+              "notes": [
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 48,
+                  "start": 0.0,
+                  "end": 1.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 0.0,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 0.0,
+                  "end": 0.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 0.0,
+                  "end": 0.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 0.01,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 28,
+                  "start": 0.0123456789,
+                  "end": 0.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 0.02,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 0.5,
+                  "end": 0.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 0.5,
+                  "end": 0.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 1.0,
+                  "end": 1.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 1.0,
+                  "end": 1.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 29,
+                  "start": 1.0123456789,
+                  "end": 1.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 1.5,
+                  "end": 1.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 1.5,
+                  "end": 1.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 49,
+                  "start": 2.0,
+                  "end": 3.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 2.0,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 2.0,
+                  "end": 2.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 2.0,
+                  "end": 2.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 2.01,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 30,
+                  "start": 2.0123456789,
+                  "end": 2.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 2.02,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 2.5,
+                  "end": 2.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 2.5,
+                  "end": 2.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 3.0,
+                  "end": 3.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 3.0,
+                  "end": 3.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 31,
+                  "start": 3.0123456789,
+                  "end": 3.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 3.5,
+                  "end": 3.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 3.5,
+                  "end": 3.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 50,
+                  "start": 4.0,
+                  "end": 5.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 4.0,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 4.0,
+                  "end": 4.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 4.0,
+                  "end": 4.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 4.01,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 28,
+                  "start": 4.0123456789,
+                  "end": 4.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 4.02,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 4.5,
+                  "end": 4.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 4.5,
+                  "end": 4.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 5.0,
+                  "end": 5.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 5.0,
+                  "end": 5.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 29,
+                  "start": 5.0123456789,
+                  "end": 5.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 5.5,
+                  "end": 5.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 5.5,
+                  "end": 5.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 51,
+                  "start": 6.0,
+                  "end": 7.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 6.0,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 6.0,
+                  "end": 6.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 6.0,
+                  "end": 6.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 6.01,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 30,
+                  "start": 6.0123456789,
+                  "end": 6.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 6.02,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 6.5,
+                  "end": 6.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 6.5,
+                  "end": 6.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 7.0,
+                  "end": 7.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 7.0,
+                  "end": 7.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 31,
+                  "start": 7.0123456789,
+                  "end": 7.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 7.5,
+                  "end": 7.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 7.5,
+                  "end": 7.9,
+                  "velocity": 80
+                }
+              ],
+              "experts": [
+                "bass",
+                "drums"
+              ]
+            }
+          },
+          "default_candidate": "band",
+          "device": "cuda",
+          "model": "small",
+          "stems": [
+            "drums",
+            "bass",
+            "other",
+            "vocals"
+          ],
+          "separation": {
+            "model": "htdemucs",
+            "segment": 7,
+            "shifts": 1,
+            "overlap": 0.5,
+            "seed": 0,
+            "window_seconds": 60,
+            "refine_other": false
+          },
+          "activity": {},
+          "runtime": {
+            "device": "cuda",
+            "torch": "2.13.0"
+          },
+          "recovery_events": [],
+          "note": "n",
+          "lyrics": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 2.5,
+                "text": "こんにちは 世界",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 0.5,
+                    "end": 1.4,
+                    "text": "こんにちは "
+                  },
+                  {
+                    "start": 1.4,
+                    "end": 2.5,
+                    "text": "世界"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 3.0,
+                "end": 5.25,
+                "text": "Hello world",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 3.0,
+                    "end": 4.0,
+                    "text": "Hello "
+                  },
+                  {
+                    "start": 4.0,
+                    "end": 5.25,
+                    "text": "world"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 6.0,
+                "end": 7.5,
+                "text": "最後の行",
+                "ruby": "",
+                "words": [],
+                "word_timing": "estimated",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": false
+          },
+          "warnings": [],
+          "cache": {
+            "hits": 0
+          }
+        },
+        "edited": {
+          "notes": [
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 48,
+              "start": 0.0,
+              "end": 1.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 0.0,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 0.0,
+              "end": 0.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 0.01,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 28,
+              "start": 0.0123456789,
+              "end": 0.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 0.02,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 0.5,
+              "end": 0.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 0.5,
+              "end": 0.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 1.0,
+              "end": 1.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 1.0,
+              "end": 1.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 29,
+              "start": 1.0123456789,
+              "end": 1.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 1.5,
+              "end": 1.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 1.5,
+              "end": 1.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 49,
+              "start": 2.0,
+              "end": 3.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 2.0,
+              "end": 3.8,
+              "velocity": 80,
+              "articulation": {
+                "kind": "slide",
+                "target_pitch": 57
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 2.0,
+              "end": 2.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.0,
+              "end": 2.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 2.01,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 30,
+              "start": 2.0123456789,
+              "end": 2.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 2.02,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 2.5,
+              "end": 2.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 2.5,
+              "end": 2.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 3.0,
+              "end": 3.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 3.0,
+              "end": 3.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 31,
+              "start": 3.0123456789,
+              "end": 3.8,
+              "velocity": 95,
+              "articulation": {
+                "kind": "slap"
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 3.5,
+              "end": 3.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 3.5,
+              "end": 3.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 50,
+              "start": 4.0,
+              "end": 5.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 4.0,
+              "end": 5.8,
+              "velocity": 80,
+              "articulation": {
+                "kind": "palm_mute"
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 4.0,
+              "end": 4.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 4.0,
+              "end": 4.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 4.01,
+              "end": 5.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 28,
+              "start": 4.0123456789,
+              "end": 4.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 4.02,
+              "end": 5.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 4.5,
+              "end": 4.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.5,
+              "end": 4.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 5.0,
+              "end": 5.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 5.0,
+              "end": 5.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 29,
+              "start": 5.0123456789,
+              "end": 5.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 5.5,
+              "end": 5.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 5.5,
+              "end": 5.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 51,
+              "start": 6.0,
+              "end": 7.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 6.0,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 6.0,
+              "end": 6.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 6.0,
+              "end": 6.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 6.01,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 30,
+              "start": 6.0123456789,
+              "end": 6.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 6.02,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 6.5,
+              "end": 6.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 7.0,
+              "end": 7.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 31,
+              "start": 7.0123456789,
+              "end": 7.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 7.5,
+              "end": 7.9,
+              "velocity": 80
+            }
+          ],
+          "bpm": 120
+        },
+        "resources": {
+          "plan": {
+            "warnings": [
+              "w"
+            ]
+          },
+          "observations": [
+            {
+              "stage": "完了",
+              "time": 1.5,
+              "gpu": null
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/b0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "b0000000000000000000000000000000",
+        "name": "歌詞だけ.mp3",
+        "created": 1766500001.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "direct",
+          "instruments": [],
+          "start": 0,
+          "duration": 6.0,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "lyrics",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 6.0,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "direct": {
+              "label": "歌詞のみ",
+              "notes": []
+            }
+          },
+          "default_candidate": "direct",
+          "device": "cpu",
+          "model": "none",
+          "stems": [],
+          "lyrics": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 2.5,
+                "text": "こんにちは 世界",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 0.5,
+                    "end": 1.4,
+                    "text": "こんにちは "
+                  },
+                  {
+                    "start": 1.4,
+                    "end": 2.5,
+                    "text": "世界"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 3.0,
+                "end": 5.25,
+                "text": "Hello world",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 3.0,
+                    "end": 4.0,
+                    "text": "Hello "
+                  },
+                  {
+                    "start": 4.0,
+                    "end": 5.25,
+                    "text": "world"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": false
+          },
+          "warnings": []
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/c0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "c0000000000000000000000000000000",
+        "name": "失敗.flac",
+        "created": 1766500002.25,
+        "status": "failed",
+        "progress": 0.2,
+        "stage": "処理に失敗しました",
+        "options": {
+          "model": "large",
+          "device": "auto",
+          "mode": "separated",
+          "instruments": [],
+          "start": 0,
+          "duration": 60,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "midi",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 5.0,
+        "error": "large の取得権限がありません。mediumで再実行するか、Hugging Faceでlargeの利用条件を確認してください。",
+        "demo": 0,
+        "model_access_error": true,
+        "recovery": {
+          "kind": "resource_limit",
+          "message": "m"
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/d0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "d0000000000000000000000000000000",
+        "name": "中断.wav",
+        "created": 1766500003.25,
+        "status": "interrupted",
+        "progress": 0.4,
+        "stage": "サーバー再起動で中断しました。再実行できます",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "separated",
+          "instruments": [],
+          "start": 0,
+          "duration": 60,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "midi",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 5.0,
+        "error": null,
+        "demo": 0
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/e0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "e0000000000000000000000000000000",
+        "name": "テスト曲 A.wav · 部分再採譜",
+        "created": 1766500004.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "separated",
+          "instruments": [],
+          "start": 32.0,
+          "duration": 3.0,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "midi",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600,
+          "retranscribe": {
+            "parent": "a0000000000000000000000000000000",
+            "start": 2.0,
+            "end": 5.0,
+            "instruments": [
+              "clean_electric_guitar",
+              "voice"
+            ],
+            "parent_fingerprint": "6441b4fc7d9931a3a1ca989f489c765e7682b067ad59880b431f8bf9ceb24451"
+          }
+        },
+        "duration": 3.0,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "separated": {
+              "label": "x",
+              "notes": [
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 64,
+                  "start": 0.1,
+                  "end": 1.0,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 65,
+                  "start": 2.0,
+                  "end": 4.0,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 70,
+                  "start": 0.5,
+                  "end": 1.0,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 0.5,
+                  "end": 0.6,
+                  "velocity": 80
+                }
+              ]
+            }
+          },
+          "default_candidate": "separated",
+          "stems": [],
+          "model": "small",
+          "device": "cpu"
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/f0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "f0000000000000000000000000000000",
+        "name": "テスト曲 A.wav · 歌詞再同期",
+        "created": 1766500005.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "direct",
+          "instruments": [],
+          "start": 32.75,
+          "duration": 2.75,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "lyrics",
+          "lyrics_mode": "align",
+          "lyrics_text": "Hey you",
+          "lyrics_language": "en",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600,
+          "realign": {
+            "parent": "a0000000000000000000000000000000",
+            "start": 2.75,
+            "end": 5.5
+          }
+        },
+        "duration": 2.75,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "direct": {
+              "label": "歌詞のみ",
+              "notes": []
+            }
+          },
+          "default_candidate": "direct",
+          "stems": [],
+          "model": "none",
+          "device": "cpu",
+          "lyrics": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.1,
+                "end": 2.0,
+                "text": "Hey you",
+                "words": [
+                  {
+                    "start": 0.1,
+                    "end": 1.0,
+                    "text": "Hey ",
+                    "probability": null
+                  },
+                  {
+                    "start": 1.0,
+                    "end": 2.0,
+                    "text": "you",
+                    "probability": null
+                  }
+                ],
+                "needs_review": false,
+                "word_timing": "estimated"
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": false
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/10000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "10000000000000000000000000000000",
+        "name": "外部.wav",
+        "created": 1766500006.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "separated",
+          "instruments": [],
+          "start": 0,
+          "duration": 5.0,
+          "backend": "http",
+          "remote_consent": true,
+          "task": "midi",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0.6,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 1200
+        },
+        "duration": 5.0,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "direct": {
+              "label": "x",
+              "notes": [
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 0.0,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 0.01,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 0.02,
+                  "end": 1.8,
+                  "velocity": 80
+                }
+              ]
+            }
+          },
+          "default_candidate": "direct",
+          "stems": [],
+          "model": "small",
+          "device": "cuda"
+        },
+        "remote": {
+          "provider": "http",
+          "id": "remote-1",
+          "status": "COMPLETED"
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/20000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "20000000000000000000000000000000",
+        "name": "外部不明.wav",
+        "created": 1766500007.25,
+        "status": "interrupted",
+        "progress": 0.1,
+        "stage": "中断",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "separated",
+          "instruments": [],
+          "start": 0,
+          "duration": 5.0,
+          "backend": "runpod",
+          "remote_consent": true,
+          "task": "midi",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 5.0,
+        "error": null,
+        "demo": 0,
+        "remote": {
+          "provider": "runpod",
+          "id": null,
+          "status": null
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/30000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "30000000000000000000000000000000",
+        "name": "操作デモ",
+        "created": 1766500008.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "mode": "demo",
+          "start": 0
+        },
+        "duration": 6.0,
+        "error": null,
+        "demo": 1,
+        "result": {
+          "candidates": {
+            "direct": {
+              "label": "操作デモ（合成音・既知のノート）",
+              "notes": [
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 0.0,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 0.01,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 0.02,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 2.0,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 2.01,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 2.02,
+                  "end": 3.8,
+                  "velocity": 80
+                }
+              ]
+            }
+          },
+          "model": "none",
+          "device": "none",
+          "lyrics": {
+            "mode": "demo",
+            "language": "ja",
+            "model": "none",
+            "source": "demo",
+            "warnings": [],
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 3,
+                "text": "操作デモ",
+                "words": []
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/x",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "解析が見つかりません"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/99999999999999999999999999999999",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "解析が見つかりません"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs",
+    "answer": {
+      "status": 401,
+      "type": "application/json",
+      "body": {
+        "detail": "アクセスキーで接続してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/session",
+    "answer": {
+      "status": 401,
+      "type": "application/json",
+      "body": {
+        "detail": "アクセスキーが違います"
+      }
+    }
+  },
+  {
+    "request": "POST /api/session",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "POST /api/session",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs",
+    "answer": {
+      "status": 401,
+      "type": "application/json",
+      "body": {
+        "detail": "アクセスキーで接続してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/a0000000000000000000000000000000/cancel",
+    "answer": {
+      "status": 403,
+      "type": "application/json",
+      "body": {
+        "detail": "接続元を確認できません。画面を開き直してください"
+      }
+    }
+  },
+  {
+    "request": "DELETE /api/session",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "request": "POST /api/system/probe",
+    "answer": {
+      "status": 200,
+      "type": "application/json"
+    }
+  },
+  {
+    "request": "PUT /api/jobs/b0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/b0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "b0000000000000000000000000000000",
+        "name": "歌詞だけ.mp3",
+        "created": 1766500001.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "direct",
+          "instruments": [],
+          "start": 0,
+          "duration": 6.0,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "lyrics",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "auto",
+          "lyrics_model": "small",
+          "lyrics_source": "original",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 6.0,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "direct": {
+              "label": "歌詞のみ",
+              "notes": []
+            }
+          },
+          "default_candidate": "direct",
+          "device": "cpu",
+          "model": "none",
+          "stems": [],
+          "lyrics": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 2.5,
+                "text": "こんにちは 世界",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 0.5,
+                    "end": 1.4,
+                    "text": "こんにちは "
+                  },
+                  {
+                    "start": 1.4,
+                    "end": 2.5,
+                    "text": "世界"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 3.0,
+                "end": 5.25,
+                "text": "Hello world",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 3.0,
+                    "end": 4.0,
+                    "text": "Hello "
+                  },
+                  {
+                    "start": 4.0,
+                    "end": 5.25,
+                    "text": "world"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": false
+          },
+          "warnings": []
+        },
+        "edited": {
+          "notes": [
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 1.0,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 40,
+              "start": 1.0,
+              "end": 2.0,
+              "velocity": 99,
+              "articulation": {
+                "kind": "slide",
+                "target_pitch": 45
+              }
+            }
+          ],
+          "bpm": 90.0
+        }
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/b0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "音声区間を超えるノートがあります"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/b0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/b0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/b0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/c0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 409,
+      "type": "application/json",
+      "body": {
+        "detail": "解析が完了していません"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/99999999999999999999999999999999/notes",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "解析が見つかりません"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/b0000000000000000000000000000000/notes",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/a0000000000000000000000000000000/lyrics",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "a0000000000000000000000000000000",
+        "name": "テスト曲 A.wav",
+        "created": 1766500000.25,
+        "status": "done",
+        "progress": 1.0,
+        "stage": "完了",
+        "options": {
+          "model": "small",
+          "device": "auto",
+          "mode": "compare",
+          "instruments": [],
+          "start": 30.0,
+          "duration": 8.0,
+          "backend": "local",
+          "remote_consent": false,
+          "task": "both",
+          "lyrics_mode": "extract",
+          "lyrics_text": "",
+          "lyrics_language": "ja",
+          "lyrics_model": "small",
+          "lyrics_source": "vocals",
+          "lyrics_quality": "standard",
+          "karaoke_lookup": false,
+          "pitch_backend": "yin",
+          "karaoke_separation_model": "htdemucs",
+          "separation_quality": "standard",
+          "refine_other": false,
+          "accompaniment_auto": true,
+          "skip_silence": true,
+          "silence_db": -80,
+          "specialists": false,
+          "auto_select": false,
+          "experts": "auto",
+          "memory_safe": true,
+          "use_cache": true,
+          "chunk_seconds": 0,
+          "remote_hourly_usd": 0,
+          "remote_estimated_seconds": 300,
+          "remote_max_seconds": 3600
+        },
+        "duration": 8.0,
+        "error": null,
+        "demo": 0,
+        "result": {
+          "candidates": {
+            "separated": {
+              "label": "音源分離後に採譜",
+              "notes": [
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 36,
+                  "start": 0.0,
+                  "end": 0.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 0.0,
+                  "end": 0.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 0.0,
+                  "end": 0.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 0.5,
+                  "end": 0.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 0.5,
+                  "end": 0.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 37,
+                  "start": 1.0,
+                  "end": 1.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 1.0,
+                  "end": 1.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 1.0,
+                  "end": 1.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 1.5,
+                  "end": 1.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 1.5,
+                  "end": 1.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 38,
+                  "start": 2.0,
+                  "end": 2.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 2.0,
+                  "end": 2.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 2.0,
+                  "end": 2.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 2.5,
+                  "end": 2.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 2.5,
+                  "end": 2.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 39,
+                  "start": 3.0,
+                  "end": 3.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 3.0,
+                  "end": 3.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 3.0,
+                  "end": 3.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 3.5,
+                  "end": 3.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 3.5,
+                  "end": 3.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 36,
+                  "start": 4.0,
+                  "end": 4.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 4.0,
+                  "end": 4.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 4.0,
+                  "end": 4.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 4.5,
+                  "end": 4.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 4.5,
+                  "end": 4.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 37,
+                  "start": 5.0,
+                  "end": 5.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 5.0,
+                  "end": 5.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 5.0,
+                  "end": 5.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 5.5,
+                  "end": 5.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 5.5,
+                  "end": 5.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 38,
+                  "start": 6.0,
+                  "end": 6.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 6.0,
+                  "end": 6.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 6.0,
+                  "end": 6.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 6.5,
+                  "end": 6.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 6.5,
+                  "end": 6.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 39,
+                  "start": 7.0,
+                  "end": 7.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 7.0,
+                  "end": 7.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 7.0,
+                  "end": 7.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 7.5,
+                  "end": 7.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 7.5,
+                  "end": 7.9,
+                  "velocity": 80
+                }
+              ]
+            },
+            "direct": {
+              "label": "原曲から直接採譜（比較用）",
+              "notes": [
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 0.0,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 0.01,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 0.02,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 2.0,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 2.01,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 2.02,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 4.0,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 4.01,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 4.02,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 6.0,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 6.01,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 6.02,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 48,
+                  "start": 0.0,
+                  "end": 1.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 49,
+                  "start": 2.0,
+                  "end": 3.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 50,
+                  "start": 4.0,
+                  "end": 5.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 51,
+                  "start": 6.0,
+                  "end": 7.5,
+                  "velocity": 80
+                }
+              ]
+            },
+            "band": {
+              "label": "分離・原曲・専門モデルを統合",
+              "notes": [
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 48,
+                  "start": 0.0,
+                  "end": 1.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 0.0,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 0.0,
+                  "end": 0.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 0.0,
+                  "end": 0.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 0.01,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 28,
+                  "start": 0.0123456789,
+                  "end": 0.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 0.02,
+                  "end": 1.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 0.5,
+                  "end": 0.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 0.5,
+                  "end": 0.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 1.0,
+                  "end": 1.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 1.0,
+                  "end": 1.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 29,
+                  "start": 1.0123456789,
+                  "end": 1.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 1.5,
+                  "end": 1.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 1.5,
+                  "end": 1.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 49,
+                  "start": 2.0,
+                  "end": 3.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 2.0,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 2.0,
+                  "end": 2.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 2.0,
+                  "end": 2.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 2.01,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 30,
+                  "start": 2.0123456789,
+                  "end": 2.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 2.02,
+                  "end": 3.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 2.5,
+                  "end": 2.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 2.5,
+                  "end": 2.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 3.0,
+                  "end": 3.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 3.0,
+                  "end": 3.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 31,
+                  "start": 3.0123456789,
+                  "end": 3.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 3.5,
+                  "end": 3.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 3.5,
+                  "end": 3.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 50,
+                  "start": 4.0,
+                  "end": 5.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 4.0,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 4.0,
+                  "end": 4.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 4.0,
+                  "end": 4.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 4.01,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 28,
+                  "start": 4.0123456789,
+                  "end": 4.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 4.02,
+                  "end": 5.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 4.5,
+                  "end": 4.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 4.5,
+                  "end": 4.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 5.0,
+                  "end": 5.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 5.0,
+                  "end": 5.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 29,
+                  "start": 5.0123456789,
+                  "end": 5.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 5.5,
+                  "end": 5.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 61,
+                  "start": 5.5,
+                  "end": 5.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 51,
+                  "start": 6.0,
+                  "end": 7.5,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 52,
+                  "start": 6.0,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 6.0,
+                  "end": 6.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 62,
+                  "start": 6.0,
+                  "end": 6.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 55,
+                  "start": 6.01,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 30,
+                  "start": 6.0123456789,
+                  "end": 6.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "clean_electric_guitar",
+                  "pitch": 59,
+                  "start": 6.02,
+                  "end": 7.8,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 6.5,
+                  "end": 6.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 63,
+                  "start": 6.5,
+                  "end": 6.9,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 36,
+                  "start": 7.0,
+                  "end": 7.05,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 64,
+                  "start": 7.0,
+                  "end": 7.4,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_bass",
+                  "pitch": 31,
+                  "start": 7.0123456789,
+                  "end": 7.8,
+                  "velocity": 95
+                },
+                {
+                  "instrument": "drums",
+                  "pitch": 38,
+                  "start": 7.5,
+                  "end": 7.55,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "voice",
+                  "pitch": 60,
+                  "start": 7.5,
+                  "end": 7.9,
+                  "velocity": 80
+                }
+              ],
+              "experts": [
+                "bass",
+                "drums"
+              ]
+            }
+          },
+          "default_candidate": "band",
+          "device": "cuda",
+          "model": "small",
+          "stems": [
+            "drums",
+            "bass",
+            "other",
+            "vocals"
+          ],
+          "separation": {
+            "model": "htdemucs",
+            "segment": 7,
+            "shifts": 1,
+            "overlap": 0.5,
+            "seed": 0,
+            "window_seconds": 60,
+            "refine_other": false
+          },
+          "activity": {},
+          "runtime": {
+            "device": "cuda",
+            "torch": "2.13.0"
+          },
+          "recovery_events": [],
+          "note": "n",
+          "lyrics": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 2.5,
+                "text": "こんにちは 世界",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 0.5,
+                    "end": 1.4,
+                    "text": "こんにちは "
+                  },
+                  {
+                    "start": 1.4,
+                    "end": 2.5,
+                    "text": "世界"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 3.0,
+                "end": 5.25,
+                "text": "Hello world",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 3.0,
+                    "end": 4.0,
+                    "text": "Hello "
+                  },
+                  {
+                    "start": 4.0,
+                    "end": 5.25,
+                    "text": "world"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 6.0,
+                "end": 7.5,
+                "text": "最後の行",
+                "ruby": "",
+                "words": [],
+                "word_timing": "estimated",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": false
+          },
+          "warnings": [],
+          "cache": {
+            "hits": 0
+          }
+        },
+        "edited": {
+          "notes": [
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 48,
+              "start": 0.0,
+              "end": 1.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 0.0,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 0.0,
+              "end": 0.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 0.01,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 28,
+              "start": 0.0123456789,
+              "end": 0.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 0.02,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 0.5,
+              "end": 0.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 0.5,
+              "end": 0.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 1.0,
+              "end": 1.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 1.0,
+              "end": 1.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 29,
+              "start": 1.0123456789,
+              "end": 1.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 1.5,
+              "end": 1.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 1.5,
+              "end": 1.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 49,
+              "start": 2.0,
+              "end": 3.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 2.0,
+              "end": 3.8,
+              "velocity": 80,
+              "articulation": {
+                "kind": "slide",
+                "target_pitch": 57
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 2.0,
+              "end": 2.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.0,
+              "end": 2.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 2.01,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 30,
+              "start": 2.0123456789,
+              "end": 2.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 2.02,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 2.5,
+              "end": 2.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 2.5,
+              "end": 2.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 3.0,
+              "end": 3.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 3.0,
+              "end": 3.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 31,
+              "start": 3.0123456789,
+              "end": 3.8,
+              "velocity": 95,
+              "articulation": {
+                "kind": "slap"
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 3.5,
+              "end": 3.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 3.5,
+              "end": 3.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 50,
+              "start": 4.0,
+              "end": 5.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 4.0,
+              "end": 5.8,
+              "velocity": 80,
+              "articulation": {
+                "kind": "palm_mute"
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 4.0,
+              "end": 4.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 4.0,
+              "end": 4.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 4.01,
+              "end": 5.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 28,
+              "start": 4.0123456789,
+              "end": 4.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 4.02,
+              "end": 5.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 4.5,
+              "end": 4.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.5,
+              "end": 4.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 5.0,
+              "end": 5.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 5.0,
+              "end": 5.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 29,
+              "start": 5.0123456789,
+              "end": 5.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 5.5,
+              "end": 5.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 5.5,
+              "end": 5.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 51,
+              "start": 6.0,
+              "end": 7.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 6.0,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 6.0,
+              "end": 6.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 6.0,
+              "end": 6.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 6.01,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 30,
+              "start": 6.0123456789,
+              "end": 6.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 6.02,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 6.5,
+              "end": 6.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 7.0,
+              "end": 7.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 31,
+              "start": 7.0123456789,
+              "end": 7.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 7.5,
+              "end": 7.9,
+              "velocity": 80
+            }
+          ],
+          "bpm": 120
+        },
+        "lyrics_edited": {
+          "mode": "align",
+          "language": "ja",
+          "model": "small",
+          "source": "vocals",
+          "segments": [
+            {
+              "start": 0.5,
+              "end": 2.5,
+              "text": "こんばんは",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": false
+            },
+            {
+              "start": 3.0,
+              "end": 5.25,
+              "text": "Hello world",
+              "ruby": "",
+              "words": [
+                {
+                  "start": 3.0,
+                  "end": 4.0,
+                  "text": "Hello "
+                },
+                {
+                  "start": 4.0,
+                  "end": 5.25,
+                  "text": "world"
+                }
+              ],
+              "word_timing": "estimated",
+              "needs_review": false
+            },
+            {
+              "start": 6.0,
+              "end": 7.75,
+              "text": "最後の行",
+              "ruby": "",
+              "words": [],
+              "word_timing": "none",
+              "needs_review": false
+            }
+          ],
+          "warnings": [
+            "要確認"
+          ],
+          "edited": true
+        },
+        "resources": {
+          "plan": {
+            "warnings": [
+              "w"
+            ]
+          },
+          "observations": [
+            {
+              "stage": "完了",
+              "time": 1.5,
+              "gpu": null
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/a0000000000000000000000000000000/lyrics",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?format=lrc&timeline=original",
+    "answer": {
+      "status": 200,
+      "type": "text/plain",
+      "body": {
+        "text": "[00:30.50]こんにちは 世界\n[00:33.00]Hello world\n[00:36.00]最後の行\n"
+      },
+      "disposition": "attachment; filename=\"lyrics.lrc\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?format=srt&timeline=original",
+    "answer": {
+      "status": 200,
+      "type": "text/plain",
+      "body": {
+        "text": "1\n00:00:30,500 --> 00:00:32,500\nこんにちは 世界\n\n2\n00:00:33,000 --> 00:00:35,250\nHello world\n\n3\n00:00:36,000 --> 00:00:37,500\n最後の行\n"
+      },
+      "disposition": "attachment; filename=\"lyrics.srt\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?format=vtt&timeline=original",
+    "answer": {
+      "status": 200,
+      "type": "text/plain",
+      "body": {
+        "text": "WEBVTT\n\n1\n00:00:30.500 --> 00:00:32.500\nこんにちは 世界\n\n2\n00:00:33.000 --> 00:00:35.250\nHello world\n\n3\n00:00:36.000 --> 00:00:37.500\n最後の行\n"
+      },
+      "disposition": "attachment; filename=\"lyrics.vtt\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?format=txt&timeline=original",
+    "answer": {
+      "status": 200,
+      "type": "text/plain",
+      "body": {
+        "text": "こんにちは 世界\nHello world\n最後の行\n"
+      },
+      "disposition": "attachment; filename=\"lyrics.txt\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?format=json&timeline=original",
+    "answer": {
+      "status": 200,
+      "type": "text/plain",
+      "body": {
+        "mode": "align",
+        "language": "ja",
+        "model": "small",
+        "source": "vocals",
+        "segments": [
+          {
+            "start": 30.5,
+            "end": 32.5,
+            "text": "こんにちは 世界",
+            "ruby": "",
+            "words": [],
+            "word_timing": "none",
+            "needs_review": false
+          },
+          {
+            "start": 33.0,
+            "end": 35.25,
+            "text": "Hello world",
+            "ruby": "",
+            "words": [
+              {
+                "start": 33.1,
+                "end": 33.5,
+                "text": "Hello "
+              },
+              {
+                "start": 33.5,
+                "end": 35.2,
+                "text": "world"
+              }
+            ],
+            "word_timing": "manual",
+            "needs_review": false
+          },
+          {
+            "start": 36.0,
+            "end": 37.5,
+            "text": "最後の行",
+            "ruby": "",
+            "words": [],
+            "word_timing": "none",
+            "needs_review": false
+          }
+        ],
+        "warnings": [
+          "要確認"
+        ],
+        "edited": true,
+        "time_origin": "original",
+        "offset_seconds": 30.0
+      },
+      "disposition": "attachment; filename=\"lyrics.json\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?format=exe&timeline=original",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "形式・時間の基準を確認してください"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download",
+    "answer": {
+      "status": 200,
+      "type": "text/plain",
+      "body": {
+        "text": "[00:00.50]こんにちは 世界\n[00:03.00]Hello world\n[00:06.00]最後の行\n"
+      },
+      "disposition": "attachment; filename=\"lyrics.lrc\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/lyrics/download?timeline=x",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "形式・時間の基準を確認してください"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/c0000000000000000000000000000000/lyrics/download",
+    "answer": {
+      "status": 409,
+      "type": "application/json",
+      "body": {
+        "detail": "歌詞の解析結果がありません"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/a0000000000000000000000000000000/lyrics",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "歌詞が音声の範囲を超えています"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/jobs/a0000000000000000000000000000000/lyrics",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/audio",
+    "answer": {
+      "status": 200,
+      "type": "audio/wav",
+      "body": {
+        "wav": {
+          "bytes": 1411244
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/audio?stem=bass",
+    "answer": {
+      "status": 200,
+      "type": "audio/wav",
+      "body": {
+        "wav": {
+          "bytes": 1411244
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/audio?stem=piano",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "分離音声はまだありません"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/audio?stem=../x",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "Not Found"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/audio",
+    "answer": {
+      "status": 206,
+      "type": "audio/wav"
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/download",
+    "answer": {
+      "status": 200,
+      "type": "audio/midi",
+      "body": {
+        "bytes": 1034,
+        "sha256": "f5de2a3020b55804fa845f7fbfb122574237325c917ffee7805940d93c33993d"
+      },
+      "disposition": "attachment; filename=\"transcription.mid\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/download?source=direct",
+    "answer": {
+      "status": 200,
+      "type": "audio/midi",
+      "body": {
+        "bytes": 358,
+        "sha256": "efabfd757f1eedbfb670631e1015afb09f094b2e1128dcd2a6c2501d5cb2b242"
+      },
+      "disposition": "attachment; filename=\"transcription.mid\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/download?source=band",
+    "answer": {
+      "status": 200,
+      "type": "audio/midi",
+      "body": {
+        "bytes": 816,
+        "sha256": "775adf41c7c13da28cf8f45a430f558255aca67c2469f46adf64a30a3bbf4a85"
+      },
+      "disposition": "attachment; filename=\"transcription.mid\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/download?source=none",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "候補が見つかりません"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/download?bundle=true",
+    "answer": {
+      "status": 200,
+      "type": "application/zip",
+      "body": {
+        "zip": {
+          "all.mid": {
+            "bytes": 1034,
+            "sha256": "f5de2a3020b55804fa845f7fbfb122574237325c917ffee7805940d93c33993d"
+          },
+          "acoustic_bass.mid": {
+            "bytes": 256,
+            "sha256": "8d22bc0604f0abe6499a978784e5879e94346b971a2c6f20f8712c7ea2b89666"
+          },
+          "acoustic_piano.mid": {
+            "bytes": 144,
+            "sha256": "b9cf5be48235bfa4a87ad5455d742709fd8777a2d9ee75303b79e121ba15ea28"
+          },
+          "clean_electric_guitar.mid": {
+            "bytes": 371,
+            "sha256": "afba13328fcc651a2dff1af61f4fea120178a3fd069d8a31988022ed33c66322"
+          },
+          "drums.mid": {
+            "bytes": 209,
+            "sha256": "99fd30ebea662efd610902b02810222e6cfa389602470ded6f94d0b6c5d2876c"
+          },
+          "voice.mid": {
+            "bytes": 240,
+            "sha256": "5aa6d48b7b03028d90f5f29b6c87e5542c8111f043a3c4f5364de786b239e84f"
+          },
+          "notes.json": [
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 48,
+              "start": 0.0,
+              "end": 1.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 0.0,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 0.0,
+              "end": 0.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 0.01,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 28,
+              "start": 0.0123456789,
+              "end": 0.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 0.02,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 0.5,
+              "end": 0.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 0.5,
+              "end": 0.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 1.0,
+              "end": 1.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 1.0,
+              "end": 1.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 29,
+              "start": 1.0123456789,
+              "end": 1.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 1.5,
+              "end": 1.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 1.5,
+              "end": 1.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 49,
+              "start": 2.0,
+              "end": 3.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 2.0,
+              "end": 3.8,
+              "velocity": 80,
+              "articulation": {
+                "kind": "slide",
+                "target_pitch": 57
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 2.0,
+              "end": 2.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.0,
+              "end": 2.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 2.01,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 30,
+              "start": 2.0123456789,
+              "end": 2.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 2.02,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 2.5,
+              "end": 2.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 2.5,
+              "end": 2.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 3.0,
+              "end": 3.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 3.0,
+              "end": 3.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 31,
+              "start": 3.0123456789,
+              "end": 3.8,
+              "velocity": 95,
+              "articulation": {
+                "kind": "slap"
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 3.5,
+              "end": 3.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 3.5,
+              "end": 3.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 50,
+              "start": 4.0,
+              "end": 5.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 4.0,
+              "end": 5.8,
+              "velocity": 80,
+              "articulation": {
+                "kind": "palm_mute"
+              }
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 4.0,
+              "end": 4.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 4.0,
+              "end": 4.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 4.01,
+              "end": 5.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 28,
+              "start": 4.0123456789,
+              "end": 4.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 4.02,
+              "end": 5.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 4.5,
+              "end": 4.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.5,
+              "end": 4.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 5.0,
+              "end": 5.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 5.0,
+              "end": 5.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 29,
+              "start": 5.0123456789,
+              "end": 5.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 5.5,
+              "end": 5.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 5.5,
+              "end": 5.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 51,
+              "start": 6.0,
+              "end": 7.5,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 6.0,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 6.0,
+              "end": 6.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 6.0,
+              "end": 6.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 6.01,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 30,
+              "start": 6.0123456789,
+              "end": 6.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 6.02,
+              "end": 7.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 6.5,
+              "end": 6.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 7.0,
+              "end": 7.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 31,
+              "start": 7.0123456789,
+              "end": 7.8,
+              "velocity": 95
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 7.5,
+              "end": 7.9,
+              "velocity": 80
+            }
+          ],
+          "lyrics.lrc": {
+            "text": "[00:00.50]こんにちは 世界\n[00:03.00]Hello world\n[00:06.00]最後の行\n"
+          },
+          "lyrics.srt": {
+            "text": "1\n00:00:00,500 --> 00:00:02,500\nこんにちは 世界\n\n2\n00:00:03,000 --> 00:00:05,250\nHello world\n\n3\n00:00:06,000 --> 00:00:07,500\n最後の行\n"
+          },
+          "lyrics.vtt": {
+            "text": "WEBVTT\n\n1\n00:00:00.500 --> 00:00:02.500\nこんにちは 世界\n\n2\n00:00:03.000 --> 00:00:05.250\nHello world\n\n3\n00:00:06.000 --> 00:00:07.500\n最後の行\n"
+          },
+          "lyrics.txt": {
+            "text": "こんにちは 世界\nHello world\n最後の行\n"
+          },
+          "lyrics.json": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 2.5,
+                "text": "こんにちは 世界",
+                "ruby": "",
+                "words": [],
+                "word_timing": "none",
+                "needs_review": false
+              },
+              {
+                "start": 3.0,
+                "end": 5.25,
+                "text": "Hello world",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 3.1,
+                    "end": 3.5,
+                    "text": "Hello "
+                  },
+                  {
+                    "start": 3.5,
+                    "end": 5.2,
+                    "text": "world"
+                  }
+                ],
+                "word_timing": "manual",
+                "needs_review": false
+              },
+              {
+                "start": 6.0,
+                "end": 7.5,
+                "text": "最後の行",
+                "ruby": "",
+                "words": [],
+                "word_timing": "none",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": true,
+            "time_origin": "clip",
+            "offset_seconds": 0.0
+          },
+          "provenance.json": {
+            "options": {
+              "model": "small",
+              "device": "auto",
+              "mode": "compare",
+              "instruments": [],
+              "start": 30.0,
+              "duration": 8.0,
+              "backend": "local",
+              "remote_consent": false,
+              "task": "both",
+              "lyrics_mode": "extract",
+              "lyrics_text": "",
+              "lyrics_language": "ja",
+              "lyrics_model": "small",
+              "lyrics_source": "vocals",
+              "lyrics_quality": "standard",
+              "karaoke_lookup": false,
+              "pitch_backend": "yin",
+              "karaoke_separation_model": "htdemucs",
+              "separation_quality": "standard",
+              "refine_other": false,
+              "accompaniment_auto": true,
+              "skip_silence": true,
+              "silence_db": -80,
+              "specialists": false,
+              "auto_select": false,
+              "experts": "auto",
+              "memory_safe": true,
+              "use_cache": true,
+              "chunk_seconds": 0,
+              "remote_hourly_usd": 0,
+              "remote_estimated_seconds": 300,
+              "remote_max_seconds": 3600
+            },
+            "demo": false,
+            "source": "edited",
+            "clip_start_seconds": 30.0,
+            "bpm": 120,
+            "tempo_is_manual": true,
+            "accuracy_verified": false
+          }
+        }
+      },
+      "disposition": "attachment; filename=\"stemline-midi.zip\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/a0000000000000000000000000000000/download?bundle=1&source=separated",
+    "answer": {
+      "status": 200,
+      "type": "application/zip",
+      "body": {
+        "zip": {
+          "all.mid": {
+            "bytes": 600,
+            "sha256": "a5d9be8b8f82ab44b2fc7ca34f10618a6e3da84d50623bb41b444018944fae8f"
+          },
+          "acoustic_bass.mid": {
+            "bytes": 176,
+            "sha256": "ce28145175e3b64aeefc16e01d05afa4113a51140a50f0dc365f0e50bdab725a"
+          },
+          "drums.mid": {
+            "bytes": 236,
+            "sha256": "3afa0b95aee6685687c95ebaf9b844a7ae1a9e7857d5548699fa29efab2cd83d"
+          },
+          "voice.mid": {
+            "bytes": 240,
+            "sha256": "5aa6d48b7b03028d90f5f29b6c87e5542c8111f043a3c4f5364de786b239e84f"
+          },
+          "notes.json": [
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 36,
+              "start": 0.0,
+              "end": 0.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 0.0,
+              "end": 0.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 0.0,
+              "end": 0.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 0.5,
+              "end": 0.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 0.5,
+              "end": 0.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 37,
+              "start": 1.0,
+              "end": 1.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 1.0,
+              "end": 1.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 1.0,
+              "end": 1.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 1.5,
+              "end": 1.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 1.5,
+              "end": 1.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 38,
+              "start": 2.0,
+              "end": 2.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 2.0,
+              "end": 2.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 2.0,
+              "end": 2.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 2.5,
+              "end": 2.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 2.5,
+              "end": 2.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 39,
+              "start": 3.0,
+              "end": 3.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 3.0,
+              "end": 3.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 3.0,
+              "end": 3.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 3.5,
+              "end": 3.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 3.5,
+              "end": 3.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 36,
+              "start": 4.0,
+              "end": 4.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 4.0,
+              "end": 4.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 4.0,
+              "end": 4.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 4.5,
+              "end": 4.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 4.5,
+              "end": 4.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 37,
+              "start": 5.0,
+              "end": 5.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 5.0,
+              "end": 5.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 5.0,
+              "end": 5.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 5.5,
+              "end": 5.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 61,
+              "start": 5.5,
+              "end": 5.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 38,
+              "start": 6.0,
+              "end": 6.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 6.0,
+              "end": 6.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 62,
+              "start": 6.0,
+              "end": 6.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 6.5,
+              "end": 6.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 63,
+              "start": 6.5,
+              "end": 6.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_bass",
+              "pitch": 39,
+              "start": 7.0,
+              "end": 7.9,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 36,
+              "start": 7.0,
+              "end": 7.05,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 64,
+              "start": 7.0,
+              "end": 7.4,
+              "velocity": 80
+            },
+            {
+              "instrument": "drums",
+              "pitch": 38,
+              "start": 7.5,
+              "end": 7.55,
+              "velocity": 80
+            },
+            {
+              "instrument": "voice",
+              "pitch": 60,
+              "start": 7.5,
+              "end": 7.9,
+              "velocity": 80
+            }
+          ],
+          "lyrics.lrc": {
+            "text": "[00:00.50]こんにちは 世界\n[00:03.00]Hello world\n[00:06.00]最後の行\n"
+          },
+          "lyrics.srt": {
+            "text": "1\n00:00:00,500 --> 00:00:02,500\nこんにちは 世界\n\n2\n00:00:03,000 --> 00:00:05,250\nHello world\n\n3\n00:00:06,000 --> 00:00:07,500\n最後の行\n"
+          },
+          "lyrics.vtt": {
+            "text": "WEBVTT\n\n1\n00:00:00.500 --> 00:00:02.500\nこんにちは 世界\n\n2\n00:00:03.000 --> 00:00:05.250\nHello world\n\n3\n00:00:06.000 --> 00:00:07.500\n最後の行\n"
+          },
+          "lyrics.txt": {
+            "text": "こんにちは 世界\nHello world\n最後の行\n"
+          },
+          "lyrics.json": {
+            "mode": "align",
+            "language": "ja",
+            "model": "small",
+            "source": "vocals",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 2.5,
+                "text": "こんにちは 世界",
+                "ruby": "",
+                "words": [],
+                "word_timing": "none",
+                "needs_review": false
+              },
+              {
+                "start": 3.0,
+                "end": 5.25,
+                "text": "Hello world",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 3.1,
+                    "end": 3.5,
+                    "text": "Hello "
+                  },
+                  {
+                    "start": 3.5,
+                    "end": 5.2,
+                    "text": "world"
+                  }
+                ],
+                "word_timing": "manual",
+                "needs_review": false
+              },
+              {
+                "start": 6.0,
+                "end": 7.5,
+                "text": "最後の行",
+                "ruby": "",
+                "words": [],
+                "word_timing": "none",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "要確認"
+            ],
+            "edited": true,
+            "time_origin": "clip",
+            "offset_seconds": 0.0
+          },
+          "provenance.json": {
+            "options": {
+              "model": "small",
+              "device": "auto",
+              "mode": "compare",
+              "instruments": [],
+              "start": 30.0,
+              "duration": 8.0,
+              "backend": "local",
+              "remote_consent": false,
+              "task": "both",
+              "lyrics_mode": "extract",
+              "lyrics_text": "",
+              "lyrics_language": "ja",
+              "lyrics_model": "small",
+              "lyrics_source": "vocals",
+              "lyrics_quality": "standard",
+              "karaoke_lookup": false,
+              "pitch_backend": "yin",
+              "karaoke_separation_model": "htdemucs",
+              "separation_quality": "standard",
+              "refine_other": false,
+              "accompaniment_auto": true,
+              "skip_silence": true,
+              "silence_db": -80,
+              "specialists": false,
+              "auto_select": false,
+              "experts": "auto",
+              "memory_safe": true,
+              "use_cache": true,
+              "chunk_seconds": 0,
+              "remote_hourly_usd": 0,
+              "remote_estimated_seconds": 300,
+              "remote_max_seconds": 3600
+            },
+            "demo": false,
+            "source": "separated",
+            "clip_start_seconds": 30.0,
+            "bpm": 120,
+            "tempo_is_manual": true,
+            "accuracy_verified": false
+          }
+        }
+      },
+      "disposition": "attachment; filename=\"stemline-midi.zip\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/b0000000000000000000000000000000/download",
+    "answer": {
+      "status": 200,
+      "type": "audio/midi",
+      "body": {
+        "bytes": 303,
+        "sha256": "9e39e37dd338f70fae79a8f9441f01c9d19cb2a7521a66c804f4ff1a0df26338"
+      },
+      "disposition": "attachment; filename=\"transcription.mid\""
+    }
+  },
+  {
+    "request": "GET /api/jobs/c0000000000000000000000000000000/download",
+    "answer": {
+      "status": 409,
+      "type": "application/json",
+      "body": {
+        "detail": "解析が完了していません"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/30000000000000000000000000000000/download?bundle=true",
+    "answer": {
+      "status": 200,
+      "type": "application/zip",
+      "body": {
+        "zip": {
+          "all.mid": {
+            "bytes": 186,
+            "sha256": "263ae4583da8c1db4f691b374adf3f0232d4d53025b7616c09800e7e8597b55f"
+          },
+          "clean_electric_guitar.mid": {
+            "bytes": 147,
+            "sha256": "8bdd4c7bd2365358bbf631f6b15d954e8a90a7c2bdf3ab2ad00162f2bfcb9dbd"
+          },
+          "notes.json": [
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 0.0,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 0.01,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 0.02,
+              "end": 1.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 52,
+              "start": 2.0,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 55,
+              "start": 2.01,
+              "end": 3.8,
+              "velocity": 80
+            },
+            {
+              "instrument": "clean_electric_guitar",
+              "pitch": 59,
+              "start": 2.02,
+              "end": 3.8,
+              "velocity": 80
+            }
+          ],
+          "lyrics.lrc": {
+            "text": "[00:00.50]操作デモ\n"
+          },
+          "lyrics.srt": {
+            "text": "1\n00:00:00,500 --> 00:00:03,000\n操作デモ\n"
+          },
+          "lyrics.vtt": {
+            "text": "WEBVTT\n\n1\n00:00:00.500 --> 00:00:03.000\n操作デモ\n"
+          },
+          "lyrics.txt": {
+            "text": "操作デモ\n"
+          },
+          "lyrics.json": {
+            "mode": "demo",
+            "language": "ja",
+            "model": "none",
+            "source": "demo",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 3.0,
+                "text": "操作デモ",
+                "ruby": "",
+                "words": [],
+                "word_timing": "estimated",
+                "needs_review": false
+              }
+            ],
+            "warnings": [],
+            "edited": false,
+            "time_origin": "clip",
+            "offset_seconds": 0.0
+          },
+          "provenance.json": {
+            "options": {
+              "mode": "demo",
+              "start": 0
+            },
+            "demo": true,
+            "source": "edited",
+            "clip_start_seconds": 0,
+            "bpm": 120,
+            "tempo_is_manual": true,
+            "accuracy_verified": false
+          }
+        }
+      },
+      "disposition": "attachment; filename=\"stemline-midi.zip\""
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 503,
+      "type": "application/json",
+      "body": {
+        "detail": "採譜エンジンが未導入です。接続・設定タブを確認してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 503,
+      "type": "application/json",
+      "body": {
+        "detail": "歌詞エンジンが未導入です。Install-Engine.ps1 -WithLyrics を実行してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "「専門モデルだけで採譜」ではドラムかベースを選択してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "解析設定を確認してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 503,
+      "type": "application/json",
+      "body": {
+        "detail": "楽器専門モデルが未導入です。Install-Engine.ps1 -WithBandModels を実行してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 503,
+      "type": "application/json",
+      "body": {
+        "detail": "採譜エンジンが未導入です。接続・設定タブを確認してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "プレビューは60秒以内にしてください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "外部GPUへ音声・入力歌詞を送信し、料金が発生することを確認してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 503,
+      "type": "application/json",
+      "body": {
+        "detail": "GPU APIは認証付きHTTPSのURLとAPIキーを設定してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 503,
+      "type": "application/json",
+      "body": {
+        "detail": "RunPodのエンドポイントIDとAPIキーを処理PCに設定してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "歌詞の同期には入力歌詞と言語指定が必要です"
+      }
+    }
+  },
+  {
+    "request": "POST /api/audio/metadata",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "duration": 2.5
+      }
+    }
+  },
+  {
+    "request": "POST /api/audio/metadata",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "音源の長さを読み取れませんでした"
+      }
+    }
+  },
+  {
+    "request": "POST /api/audio/metadata",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "対応する音声ファイルを選択してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/a0000000000000000000000000000000/cancel",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/a0000000000000000000000000000000/retry",
+    "answer": {
+      "status": 409,
+      "type": "application/json",
+      "body": {
+        "detail": "この解析は再実行できません"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/20000000000000000000000000000000/retry",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "外部GPUは送信済みのジョブを再確認します。設定変更による再送は行いません。"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/99999999999999999999999999999999/cancel",
+    "answer": {
+      "status": 404,
+      "type": "application/json",
+      "body": {
+        "detail": "解析が見つかりません"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/c0000000000000000000000000000000/retry",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "POST /api/jobs/c0000000000000000000000000000000/retry",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "POST /api/demo",
+    "answer": {
+      "status": 201,
+      "type": "application/json",
+      "body": {
+        "id": "<id 1>"
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/{demo}",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "id": "<id 1>",
+        "name": "操作デモ · AI解析ではありません",
+        "created": "<now>",
+        "status": "done",
+        "progress": 1.0,
+        "stage": "合成音を使った操作デモ",
+        "options": {
+          "mode": "demo",
+          "start": 0
+        },
+        "duration": 12.0,
+        "error": null,
+        "demo": 1,
+        "result": {
+          "candidates": {
+            "direct": {
+              "label": "操作デモ（合成音・既知のノート）",
+              "notes": [
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 60,
+                  "start": 0.5,
+                  "end": 1.1,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 64,
+                  "start": 1.25,
+                  "end": 1.85,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 67,
+                  "start": 2.0,
+                  "end": 2.6,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 72,
+                  "start": 2.75,
+                  "end": 3.35,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 67,
+                  "start": 3.5,
+                  "end": 4.1,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 64,
+                  "start": 4.25,
+                  "end": 4.85,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 62,
+                  "start": 5.0,
+                  "end": 5.6,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 65,
+                  "start": 5.75,
+                  "end": 6.35,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 69,
+                  "start": 6.5,
+                  "end": 7.1,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 74,
+                  "start": 7.25,
+                  "end": 7.85,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 69,
+                  "start": 8.0,
+                  "end": 8.6,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "acoustic_piano",
+                  "pitch": 65,
+                  "start": 8.75,
+                  "end": 9.35,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "electric_bass",
+                  "pitch": 36,
+                  "start": 0.5,
+                  "end": 1.7,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "electric_bass",
+                  "pitch": 36,
+                  "start": 2.0,
+                  "end": 3.2,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "electric_bass",
+                  "pitch": 38,
+                  "start": 3.5,
+                  "end": 4.7,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "electric_bass",
+                  "pitch": 38,
+                  "start": 5.0,
+                  "end": 6.2,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "electric_bass",
+                  "pitch": 41,
+                  "start": 6.5,
+                  "end": 7.7,
+                  "velocity": 80
+                },
+                {
+                  "instrument": "electric_bass",
+                  "pitch": 41,
+                  "start": 8.0,
+                  "end": 9.2,
+                  "velocity": 80
+                }
+              ]
+            }
+          },
+          "model": "none",
+          "device": "none",
+          "lyrics": {
+            "mode": "demo",
+            "language": "ja",
+            "model": "none",
+            "source": "demo",
+            "warnings": [
+              "字幕表示の例です。音声には歌唱を含みません。"
+            ],
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 3,
+                "text": "字幕表示の操作デモ",
+                "words": [
+                  {
+                    "start": 0.5,
+                    "end": 1.5,
+                    "text": "字幕表示の"
+                  },
+                  {
+                    "start": 1.5,
+                    "end": 3,
+                    "text": "操作デモ"
+                  }
+                ]
+              },
+              {
+                "start": 4,
+                "end": 7,
+                "text": "歌唱・音声認識は含みません",
+                "words": []
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/{demo}/audio",
+    "answer": {
+      "status": 200,
+      "type": "audio/wav",
+      "body": {
+        "wav": {
+          "bytes": 2116844
+        }
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs/{demo}/download?bundle=true",
+    "answer": {
+      "status": 200,
+      "type": "application/zip",
+      "body": {
+        "zip": {
+          "all.mid": {
+            "bytes": 412,
+            "sha256": "496b8097d2f301947663b179c92fba9a2ce84e3576e6e1df4ced2ddd0faed392"
+          },
+          "acoustic_piano.mid": {
+            "bytes": 217,
+            "sha256": "ae7081084040ea1d8a2d8a036ba75bdce573c5313db7c1d1c651290b1291934e"
+          },
+          "electric_bass.mid": {
+            "bytes": 156,
+            "sha256": "7ee50ad18eb879bc433308251857927247a9cc3fb9778cc98315e6c1f0d57c16"
+          },
+          "notes.json": [
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 60,
+              "start": 0.5,
+              "end": 1.1,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 64,
+              "start": 1.25,
+              "end": 1.85,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 67,
+              "start": 2.0,
+              "end": 2.6,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 72,
+              "start": 2.75,
+              "end": 3.35,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 67,
+              "start": 3.5,
+              "end": 4.1,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 64,
+              "start": 4.25,
+              "end": 4.85,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 62,
+              "start": 5.0,
+              "end": 5.6,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 65,
+              "start": 5.75,
+              "end": 6.35,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 69,
+              "start": 6.5,
+              "end": 7.1,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 74,
+              "start": 7.25,
+              "end": 7.85,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 69,
+              "start": 8.0,
+              "end": 8.6,
+              "velocity": 80
+            },
+            {
+              "instrument": "acoustic_piano",
+              "pitch": 65,
+              "start": 8.75,
+              "end": 9.35,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 36,
+              "start": 0.5,
+              "end": 1.7,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 36,
+              "start": 2.0,
+              "end": 3.2,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 38,
+              "start": 3.5,
+              "end": 4.7,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 38,
+              "start": 5.0,
+              "end": 6.2,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 41,
+              "start": 6.5,
+              "end": 7.7,
+              "velocity": 80
+            },
+            {
+              "instrument": "electric_bass",
+              "pitch": 41,
+              "start": 8.0,
+              "end": 9.2,
+              "velocity": 80
+            }
+          ],
+          "lyrics.lrc": {
+            "text": "[00:00.50]字幕表示の操作デモ\n[00:04.00]歌唱・音声認識は含みません\n"
+          },
+          "lyrics.srt": {
+            "text": "1\n00:00:00,500 --> 00:00:03,000\n字幕表示の操作デモ\n\n2\n00:00:04,000 --> 00:00:07,000\n歌唱・音声認識は含みません\n"
+          },
+          "lyrics.vtt": {
+            "text": "WEBVTT\n\n1\n00:00:00.500 --> 00:00:03.000\n字幕表示の操作デモ\n\n2\n00:00:04.000 --> 00:00:07.000\n歌唱・音声認識は含みません\n"
+          },
+          "lyrics.txt": {
+            "text": "字幕表示の操作デモ\n歌唱・音声認識は含みません\n"
+          },
+          "lyrics.json": {
+            "mode": "demo",
+            "language": "ja",
+            "model": "none",
+            "source": "demo",
+            "segments": [
+              {
+                "start": 0.5,
+                "end": 3.0,
+                "text": "字幕表示の操作デモ",
+                "ruby": "",
+                "words": [
+                  {
+                    "start": 0.5,
+                    "end": 1.5,
+                    "text": "字幕表示の"
+                  },
+                  {
+                    "start": 1.5,
+                    "end": 3.0,
+                    "text": "操作デモ"
+                  }
+                ],
+                "word_timing": "estimated",
+                "needs_review": false
+              },
+              {
+                "start": 4.0,
+                "end": 7.0,
+                "text": "歌唱・音声認識は含みません",
+                "ruby": "",
+                "words": [],
+                "word_timing": "estimated",
+                "needs_review": false
+              }
+            ],
+            "warnings": [
+              "字幕表示の例です。音声には歌唱を含みません。"
+            ],
+            "edited": false,
+            "time_origin": "clip",
+            "offset_seconds": 0.0
+          },
+          "provenance.json": {
+            "options": {
+              "mode": "demo",
+              "start": 0
+            },
+            "demo": true,
+            "source": "edited",
+            "clip_start_seconds": 0,
+            "bpm": 120,
+            "tempo_is_manual": true,
+            "accuracy_verified": false
+          }
+        }
+      },
+      "disposition": "attachment; filename=\"stemline-midi.zip\""
+    }
+  },
+  {
+    "request": "GET /api/providers/budget",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "enabled": false,
+          "monthly_usd": 10,
+          "per_job_usd": 1,
+          "max_remote_jobs": 1
+        },
+        "note": "単価×待機上限秒数で予算を確保し、送信済み分は当月中保持します。概算であり、起動・保存料等を含む実請求の上限ではありません。",
+        "timezone": "UTC",
+        "reserved_usd": 0.0,
+        "remaining_usd": 10.0,
+        "active_remote_jobs": 1,
+        "unknown_reservations": 1,
+        "billing_verified": false
+      }
+    }
+  },
+  {
+    "request": "PUT /api/providers/budget",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "enabled": true,
+          "monthly_usd": 5.5,
+          "per_job_usd": 1.0,
+          "max_remote_jobs": 2
+        },
+        "note": "単価×待機上限秒数で予算を確保し、送信済み分は当月中保持します。概算であり、起動・保存料等を含む実請求の上限ではありません。",
+        "timezone": "UTC",
+        "reserved_usd": 0.0,
+        "remaining_usd": 5.5,
+        "active_remote_jobs": 1,
+        "unknown_reservations": 1,
+        "billing_verified": false
+      }
+    }
+  },
+  {
+    "request": "PUT /api/providers/budget",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "PUT /api/providers/budget",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "<malformed>"
+      }
+    }
+  },
+  {
+    "request": "POST /api/providers/budget/10000000000000000000000000000000/reconcile",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "settings": {
+          "enabled": true,
+          "monthly_usd": 5.5,
+          "per_job_usd": 1.0,
+          "max_remote_jobs": 2
+        },
+        "note": "単価×待機上限秒数で予算を確保し、送信済み分は当月中保持します。概算であり、起動・保存料等を含む実請求の上限ではありません。",
+        "timezone": "UTC",
+        "reserved_usd": 0.0,
+        "remaining_usd": 5.5,
+        "active_remote_jobs": 1,
+        "unknown_reservations": 1,
+        "billing_verified": false
+      }
+    }
+  },
+  {
+    "request": "POST /api/providers/budget/10000000000000000000000000000000/reconcile",
+    "answer": {
+      "status": 422,
+      "type": "application/json",
+      "body": {
+        "detail": "サービス側で処理の終了・停止と料金を確認してください"
+      }
+    }
+  },
+  {
+    "request": "POST /api/providers/budget/a0000000000000000000000000000000/reconcile",
+    "answer": {
+      "status": 409,
+      "type": "application/json",
+      "body": {
+        "detail": "実行・待機中ではない外部GPU解析を選択してください"
+      }
+    }
+  },
+  {
+    "request": "GET /api/setup/checklist",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": {
+        "inference_verified": false,
+        "read_only": true
+      }
+    }
+  },
+  {
+    "request": "GET /api/jobs",
+    "answer": {
+      "status": 200,
+      "type": "application/json",
+      "body": [
+        {
+          "id": "<id 1>",
+          "name": "操作デモ · AI解析ではありません",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "合成音を使った操作デモ",
+          "created": "<now>",
+          "duration": 12.0,
+          "demo": 1
+        },
+        {
+          "id": "30000000000000000000000000000000",
+          "name": "操作デモ",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500008.25,
+          "duration": 6.0,
+          "demo": 1
+        },
+        {
+          "id": "20000000000000000000000000000000",
+          "name": "外部不明.wav",
+          "status": "interrupted",
+          "progress": 0.1,
+          "stage": "中断",
+          "created": 1766500007.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "10000000000000000000000000000000",
+          "name": "外部.wav",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500006.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "f0000000000000000000000000000000",
+          "name": "テスト曲 A.wav · 歌詞再同期",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500005.25,
+          "duration": 2.75,
+          "demo": 0
+        },
+        {
+          "id": "e0000000000000000000000000000000",
+          "name": "テスト曲 A.wav · 部分再採譜",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500004.25,
+          "duration": 3.0,
+          "demo": 0
+        },
+        {
+          "id": "d0000000000000000000000000000000",
+          "name": "中断.wav",
+          "status": "interrupted",
+          "progress": 0.4,
+          "stage": "サーバー再起動で中断しました。再実行できます",
+          "created": 1766500003.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "c0000000000000000000000000000000",
+          "name": "失敗.flac",
+          "status": "failed",
+          "progress": 0.2,
+          "stage": "処理に失敗しました",
+          "created": 1766500002.25,
+          "duration": 5.0,
+          "demo": 0
+        },
+        {
+          "id": "b0000000000000000000000000000000",
+          "name": "歌詞だけ.mp3",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500001.25,
+          "duration": 6.0,
+          "demo": 0
+        },
+        {
+          "id": "a0000000000000000000000000000000",
+          "name": "テスト曲 A.wav",
+          "status": "done",
+          "progress": 1.0,
+          "stage": "完了",
+          "created": 1766500000.25,
+          "duration": 8.0,
+          "demo": 0
+        }
+      ]
+    }
+  }
+]
