@@ -166,26 +166,3 @@ def test_drum_specialist_can_emit_simultaneous_kick_and_hat(tmp_path):
     assert kicks and hats
 
 
-def test_benchmark_generates_instrument_metrics_and_measures_same_clip(tmp_path):
-    from evaluation.pipeline import benchmark
-    from server.music import midi_bytes
-    path = audio(tmp_path)
-    (tmp_path/'truth.mid').write_bytes(midi_bytes([note()]))
-    manifest = tmp_path/'manifest.json'
-    manifest.write_text(json.dumps({'dataset_kind':'synthetic-test-only', 'songs':[
-        {'id':'synthetic', 'audio':path.name,'reference':'truth.mid','duration':1}]}), encoding="utf-8")
-    seen = []
-    def execute(directory, options, python):
-        seen.append((options['mode'], (directory/'audio.wav').read_bytes()))
-        notes = [] if options['mode']=='direct' else [note()]
-        return {'candidates':{'test':{'notes':notes}}, 'default_candidate':'test'}, .1
-    output = tmp_path/'out'
-    report = benchmark(manifest, output, {'standard':{}}, execute=execute)
-    assert seen[0][1]==seen[1][1]
-    assert report['dataset_kind']=='synthetic-test-only'
-    assert report['delta_vs_direct']['standard']['onset_f1']==1
-    assert report['aggregate']['standard']['by_instrument']['voice']['onset_instrument']['f1']==1
-    assert (output/'report.json').is_file()
-    assert not report['accuracy_improvement_verified']
-    with pytest.raises(ValueError, match='出力先'):
-        benchmark(manifest, output, {'standard':{}}, execute=execute)

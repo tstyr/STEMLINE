@@ -1,5 +1,6 @@
 """Configure the prepared Windows VST3 instruments in STEMLINE's local data folder."""
 from copy import deepcopy
+import io
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,8 @@ import struct
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+
+import numpy as np
 
 from setup_audio_export import BASE64, xml_binary
 
@@ -84,15 +87,16 @@ def prepare_drum_kit(kit):
 
 
 def prepare_meta_instrument(path):
-    import soundfile as sf
-
     output = path.with_name(f"{path.stem}-flac.sfz")
     text = path.read_text(encoding="utf-8")
+    data = Path(os.getenv("STEMLINE_DATA", str(Path(__file__).resolve().parents[1]/".data")))
     for source in (path.parent/"ogg").glob("*.ogg"):
         target = source.with_suffix(".flac")
         if not target.is_file():
-            samples, rate = sf.read(source, dtype="float32")
-            sf.write(target, samples, rate, subtype="PCM_24")
+            partial = target.with_suffix(".partial")
+            subprocess.run([str(data/"runtime/ffmpeg.exe"), "-v", "error", "-y", "-i", str(source), "-c:a", "flac",
+                            "-sample_fmt", "s32", "-bits_per_raw_sample", "24", "-f", "flac", str(partial)], check=True)
+            partial.replace(target)
     output.write_text(text.replace(".ogg", ".flac"), encoding="utf-8")
     return output
 
@@ -145,17 +149,29 @@ def main():
 
 
 def probe(part, entry, pitches):
-    track = {**entry, "instrument": part, "general_midi": False, "notes": [
-        {"pitch": pitch, "velocity": 95, "start": 1+index*.6, "end": 1.3+index*.6}
-        for index, pitch in enumerate(pitches)
-    ]}
-    subprocess.run([sys.executable, "-X", "utf8", "-c",
-        "import ctypes,json,numpy as np,sys; from server.audio_export_worker import render_track;"
-        "j=json.loads(sys.argv[1]); a=render_track(j,1.9+.6*len(j['notes']));"
-        "p=[float(np.max(np.abs(a[:,round(n['start']*44100):round(n['end']*44100)]))) for n in j['notes']];"
-        "print(p,flush=True); ctypes.windll.kernel32.TerminateProcess(ctypes.c_void_p(-1),0 if min(p)>0.001 else 1)",
-        json.dumps(track)], cwd=Path(__file__).resolve().parents[1],
-        check=True, timeout=90)
+    """Play some notes with the prepared state, and check that every one can be heard."""
+    chain = [(entry["plugin"], entry.get("state")), (entry.get("amp"), entry.get("amp_state"))]
+    chain = [(plugin, state) for plugin, state in chain if plugin]
+    starts = [1+index*.6 for index in range(len(pitches))]
+    calls = [["engine_new", 512],
+             *(["add", plugin] for plugin, _ in chain),
+             *(["load", index, state] for index, (_, state) in enumerate(chain) if state),
+             ["connect"],
+             *(["note", pitch, 95, start, .3] for pitch, start in zip(pitches, starts)),
+             ["render", 1.9+.6*len(pitches)], ["audio"]]
+    host = Path(__file__).resolve().parents[1]/"vst/host.py"
+    done = subprocess.run([sys.executable, str(host)], input="".join(json.dumps(call)+"\n" for call in calls).encode(),
+                          stdout=subprocess.PIPE, timeout=90)
+    answers = io.BytesIO(done.stdout)
+    for call in calls:
+        answer = json.loads(answers.readline() or b'{"error": "The plugin host ended"}')
+        if "error" in answer or answer["value"] is False:
+            raise RuntimeError(f"{part}: {call[0]}: {answer.get('error', 'refused')}")
+    audio = np.frombuffer(answers.read(), "<f4").reshape(answer["value"])
+    peaks = [float(np.abs(audio[:, round(start*44100):round((start+.3)*44100)]).max()) for start in starts]
+    print(peaks, flush=True)
+    if min(peaks) <= .001:
+        raise RuntimeError(f"{part}: some notes are silent")
     print(f"{part}: {entry['name']}", flush=True)
 
 

@@ -3,7 +3,10 @@
 //! The recordings were made with the last Python version of STEMLINE on the same data, which
 //! that version had written.  Every file in `tests/contract/steps` is a list of requests that
 //! run one after another on a fresh copy of the data.  To record a new list with this version:
-//! `STEMLINE_RECORD=self cargo test --test contract`.
+//! `STEMLINE_RECORD=1 cargo test --test contract <name>`.
+//!
+//! `STEMLINE_TEST_PYTHON` names a Python with NumPy if `python` is none: `tones` plays its
+//! plugins with `tests/contract/python/dawdreamer.py`.
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -53,7 +56,9 @@ fn audio(kind: &str, seconds: f64) -> Vec<u8> {
             tone(&mut out, at, 0.4, pitch([36., 36., 43., 41.][beat / 2 % 4]), 0.25, 4);
         }
         if matches!(kind, "mix" | "other") {
-            [48., 52., 55.].map(|p| tone(&mut out, at, 0.48, pitch(p + 12.), 0.06, 3));
+            for p in [48., 52., 55.] {
+                tone(&mut out, at, 0.48, pitch(p + 12.), 0.06, 3);
+            }
         }
         if matches!(kind, "mix" | "drums") {
             tone(&mut out, at, 0.09, if beat % 2 == 0 { 55. } else { 190. }, 0.4, 1);
@@ -112,18 +117,14 @@ fn plugins(data: &Path) {
 fn start(data: &Path) -> (Server, String) {
     let root = env!("CARGO_MANIFEST_DIR");
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port().to_string();
-    let python = env::var("STEMLINE_RECORD").ok().filter(|v| v != "self");
-    let mut command = match &python {
-        Some(python) => { let mut c = Command::new(python); c.args(["-m", "uvicorn", "server.app:app", "--port", &port, "--log-level", "warning"]); c }
-        None => { let mut c = Command::new(env!("CARGO_BIN_EXE_stemline")); c.args(["serve", "--port", &port]); c }
-    };
+    let mut command = Command::new(env!("CARGO_BIN_EXE_stemline"));
+    command.args(["serve", "--port", &port]);
     for (name, _) in env::vars().filter(|(name, _)| name.starts_with("STEMLINE_") && name != "STEMLINE_FFMPEG") {
         command.env_remove(name);
     }
     // Nothing listens there: tests must not reach the internet.
     command.env("HTTPS_PROXY", "http://127.0.0.1:9");
-    command.current_dir(root).env("STEMLINE_ROOT", root).env("STEMLINE_DATA", data).env("STEMLINE_CACHE_ROOT", data.join("cache")).env("HF_HOME", data.join("hf")).env("PYTHONUTF8", "1");
-    // Python with NumPy for the plugins.
+    command.current_dir(root).env("STEMLINE_ROOT", root).env("STEMLINE_DATA", data).env("STEMLINE_CACHE_ROOT", data.join("cache")).env("HF_HOME", data.join("hf"));
     command.env("STEMLINE_TONE_PYTHON", env::var("STEMLINE_TEST_PYTHON").unwrap_or("python".into())).env("PYTHONPATH", here().join("python"));
     let mut child = command.stdout(Stdio::piped()).spawn().expect("the server starts");
     let mut out = BufReader::new(child.stdout.take().unwrap());
@@ -172,6 +173,7 @@ impl Names {
             return;
         }
         match value {
+            Value::String(text) if text == env!("CARGO_PKG_VERSION") => *text = "<version>".into(),
             Value::String(text) => *text = self.text(text),
             Value::Array(list) => list.iter_mut().for_each(|v| self.json(v)),
             Value::Object(map) => {
@@ -351,7 +353,7 @@ fn run(name: &str) {
             if done || clock.elapsed() > Duration::from_secs(60) {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(if env::var_os("STEMLINE_RECORD").is_some() { 2500 } else { 100 }));
+            std::thread::sleep(Duration::from_millis(100));
         }
         let mut answer = if step["until"].is_null() && step["method"] != "GET" && !step["method"].is_null() { raw } else { ask(&base, step, &saved) };
         // `save` keeps parts of the answer for later requests.

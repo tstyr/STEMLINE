@@ -109,10 +109,10 @@
 ## GPU
 
 NVIDIAとAMD Radeonの両方で同じコードを使います。導入方法はREADMEを参照してください。
+以下はPython版（v0.4）での測定です。Rust版の速度とRadeonでの確認は[Rustへの移行](rust-port.md)を参照してください。
 
 - NVIDIA GTX 1070（8GB）：分離・ドラム・ベースの実推論を29曲で確認。45秒の音源で約20〜25秒、225秒の音源で約46秒（起動とモデル読み込みを含む）。GPUメモリが足りないときは専門モデルをCPUで実行します。
 - CPU（i7-6700、5スレッド）：同じ処理を20曲で確認し、約80〜95秒。
-- **Radeon RX 7600：実機での推論は未確認です。** ROCm版の導入、読み込み、CPU演算、GPUがない場合の停止までを確認しました。
 
 長い音源は60秒ごとに分けて処理します。3曲をつないだ225秒の音源で、つなぎ目の欠けや二重検出がなく、
 1曲ずつ処理した結果とほぼ同じ（ドラム・ベースの一致率 F1 0.96〜1.00）になることを確認しました。
@@ -138,10 +138,10 @@ MuScriptorの部分を模擬した自動テストだけで確認しています�
 | RWC Popular / Genre（RWC 2.0） | 録音はCC BY-NC 4.0 | 評価のみ。再配布しない |
 | MulTTiPop | MIDIはCC BY 4.0、録音は元の権利者 | 評価のみ。再配布しない |
 
-商用利用する場合は、ドラムの専門モデルを導入しないでください（`python -m server.band_models` で一覧を表示します）。
-ADTOFは、コードを含むリポジトリ全体に同じライセンスが付いています。`server/drum_model.py` は、論文・ADTOFのリポジトリ・PyTorch移植版（xavriley/ADTOF-pytorch）を
+商用利用する場合は、ドラムの専門モデルを導入しないでください。
+ADTOFは、コードを含むリポジトリ全体に同じライセンスが付いています。`src/nn/drums.rs` は、論文・ADTOFのリポジトリ・PyTorch移植版（xavriley/ADTOF-pytorch）を
 参照して新しく書いたもので、コードは転載していません。構造としきい値は公開値に従っています。
-`server/note_model.py` はKongらの参照実装（MIT）と同じ構造です。TensorFlow等の追加導入は不要です。
+`src/nn/bass.rs` はKongらの参照実装（MIT）と同じ構造です。TensorFlow等の追加導入は不要です。
 
 論文：Zehren et al. (Signals 2023)、Kong et al. (IEEE/ACM TASLP 2021)、Riley & Dixon (FiloBass, ISMIR 2023)。
 

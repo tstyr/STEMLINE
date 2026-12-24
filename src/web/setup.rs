@@ -57,7 +57,7 @@ pub async fn checklist() -> Reply {
             item("engine", "採譜エンジン", ok(on("engine_ready")), "実行部品の検出です。実推論の成功は別途確認します。".into(), "処理PCで scripts/Install-Engine.ps1 を実行", false),
             item("separation", "音源分離", ok(on("demucs")), "標準のMIDI変換では、採譜前のstem分離に使用します。".into(), "処理PCで scripts/Install-Engine.ps1 を実行", false),
             item("lyrics", "歌詞エンジン", ok(on("lyrics")), "歌詞の抽出・同期に使用します。".into(), "scripts/Install-Engine.ps1 -WithLyrics を実行", false),
-            item("login", "モデル取得のログイン情報", ok(on("hf_login")), "トークンの存在のみ。モデルへのアクセス権は未確認です。".into(), "Hugging Faceのモデル利用条件を確認し、処理PCでログイン", false),
+            item("login", "モデル取得のログイン情報", ok(on("hf_login")), "トークンの存在のみ。モデルへのアクセス権は未確認です。".into(), "Hugging Faceのモデル利用条件を確認し、処理PCで stemline.exe login を実行", false),
             item("models", "採譜モデルのローカル保存", ok(cached.iter().any(|(_, found)| *found)), cached.map(|(size, found)| format!("{size}: {}", if found { "保存あり" } else { "未検出" })).join(" / "),
                 "初回の短い音源でモデルを取得して解析。別のキャッシュ先を使う場合はそちらを確認", false),
             item("band_models", "ドラム・ベースの専門モデル", ok(!band.is_empty()), format!("導入済み: {}。未導入でも通常の採譜は使えます。", if band.is_empty() { "なし".into() } else { band.join(" / ") }),

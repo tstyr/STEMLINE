@@ -13,43 +13,7 @@ from server.cache import STAGE_FILES, stage_family
 from server.options import Options, needs_stems
 from test_pipeline import execute, pipeline  # noqa: F401  (shared fixture)
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
-import gpu_backend  # noqa: E402
-
-
 # --- GPU backends -----------------------------------------------------------------------
-
-@pytest.mark.parametrize("name,target", [
-    ("AMD Radeon RX 7600", "gfx1102"), ("AMD Radeon(TM) RX 7600", "gfx1102"), ("AMD Radeon RX 7900 XTX", "gfx1100"),
-    ("AMD Radeon RX 9070 XT", "gfx1201"), ("AMD Radeon RX 7700 XT", "gfx1101"),
-    ("AMD Radeon RX 7600 XT", None), ("AMD Radeon RX 7600S", None), ("AMD Radeon(TM) Graphics", None),
-    ("AMD Radeon RX 580", None), ("Microsoft Remote Display Adapter", None), ("NVIDIA GeForce RTX 4070", None)])
-def test_only_listed_radeon_cards_are_matched(name, target):
-    assert gpu_backend.amd_target(name) == target
-
-
-def test_radeon_and_nvidia_receive_matching_builds():
-    amd = gpu_backend.choose("Auto", [], ["AMD Radeon RX 7600"])
-    assert amd["backend"] == "AMD" and amd["packages"][0] == f"torch[device-gfx1102]=={gpu_backend.TORCH}+rocm{gpu_backend.ROCM}"
-    pascal = gpu_backend.choose("Auto", [("NVIDIA GeForce GTX 1070", 6.1)], ["NVIDIA GeForce GTX 1070"])
-    assert pascal["index"].endswith("/cu126") and pascal["packages"][0].endswith("+cu126")
-    blackwell = gpu_backend.choose("NVIDIA", [("NVIDIA GeForce RTX 5070", 12.0)], [])
-    assert blackwell["packages"][0].endswith("+cu128")
-
-
-def test_both_vendors_can_be_selected_on_a_mixed_pc():
-    nvidia, adapters = [("NVIDIA GeForce RTX 3060", 8.6)], ["AMD Radeon RX 7600", "NVIDIA GeForce RTX 3060"]
-    assert gpu_backend.choose("Auto", nvidia, adapters)["backend"] == "NVIDIA"
-    assert gpu_backend.choose("AMD", nvidia, adapters)["backend"] == "AMD"
-
-
-def test_unsupported_gpu_uses_cpu_only_when_automatic():
-    assert gpu_backend.choose("Auto", [("Old", 3.5)], ["AMD Radeon RX 580"])["backend"] == "CPU"
-    assert gpu_backend.choose("CPU", [("NVIDIA", 8.6)], [])["backend"] == "CPU"
-    for backend in ("AMD", "NVIDIA"):
-        with pytest.raises(ValueError, match="Backend CPU"):
-            gpu_backend.choose(backend, [], ["AMD Radeon RX 580"])
-
 
 # --- Model files ------------------------------------------------------------------------
 
@@ -234,27 +198,6 @@ def test_experts_only_reports_an_unsupported_instrument(pipeline, fake_experts):
     assert Options(experts="only", backend="runpod", task="lyrics").experts == "only"
 
 
-def test_experts_only_problems_are_explained_before_upload(connected):
-    options = dict(experts="only", backend="runpod", remote_consent=True)
-    response = connected.post("/api/jobs", files={"file": ("a.wav", b"x")}, data={"options": json.dumps(options)})
-    assert response.status_code == 422 and "ローカル処理" in response.json()["detail"]
-
-
-def test_section_outside_the_experts_uses_the_general_model(connected, server, monkeypatch):
-    parent = connected.post("/api/demo").json()["id"]
-    with server.db() as conn:
-        conn.execute("UPDATE jobs SET options=? WHERE id=?", (json.dumps(Options(experts="only").model_dump()), parent))
-    from server import patches
-    seen = []
-    def stop(app, options):
-        seen.append(options.experts)
-        raise patches.HTTPException(503, "stop")
-    monkeypatch.setattr(patches, "preflight", stop)
-    for instrument in ("clean_electric_guitar", "electric_bass"):
-        connected.post(f"/api/jobs/{parent}/notes/retranscribe", json={"start": 0, "end": 1, "instruments": [instrument]})
-    assert seen == ["auto", "only"]
-
-
 def test_failed_expert_keeps_the_general_notes(pipeline, fake_experts, monkeypatch):  # noqa: F811
     def broken(name):
         raise RuntimeError("ハッシュ不一致")
@@ -272,26 +215,6 @@ def test_expert_that_hears_nothing_does_not_erase_the_part(pipeline, fake_expert
     result = execute(pipeline[0])
     band = result["candidates"]["band"]
     assert band["experts"] == ["drums"] and any(n["instrument"] == "electric_bass" for n in band["notes"])
-
-
-def test_copied_notes_are_not_a_second_opinion(tmp_path):
-    from server.review import review
-    from server.selection import select
-    audio = np.sin(2*np.pi*440*np.arange(32000)/16000).astype("float32")
-    sf.write(tmp_path/"a.wav", audio, 16000)
-    copied = dict(instrument="clean_electric_guitar", pitch=69, start=.5, end=1., velocity=80)
-    other = dict(copied, pitch=57)
-    chosen = select({"direct": {"notes": [copied]}, "separated": {"notes": [other]}, "band": {"notes": [copied]}},
-                    tmp_path/"a.wav", baseline="band")
-    scores = chosen["decisions"]["clean_electric_guitar"]["scores"]
-    assert scores["direct"] == scores["band"] < .6
-    flags = lambda band: json.dumps(review([dict(copied)], {"direct": {"notes": [dict(copied)]},  # noqa: E731
-        "separated": {"notes": [other]}, "band": {"notes": [band]}}, tmp_path), ensure_ascii=False)
-    assert "disagreement" in flags(dict(copied)) and "disagreement" not in flags(dict(copied, start=.51))
-
-
-def test_cpu_plan_replaces_an_installed_gpu_build():
-    assert gpu_backend.choose("CPU", [], [])["packages"] == ["torch==2.11.0+cpu", "torchaudio==2.11.0+cpu"]
 
 
 def test_instrument_choice_limits_experts(pipeline, fake_experts):  # noqa: F811
@@ -350,28 +273,3 @@ def test_dsp_bass_starts_with_the_attack(tmp_path):
     assert all(a["end"] <= b["start"] for a, b in zip(notes, notes[1:]))
 
 
-def test_rwc_reference_finds_bass_and_drum_tracks(tmp_path):
-    import mido
-    from evaluation import rwc_band
-    midi = mido.MidiFile(ticks_per_beat=480)
-    midi.tracks.append(mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=1000000), mido.MetaMessage("set_tempo", tempo=500000, time=480*30)]))
-
-    def track(name, program, pitch, channel, start):
-        midi.tracks.append(mido.MidiTrack([
-            mido.MetaMessage("track_name", name=name), mido.Message("program_change", program=program, channel=channel),
-            mido.Message("note_on", note=pitch, velocity=90, channel=channel, time=start),
-            mido.Message("note_off", note=pitch, channel=channel, time=480)]))
-    after = 480*30+960                     # one second after the window opens, at the new tempo
-    track("BASS", 33, 40, 0, after)
-    track("BASS", 33, 40, 1, after+10)     # doubled part: one audible note
-    track("LEAD", 38, 72, 2, after)        # bass program, melody range
-    track("DRUM LOOP", 48, 36, 3, after)   # drums outside channel 10
-    track("VOCAL", 33, 45, 4, after)
-    track("BASS", 33, 41, 5, 480)          # before the window
-    midi.save(tmp_path/"a.mid")
-    notes = rwc_band.reference(tmp_path/"a.mid", vocal_tracks={5})
-    assert [(n["instrument"], n["pitch"]) for n in notes] == [("bass", 40), ("kick", 60)]
-    assert all(n["start"] == pytest.approx(1) for n in notes) and notes[0]["end"] == pytest.approx(1.51, abs=.01)
-    predicted = [dict(instrument="acoustic_bass", pitch=40, start=1.03, end=1.5, velocity=80), dict(instrument="drums", pitch=35, start=1.2, end=1.3, velocity=80)]
-    counted = rwc_band.counts(notes, rwc_band.prepare(predicted))
-    assert counted["bass"] == counted["bass_offset"] == (1, 1, 1) and counted["drums"] == (0, 1, 1)

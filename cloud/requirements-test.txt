@@ -1,0 +1,8 @@
+# What the tests of the worker need, without PyTorch and the models.
+pytest>=9,<10
+pydantic>=2,<3
+mido>=1.3,<2
+numpy>=2,<3
+scipy>=1.13,<2
+soundfile>=0.14,<1
+librosa>=0.11,<1

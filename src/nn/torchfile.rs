@@ -12,7 +12,7 @@ pub enum Item {
     None,
     Bool(bool),
     Int(i64),
-    Float(f64),
+    Float,
     Text(Rc<str>),
     Bytes(Rc<[u8]>),
     List(Rc<std::cell::RefCell<Vec<Item>>>),
@@ -110,7 +110,7 @@ fn unpickle(data: &[u8]) -> Result<Item> {
             b'.' => return Ok(pop!()),
             b'(' => marks.push(stack.len()),
             b'0' => { pop!(); }
-            b'1' => { since_mark!(); }
+            b'1' => { let _ = since_mark!(); }
             b'2' => { let top = stack.last().context("pickleのスタックが空です")?.clone(); stack.push(top) }
             b'N' => stack.push(Item::None),
             0x88 => stack.push(Item::Bool(true)),
@@ -129,7 +129,7 @@ fn unpickle(data: &[u8]) -> Result<Item> {
                 }
                 stack.push(Item::Int(value))
             }
-            b'G' => { let v = f64::from_be_bytes(m.take(8)?.try_into()?); stack.push(Item::Float(v)) }
+            b'G' => { m.take(8)?; stack.push(Item::Float) }
             b'X' | 0x8c | 0x8d => {
                 let size = m.uint(match code { b'X' => 4, 0x8c => 1, _ => 8 })?;
                 let text = String::from_utf8_lossy(m.take(size)?).into_owned();

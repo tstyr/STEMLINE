@@ -93,6 +93,32 @@ fn group(child: &Child) -> Option<windows::core::Owned<windows::Win32::Foundatio
     }
 }
 
+/// A line typed by the user that the console does not show.
+pub fn secret() -> Result<String> {
+    #[cfg(windows)]
+    let _shown = {
+        use windows::Win32::System::Console::*;
+        struct Shown(windows::Win32::Foundation::HANDLE, CONSOLE_MODE);
+        impl Drop for Shown {
+            fn drop(&mut self) {
+                // SAFETY: a console handle with the mode it had before.
+                let _ = unsafe { SetConsoleMode(self.0, self.1) };
+            }
+        }
+        // SAFETY: plain system calls; without a console they fail and nothing changes.
+        unsafe {
+            let mut mode = CONSOLE_MODE::default();
+            GetStdHandle(STD_INPUT_HANDLE).ok().filter(|input| GetConsoleMode(*input, &mut mode).is_ok()).map(|input| {
+                let _ = SetConsoleMode(input, mode & !ENABLE_ECHO_INPUT);
+                Shown(input, mode)
+            })
+        }
+    };
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line)?;
+    Ok(line.trim().to_owned())
+}
+
 /// Run to the end with a time limit and return standard output and error.
 pub fn output(command: &mut Command, limit: Duration) -> Result<(ExitStatus, Vec<u8>, Vec<u8>)> {
     use std::{io::Read, process::Stdio};

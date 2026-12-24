@@ -24,7 +24,7 @@ pub async fn system(ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderM
     blocking(|| answer(json!({
         "engine": probe(false), "instruments": music::instruments().map(|n| json!({"id": n, "label": music::label(n)})).collect::<Vec<_>>(),
         "providers": remote::providers(), "local_access": super::access::local(&headers, peer),
-        "local_large": models::local_large().is_some(), "karaoke_rmvpe": karaoke::pitch::installed().is_some(),
+        "local_large": models::local_notes("large").is_some(), "karaoke_rmvpe": karaoke::pitch::installed().is_some(),
         "connection": {"scheme": format!("Tailscale Serve → 127.0.0.1:{port}"), "port": port}, "accuracy_verified": false,
     })))
 }
@@ -79,7 +79,6 @@ pub async fn show(Path(id): Path<String>) -> Reply {
 pub struct Finished {
     pub job: Job,
     pub result: Value,
-    pub edited: Option<Value>,
     pub notes: Vec<Note>,
     pub lyrics: Option<Lyrics>,
     pub timeline: Timeline,
@@ -95,7 +94,7 @@ pub fn finished(id: &str) -> Result<Finished, Error> {
     let lyrics = data.remove("lyrics_edited").filter(|v| !v.is_null()).or_else(|| result.get("lyrics").cloned()).filter(|v| !v.is_null());
     let lyrics = lyrics.map(parse).transpose().map_err(anyhow::Error::from)?;
     let timeline = timeline(&job, edited.as_ref())?;
-    Ok(Finished { job, result, edited, notes, lyrics, timeline })
+    Ok(Finished { job, result, notes, lyrics, timeline })
 }
 /// Edited notes, or those of the default candidate.
 pub fn working(result: &Value, edited: Option<&Value>) -> Value {

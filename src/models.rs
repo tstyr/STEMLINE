@@ -147,9 +147,9 @@ pub fn pitch_path() -> PathBuf {
     env::var_os("STEMLINE_RMVPE_HOME").map_or_else(|| paths::data().join("rmvpe"), PathBuf::from).join(PITCH.name)
 }
 
-/// The large model placed by hand in the data folder.
-pub fn local_large() -> Option<PathBuf> {
-    Some(paths::data().join("models/muscriptor-large.safetensors")).filter(|p| p.is_file())
+/// A size of the note model that the user has put into the data folder.
+pub fn local_notes(size: &str) -> Option<PathBuf> {
+    Some(paths::data().join(format!("models/muscriptor-{size}.safetensors"))).filter(|p| p.is_file())
 }
 /// The user has to accept the terms of a model before it can be fetched.
 #[derive(Debug)]
@@ -173,13 +173,25 @@ pub mod hub {
     fn folder(repository: &str) -> PathBuf {
         env::var_os("HF_HUB_CACHE").map_or_else(|| root().join("hub"), PathBuf::from).join(format!("models--{}", repository.replace('/', "--")))
     }
-    /// Token of `huggingface-cli login`.  It is only ever sent to Hugging Face.
+    fn token_path() -> PathBuf {
+        env::var_os("HF_TOKEN_PATH").map_or_else(|| root().join("token"), PathBuf::from)
+    }
+    /// Token of [`login`] or of `hf auth login`.  It is only ever sent to Hugging Face.
     fn token() -> Option<String> {
         let clean = |text: String| Some(text.trim().to_owned()).filter(|t| !t.is_empty());
-        ["HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"].into_iter().find_map(|name| env::var(name).ok().and_then(clean)).or_else(|| {
-            let path = env::var_os("HF_TOKEN_PATH").map_or_else(|| root().join("token"), PathBuf::from);
-            fs::read_to_string(path).ok().and_then(clean)
-        })
+        ["HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"].into_iter().find_map(|name| env::var(name).ok().and_then(clean)).or_else(|| fs::read_to_string(token_path()).ok().and_then(clean))
+    }
+    /// `stemline login`: ask for a token and keep it where all programs of Hugging Face do.
+    pub fn login() -> Result<()> {
+        println!("https://huggingface.co/settings/tokens で作成した読み取り（Read）用トークンを貼り付けて Enter を押してください。画面には表示されません。");
+        let token = crate::process::secret()?;
+        ensure!(!token.is_empty() && token.bytes().all(|b| b.is_ascii_graphic()), "トークンが入力されていません");
+        let response = agent(0).get(format!("{SITE}/api/whoami-v2")).header("Authorization", format!("Bearer {token}")).call().map_err(|e| anyhow!("Hugging Faceに接続できません: {e}"))?;
+        ensure!(response.status().is_success(), "Hugging Faceがこのトークンを受け付けませんでした（HTTP {}）", response.status().as_u16());
+        fs::create_dir_all(root())?;
+        fs::write(token_path(), token)?;
+        println!("ログイン情報を保存しました: {}", token_path().display());
+        Ok(())
     }
     pub fn logged_in() -> bool {
         token().is_some()
@@ -269,11 +281,11 @@ fn note_repository(size: &str) -> String {
 }
 /// Whether each size of the note model is on this computer.
 pub fn notes_cached() -> [(&'static str, bool); 3] {
-    ["small", "medium", "large"].map(|size| (size, size == "large" && local_large().is_some() || hub::cached(&note_repository(size), NOTES).is_some()))
+    ["small", "medium", "large"].map(|size| (size, local_notes(size).is_some() || hub::cached(&note_repository(size), NOTES).is_some()))
 }
 /// Weights of the note model.  The user must have accepted its terms on Hugging Face.
 pub fn notes(size: &str, report: impl FnMut(u64, u64) -> Result<()>) -> Result<PathBuf> {
-    if let Some(path) = local_large().filter(|_| size == "large") {
+    if let Some(path) = local_notes(size) {
         return Ok(path);
     }
     hub::fetch(&note_repository(size), NOTES, report)

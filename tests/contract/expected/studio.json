@@ -694,7 +694,7 @@
             "sha256": "f5de2a3020b55804fa845f7fbfb122574237325c917ffee7805940d93c33993d"
           },
           "manifest.json": {
-            "version": "0.4.0",
+            "version": "<version>",
             "options": {
               "model": "small",
               "device": "auto",
@@ -1062,7 +1062,7 @@
             "sha256": "f5de2a3020b55804fa845f7fbfb122574237325c917ffee7805940d93c33993d"
           },
           "manifest.json": {
-            "version": "0.4.0",
+            "version": "<version>",
             "options": {
               "model": "small",
               "device": "auto",
@@ -1451,7 +1451,7 @@
             "sha256": "93981339630f553619f9b756077882cd9e551dd39d39aa04b03a643a8098e4ab"
           },
           "manifest.json": {
-            "version": "0.4.0",
+            "version": "<version>",
             "options": {
               "model": "small",
               "device": "auto",
@@ -1693,7 +1693,7 @@
             "sha256": "263ae4583da8c1db4f691b374adf3f0232d4d53025b7616c09800e7e8597b55f"
           },
           "manifest.json": {
-            "version": "0.4.0",
+            "version": "<version>",
             "options": {
               "mode": "demo",
               "start": 0

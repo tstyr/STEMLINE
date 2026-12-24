@@ -18,3 +18,5 @@ tone-states/
 
 # Rust build output
 /target/
+
+/stemline.exe

@@ -7,21 +7,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
 
 jobs:
-  tests:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+  # The worker for rented GPUs, which stays on PyTorch, and the page.
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install uv
-      - run: uv sync --frozen --extra test --extra evaluate
-      - run: uv run --extra test --extra evaluate pytest -q
-      - run: node --check web/app.js && node --check web/studio.js && node --check web/workspace.js && node --check web/tones.js
+      - run: python -m pip install -r cloud/requirements-test.txt
+      - run: python -m pytest -q tests
+        working-directory: cloud
+      - run: for f in web/*.js; do node --check "$f"; done
 
   rust:
     strategy:
@@ -51,11 +49,11 @@ jobs:
           cargo run --locked --profile quick -- install
           echo "STEMLINE_FFMPEG=$(ls "$(pwd -W 2>/dev/null || pwd)"/.data/runtime/ffmpeg*)" >> "$GITHUB_ENV"
       - run: cargo test --locked --profile quick
-      - run: cargo build --locked --release
+      - run: ./scripts/Make-Package.ps1
         if: runner.os == 'Windows'
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
           name: stemline-windows
-          path: target/release/stemline.exe
+          path: output/*.zip
           retention-days: 7

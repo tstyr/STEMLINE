@@ -4,7 +4,6 @@
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Type {
     F32 = 1,
-    I32 = 6,
     I64 = 7,
     Bool = 9,
     F16 = 10,

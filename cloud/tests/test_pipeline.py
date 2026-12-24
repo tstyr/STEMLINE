@@ -144,50 +144,6 @@ def test_separation_prerequisite_matches_task(options, expected):
     assert needs_stems(options) is expected
 
 
-def test_default_upload_and_retranscription_require_demucs(connected, server, monkeypatch):
-    monkeypatch.setattr(server, 'probe', lambda **kw: {'engine_ready':True, 'device':'cpu'})
-    response = connected.post('/api/jobs', files={'file':('song.wav', b'invalid')}, data={'options':'{}'})
-    assert response.status_code == 503 and '分離' in response.json()['detail']
-    parent = connected.post('/api/demo').json()['id']
-    response = connected.post(f'/api/jobs/{parent}/notes/retranscribe', json={
-        'start':0, 'end':1, 'instruments':['voice']})
-    assert response.status_code == 503 and '分離' in response.json()['detail']
-
-
-def test_separated_output_download_and_float_stem_project_roundtrip(connected, server):
-    identifier = connected.post('/api/demo').json()['id']
-    directory = server.DATA/'jobs'/identifier
-    job = server.detail(identifier)
-    result = job['result']
-    result['candidates'] = {'separated': {'label':'分離', 'notes':[note('voice', 65)]}}
-    result['default_candidate'] = 'separated'
-    result['stems'] = ['vocals']
-    # Use a real 44.1 kHz stereo source to exercise float stem project import.
-    waveform = np.full((round(job['duration']*44100), 2), .1, dtype=np.float32)
-    sf.write(directory/'audio.wav', waveform, 44100, subtype='PCM_16')
-    sf.write(directory/'stem_vocals.wav', waveform*15, 44100, subtype='FLOAT')
-    server.atomic_json(directory/'result.json', result)
-    with server.db() as conn:
-        conn.execute('UPDATE jobs SET options=?,demo=0 WHERE id=?', (json.dumps(Options(mode='separated',auto_select=False).model_dump()),identifier))
-    response = connected.get(f'/api/jobs/{identifier}/download?bundle=true')
-    assert response.status_code == 200
-    import mido
-    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
-        midi = mido.MidiFile(file=io.BytesIO(archive.read('all.mid')))
-        assert [m.note for track in midi.tracks for m in track if m.type=='note_on'] == [65]
-    archive = connected.get(f'/api/jobs/{identifier}/project?include_stems=true')
-    assert archive.status_code == 200
-    imported = connected.post('/api/projects/import', files={'file':('stems.zip',archive.content)})
-    assert imported.status_code == 201
-    restored_id = imported.json()['id']
-    restored = connected.get(f'/api/jobs/{restored_id}').json()
-    assert restored['result']['default_candidate'] == 'separated'
-    assert restored['options']['mode'] == 'separated'
-    assert set(restored['result']['candidates']) == {'separated'}
-    samples, _ = sf.read(server.DATA/'jobs'/restored_id/'stem_vocals.wav')
-    assert samples.max() == pytest.approx(1.5)  # No clipping at +/-1.
-
-
 def test_chunked_transcription_preserves_float_stem_peaks(pipeline, monkeypatch):
     job, _ = pipeline
     def transcribe(model, path, instruments, *args):

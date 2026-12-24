@@ -9,7 +9,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "テスト曲 A.wav",
             "duration": 8.0,
             "demo": false,
@@ -1339,7 +1339,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "テスト曲 A.wav",
             "duration": 8.0,
             "demo": false,
@@ -2698,7 +2698,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "カラオケ曲.mp3",
             "duration": 6.0,
             "demo": false,
@@ -5471,7 +5471,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "操作デモ",
             "duration": 6.0,
             "demo": true,
@@ -5604,7 +5604,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "外部.wav",
             "duration": 5.0,
             "demo": false,
@@ -7108,7 +7108,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "テスト曲 A.wav",
             "duration": 8.0,
             "demo": false,
@@ -9221,7 +9221,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "カラオケ曲.mp3",
             "duration": 6.0,
             "demo": false,
@@ -12111,7 +12111,7 @@
           "project.json": {
             "format": "stemline-project",
             "version": 1,
-            "app_version": "0.4.0",
+            "app_version": "<version>",
             "name": "外部.wav",
             "duration": 5.0,
             "demo": false,

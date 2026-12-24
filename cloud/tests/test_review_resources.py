@@ -11,9 +11,6 @@ import soundfile as sf
 from server.cache import Cache
 from server.checkpoint import transcribe_cached
 from server.resources import ResourceLimit, ensure, plan
-from server.review import review
-
-
 def note(instrument='voice',pitch=69,start=.2,end=.6):
     return dict(instrument=instrument,pitch=pitch,start=start,end=end,velocity=80)
 
@@ -25,49 +22,6 @@ def tones(directory,weak=False):
     sf.write(directory/'stem_other.wav',tone,rate,subtype='FLOAT')
     voice=(np.random.default_rng(0).normal(0,.1,len(t))+.001*tone) if weak else tone
     sf.write(directory/'stem_vocals.wav',voice,rate,subtype='FLOAT')
-
-
-def test_real_unison_is_flagged_but_never_removed_or_called_leakage(tmp_path):
-    tones(tmp_path)
-    notes=[note(),note('acoustic_piano')]
-    before=copy.deepcopy(notes)
-    result=review(notes,{},tmp_path)
-    assert notes==before and not result['modified_notes']
-    assert len(result['items'])==2
-    assert all('unison' in {r['code'] for r in item['reasons']} for item in result['items'])
-    assert not any(r['code']=='leakage' for item in result['items'] for r in item['reasons'])
-    assert not result['score_is_probability']
-
-
-def test_leakage_is_prioritized_when_other_stem_has_stronger_pitch_evidence(tmp_path):
-    tones(tmp_path,weak=True)
-    notes=[note(),note('acoustic_piano')]
-    result=review(notes,{},tmp_path)
-    assert result['items'][0]['index']==0
-    assert 'leakage' in {r['code'] for r in result['items'][0]['reasons']}
-    assert notes[0]['pitch']==69  # Recommendation only, never a correction.
-
-
-def test_review_prioritizes_duplicates_and_candidate_disagreement(tmp_path):
-    notes=[note(),note(start=.21,end=.61),note(pitch=30,start=.8,end=.82)]
-    candidates={'a':{'notes':[note()]},'b':{'notes':[note()]}}
-    result=review(notes,candidates,tmp_path,audio_budget=0)
-    codes={item['index']:{r['code'] for r in item['reasons']} for item in result['items']}
-    assert 'duplicate' in codes[1] and {'range','short','disagreement'}<=codes[2]
-    assert result['audio_checked_count']==0 and result['audio_truncated']
-    assert result['items'][0]['index']==2
-
-
-def test_review_does_not_compare_drums_to_pitched_tracks(tmp_path):
-    result=review([note('drums',36),note('electric_bass',36)],{},tmp_path,audio_budget=0)
-    assert not any(r['code'] in {'unison','leakage'} for item in result['items'] for r in item['reasons'])
-
-
-def test_review_audio_budget_and_limit_are_enforced(tmp_path):
-    tones(tmp_path)
-    notes=[note(start=.01*i,end=.01*i+.03) for i in range(30)]
-    result=review(notes,{},tmp_path,limit=3,audio_budget=2)
-    assert len(result['items'])==3 and result['audio_checked_count']==2
 
 
 def test_resource_plan_bounds_long_audio_and_preserves_explicit_chunk():
@@ -193,9 +147,3 @@ def test_transcription_reports_blocks_and_notes_without_changing_results(monkeyp
     assert reports[-1]['stage'] == '採譜 · 処理ブロック 2/2 完了 · ノート 1 件'
 
 
-def test_review_ignores_stems_left_from_older_processing_settings(tmp_path):
-    from server.review import stem_for
-    tones(tmp_path)
-    sf.write(tmp_path/'stem_piano.wav',np.zeros(16000),16000)
-    assert stem_for('acoustic_piano',tmp_path,{'other'}).name=='stem_other.wav'
-    assert stem_for('voice',tmp_path,set()) is None

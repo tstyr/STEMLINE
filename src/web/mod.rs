@@ -30,7 +30,7 @@ pub use setup::port;
 use tower::ServiceExt;
 use tower_http::services::{ServeDir, ServeFile};
 
-pub const VERSION: &str = "0.4.0";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// An answer that is not a success.  `detail` is shown to the user if it is text.
 #[derive(Debug)]
