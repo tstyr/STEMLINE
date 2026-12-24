@@ -12,7 +12,6 @@ import argparse
 import json
 import os
 import sys
-import threading
 from pathlib import Path
 
 RATE = 44100
@@ -70,31 +69,14 @@ class Host:
         return self.engine.get_audio().astype("float32")
 
 
-def end():
-    # Plugins may crash while they are unloaded.  This skips that, on Windows as well.
-    os.kill(os.getpid(), 9)
-
-
 def serve():
-    answers = os.fdopen(os.dup(1), "wb")
-    # Plugins print to the standard output, too.
+    calls, answers = os.fdopen(os.dup(0), "rb"), os.fdopen(os.dup(1), "wb")
+    # Plugins print to the standard output, and look at the standard input while they are loaded.
+    os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
     os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
-    calls = []
-    ready = threading.Condition()
-
-    def read():
-        for line in sys.stdin.buffer:
-            with ready:
-                calls.append(json.loads(line))
-                ready.notify()
-        end()
-
     host = Host()
-    threading.Thread(target=read, daemon=True).start()
-    while True:
-        with ready:
-            ready.wait_for(lambda: calls)
-            name, *arguments = calls.pop(0)
+    for line in calls:
+        name, *arguments = json.loads(line)
         sound = b""
         try:
             value = getattr(host, name)(*arguments)
@@ -105,6 +87,8 @@ def serve():
             answer = {"error": f"{type(error).__name__}: {error}"}
         answers.write(json.dumps(answer).encode()+b"\n"+sound)
         answers.flush()
+    # Plugins may crash while they are unloaded.  This skips that, on Windows as well.
+    os.kill(os.getpid(), 9)
 
 
 def main():

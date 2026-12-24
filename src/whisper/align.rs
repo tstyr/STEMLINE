@@ -236,7 +236,6 @@ mod tests {
         assert_eq!((text.lines, text.ends.iter().filter(|e| **e).count(), text.ends.last()), (2, 2, Some(&true)));
         let text = Text::new("Hello, my friend. Good night", "en");
         assert_eq!(text.ends, [true, false, true, false, false]);
-        assert_eq!(decode(&text.words[0].tokens), " Hello,");
-        let _ = Tokenizer::END;
+        assert_eq!(crate::whisper::tokenizer::decode(&text.words[0].tokens), " Hello,");
     }
 }

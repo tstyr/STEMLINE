@@ -125,6 +125,7 @@ impl Tracker {
             SHIFT => (),
             SHIFT..PITCH => self.tick = (self.seek * FRAME_RATE).round_ties_even() as i64 + (token - SHIFT) as i64,
             PROGRAM..DRUM => self.program = Some((token - PROGRAM) as i32),
+            TIE => (),
             VELOCITY..TIE => self.velocity = Some((token - VELOCITY) as i32),
             DRUM..COUNT if inside => self.close((DRUMS, (token - DRUM) as i32), time, time + SHORTEST),
             PITCH..VELOCITY if inside => if let (Some(program), Some(velocity)) = (self.program, self.velocity) {

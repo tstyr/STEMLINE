@@ -8,10 +8,13 @@ mod demos;
 mod exports;
 pub mod jobs;
 pub mod karaoke;
+mod patches;
+mod projects;
 mod queue;
 pub mod remote;
 pub mod runs;
 mod setup;
+mod studio;
 mod tones;
 
 use crate::{media, model::{Invalid, Model}, paths, store};
@@ -212,6 +215,9 @@ fn routes() -> Router {
         .merge(tones::routes())
         .merge(demos::routes())
         .merge(exports::routes())
+        .merge(studio::routes())
+        .merge(patches::routes())
+        .merge(projects::routes())
         .fallback_service(ServeDir::new(paths::root().join("web")).fallback(any(async || refuse(404, "Not Found"))))
         .layer(axum::extract::DefaultBodyLimit::disable())
         .layer(axum::middleware::from_fn(access::guard))
