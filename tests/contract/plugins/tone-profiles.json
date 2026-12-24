@@ -1,0 +1,197 @@
+[
+ {
+  "id": "bass",
+  "name": "Test bass",
+  "instruments": [
+   "acoustic_bass",
+   "electric_bass"
+  ],
+  "chain": [
+   {
+    "plugin": "{data}/synth.vst3",
+    "state": "{data}/bass.state",
+    "search": [
+     {
+      "name": "Tone",
+      "values": [
+       0,
+       0.25,
+       0.5,
+       0.75
+      ]
+     },
+     {
+      "name": "FX Param 1",
+      "values": [
+       0,
+       1
+      ]
+     }
+    ],
+    "parameters": [
+     {
+      "name": "Width",
+      "normalized_value": 0.4
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kit",
+  "name": "Test kit",
+  "instruments": [
+   "drums"
+  ],
+  "note_map": {
+   "36": 48,
+   "38": 62
+  },
+  "chain": [
+   {
+    "plugin": "{data}/kit.vst3",
+    "state": "{data}/kit.state",
+    "search": [
+     {
+      "name": "Tone",
+      "values": [
+       0,
+       0.3,
+       0.6
+      ]
+     }
+    ]
+   },
+   {
+    "plugin": "{data}/amp.vst3",
+    "state": "{data}/amp.state",
+    "search": [
+     {
+      "name": "FX -",
+      "values": [
+       0,
+       0.5,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "guitar",
+  "name": "Test guitar",
+  "instruments": [
+   "clean_electric_guitar"
+  ],
+  "midi_channel": 3,
+  "pitch_bend_range": 12,
+  "send_bend_range": true,
+  "articulations": {
+   "normal": {
+    "keyswitch": 20,
+    "cc": {
+     "20": 0
+    }
+   },
+   "palm_mute": {
+    "keyswitch": 21,
+    "cc": {
+     "20": 90
+    },
+    "gate": 0.6,
+    "velocity_scale": 0.9
+   }
+  },
+  "chain": [
+   {
+    "plugin": "{data}/synth.vst3",
+    "state": "{data}/bass.state",
+    "search": [
+     {
+      "name": "Tone",
+      "values": [
+       0,
+       0.25,
+       0.5,
+       0.75
+      ]
+     },
+     {
+      "name": "Width",
+      "values": [
+       0,
+       0.5
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "broken",
+  "name": "Broken state",
+  "instruments": [
+   "acoustic_bass"
+  ],
+  "chain": [
+   {
+    "plugin": "{data}/synth.vst3",
+    "state": "{data}/broken.state",
+    "search": [
+     {
+      "name": "Tone",
+      "values": [
+       0,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mute",
+  "name": "Repeated name",
+  "instruments": [
+   "acoustic_bass"
+  ],
+  "chain": [
+   {
+    "plugin": "{data}/synth.vst3",
+    "state": "{data}/bass.state",
+    "search": [
+     {
+      "name": "Mix",
+      "values": [
+       0,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "absent",
+  "name": "Not installed",
+  "instruments": [
+   "synth_lead"
+  ],
+  "chain": [
+   {
+    "plugin": "{data}/nowhere.vst3",
+    "state": "{data}/bass.state",
+    "search": [
+     {
+      "name": "Tone",
+      "values": [
+       0,
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

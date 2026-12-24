@@ -19,6 +19,10 @@ pub fn busy() -> Result<bool> {
     let ending = RUNNING.lock().unwrap().as_ref().is_some_and(|r| !r.is_empty());
     Ok(ending || store::db()?.query_row("SELECT EXISTS(SELECT 1 FROM jobs WHERE status='running')", [], |r| r.get(0))?)
 }
+/// Whether the first analysis of a karaoke project runs.
+pub fn karaoke() -> Result<bool> {
+    Ok(store::db()?.query_row("SELECT EXISTS(SELECT 1 FROM jobs WHERE status='running' AND json_extract(options, '$.task')='karaoke')", [], |r| r.get(0))?)
+}
 /// End the process of a job, if it has one.
 pub fn stop(id: &str) {
     let process = RUNNING.lock().unwrap().as_ref().and_then(|r| r.get(id).cloned());

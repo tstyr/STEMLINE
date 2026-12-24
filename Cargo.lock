@@ -1229,6 +1229,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "tokio",
+ "tokio-util",
  "tower",
  "tower-http",
  "unicode-normalization",

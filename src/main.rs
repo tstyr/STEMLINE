@@ -12,6 +12,7 @@ mod models;
 mod nn;
 mod npz;
 mod paths;
+mod performance;
 mod process;
 mod review;
 mod scores;
@@ -50,6 +51,9 @@ fn main() -> Result<()> {
         }
         Some("run-job") => engine::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("run-karaoke") => karaoke::worker::main(Path::new(args.get(1).context("フォルダーを指定してください")?)),
+        Some("run-tones") => tone::search::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
+        Some("run-demo") => tone::demo::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
+        Some("run-export") => performance::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("lab") => lab(&args[1..]),
         _ => bail!("使い方: stemline serve | install | check"),
     }

@@ -38,7 +38,7 @@ impl Reasons {
 }
 
 /// Separated part in which an instrument should be heard.
-fn stem_for(instrument: &str, folder: &Path, available: &[&str]) -> Option<PathBuf> {
+pub fn stem_for(instrument: &str, folder: &Path, available: &[&str]) -> Option<PathBuf> {
     let present = |stem: &str| available.contains(&stem).then(|| folder.join(format!("stem_{stem}.wav"))).filter(|p| p.is_file());
     let own = match instrument {
         "voice" => "vocals",

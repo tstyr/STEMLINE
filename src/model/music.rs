@@ -139,6 +139,14 @@ pub mod smf {
 
 /// One track per instrument, each on its own MIDI port when channels run out.
 pub fn midi(notes: &[Note], timeline: &Timeline, lyrics: Option<&[LyricLine]>) -> Vec<u8> {
+    write(notes, timeline, lyrics, None)
+}
+/// Notes for a plugin, whose sound is chosen by its state and not by a program, on one `channel`
+/// (1 to 16) if given.
+pub fn phrase(notes: &[Note], channel: Option<i64>) -> Vec<u8> {
+    write(notes, &Timeline::default(), None, Some(channel.map(|c| (c - 1) as u8)))
+}
+fn write(notes: &[Note], timeline: &Timeline, lyrics: Option<&[LyricLine]>, plugin: Option<Option<u8>>) -> Vec<u8> {
     let map = BeatMap::new(timeline);
     let tick = |seconds: f64| (map.to_beats(seconds) * 480.).round_ties_even() as i64;
     let mut events = vec![(0, 0x58, vec![timeline.numerator as u8, timeline.denominator.ilog2() as u8, 24, 8])];
@@ -167,10 +175,11 @@ pub fn midi(notes: &[Note], timeline: &Timeline, lyrics: Option<&[LyricLine]>) -
             melodic += 1;
             place
         };
+        let channel = plugin.flatten().unwrap_or(channel);
         let mut track = smf::Track::default();
         track.meta(0, 0x03, instrument.as_bytes());
         track.meta(0, 0x21, &[port]);
-        if !drums {
+        if !drums && plugin.is_none() {
             track.message(0, &[0xc0 | channel, program(instrument).unwrap_or(0) as u8]);
         }
         // Overlaps of one pitch are cut: most players cannot represent them.

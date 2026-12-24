@@ -100,6 +100,15 @@ fn date(folder: &Path) {
     }
 }
 
+/// Profiles and settings for plugins in `data`, which `tests/contract/python/dawdreamer.py` plays.
+fn plugins(data: &Path) {
+    copy(&here().join("plugins"), data);
+    for name in ["tone-profiles.json", "audio-vst/configuration.json"] {
+        let text = fs::read_to_string(data.join(name)).unwrap();
+        fs::write(data.join(name), text.replace("{data}", &data.display().to_string().replace('\\', "/"))).unwrap();
+    }
+}
+
 fn start(data: &Path) -> (Server, String) {
     let root = env!("CARGO_MANIFEST_DIR");
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port().to_string();
@@ -114,6 +123,8 @@ fn start(data: &Path) -> (Server, String) {
     // Nothing listens there: tests must not reach the internet.
     command.env("HTTPS_PROXY", "http://127.0.0.1:9");
     command.current_dir(root).env("STEMLINE_ROOT", root).env("STEMLINE_DATA", data).env("STEMLINE_CACHE_ROOT", data.join("cache")).env("HF_HOME", data.join("hf")).env("PYTHONUTF8", "1");
+    // Python with NumPy for the plugins.
+    command.env("STEMLINE_TONE_PYTHON", env::var("STEMLINE_TEST_PYTHON").unwrap_or("python".into())).env("PYTHONPATH", here().join("python"));
     let mut child = command.stdout(Stdio::piped()).spawn().expect("the server starts");
     let mut out = BufReader::new(child.stdout.take().unwrap());
     std::thread::spawn(move || { let mut line = String::new(); while out.read_line(&mut line).is_ok_and(|n| n > 0) {} });
@@ -133,6 +144,8 @@ struct Names {
     known: BTreeMap<String, String>,
     /// Leave everything as it is.
     off: bool,
+    /// Describe how audio sounds.
+    listen: bool,
 }
 impl Names {
     fn text(&mut self, text: &str) -> String {
@@ -186,6 +199,9 @@ impl Names {
             }).collect::<Map<_, _>>()});
         }
         if bytes.starts_with(b"RIFF") {
+            if self.listen {
+                return levels(bytes);
+            }
             return json!({"wav": {"bytes": bytes.len()}});
         }
         if let Ok(mut value) = serde_json::from_slice::<Value>(bytes) {
@@ -199,9 +215,33 @@ impl Names {
     }
 }
 
+/// Shape of a WAV file and the level of every twentieth of a second in each channel.
+fn levels(bytes: &[u8]) -> Value {
+    let number = |at: usize, size: usize| bytes[at..at + size].iter().rev().fold(0, |value, b| value << 8 | *b as usize);
+    let (mut at, mut format) = (12, 0);
+    while &bytes[at..at + 4] != b"data" {
+        if &bytes[at..at + 4] == b"fmt " {
+            format = at + 8;
+        }
+        at += 8 + number(at + 4, 4).next_multiple_of(2);
+    }
+    let (channels, rate, width) = (number(format + 2, 2), number(format + 4, 4), number(format + 14, 2) / 8);
+    let sample = |b: &[u8]| if width == 4 { f32::from_le_bytes(b.try_into().unwrap()) as f64 } else {
+        let mut whole = [0; 4];
+        whole[4 - width..].copy_from_slice(b);
+        i32::from_le_bytes(whole) as f64 / 2147483648.
+    };
+    let samples: Vec<f64> = bytes[at + 8..at + 8 + number(at + 4, 4)].chunks_exact(width).map(sample).collect();
+    let level = |channel: usize| -> Vec<f64> {
+        let own: Vec<f64> = samples.iter().skip(channel).step_by(channels).copied().collect();
+        own.chunks(rate / 20).map(|part| (part.iter().map(|v| v * v).sum::<f64>() / part.len() as f64).sqrt()).map(|v| (v * 1e6).round() / 1e6).collect()
+    };
+    json!({"wav": {"rate": rate, "bits": width * 8, "frames": samples.len() / channels, "levels": (0..channels).map(level).collect::<Vec<_>>()}})
+}
+
 /// Answer to one step: `method`, `path`, and optionally `json`, `form`, `headers`.
 fn ask(base: &str, step: &Value, saved: &BTreeMap<String, String>) -> Value {
-    let mut names = Names { off: true, ..Names::default() };
+    let mut names = Names { off: true, listen: step["listen"] == true, ..Names::default() };
     let fill = |text: &str| saved.iter().fold(text.to_owned(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value));
     let mut request = ureq::http::Request::builder().method(step["method"].as_str().unwrap_or("GET")).uri(format!("{base}{}", fill(step["path"].as_str().unwrap())));
     for (name, value) in step["headers"].as_object().into_iter().flatten() {
@@ -291,6 +331,9 @@ fn run(name: &str) {
     let steps: Vec<Value> = serde_json::from_slice(&fs::read(here().join(format!("steps/{name}.json"))).unwrap()).unwrap();
     let folder = tempfile::tempdir().unwrap();
     prepare(folder.path());
+    if name == "tones" {
+        plugins(folder.path());
+    }
     let (_server, base) = start(folder.path());
     let mut names = Names::default();
     let mut saved = BTreeMap::from([("base".to_owned(), base.clone())]);
@@ -308,7 +351,7 @@ fn run(name: &str) {
             if done || clock.elapsed() > Duration::from_secs(60) {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(100));
+            std::thread::sleep(Duration::from_millis(if env::var_os("STEMLINE_RECORD").is_some() { 2500 } else { 100 }));
         }
         let mut answer = if step["until"].is_null() && step["method"] != "GET" && !step["method"].is_null() { raw } else { ask(&base, step, &saved) };
         // `save` keeps parts of the answer for later requests.
@@ -340,4 +383,4 @@ fn run(name: &str) {
 macro_rules! contracts {
     ($($name:ident)*) => { $(#[test] fn $name() { run(stringify!($name)); })* };
 }
-contracts!(jobs karaoke);
+contracts!(jobs karaoke tones);

@@ -101,6 +101,20 @@ pub fn read(path: &Path) -> Result<(usize, Vec<Vec<f32>>)> {
     Ok((reader.rate, (0..channels).map(|c| all.iter().skip(c).step_by(channels).copied().collect()).collect()))
 }
 
+/// Write separate channels.
+pub fn write(path: &Path, rate: usize, channels: &[Vec<f32>], format: Format) -> Result<()> {
+    let mut writer = Writer::create(path, rate, channels.len(), format)?;
+    for start in (0..channels[0].len()).step_by(rate) {
+        writer.write(&interleaved(channels, start, rate, 1.))?;
+    }
+    writer.finish()
+}
+/// Up to `count` frames from `start`, times `gain`.
+pub fn interleaved(channels: &[Vec<f32>], start: usize, count: usize, gain: f64) -> Vec<f32> {
+    let end = channels[0].len().min(start + count);
+    (start..end).flat_map(|i| channels.iter().map(move |c| c[i] * gain as f32)).collect()
+}
+
 pub struct Writer {
     file: BufWriter<File>,
     channels: usize,
