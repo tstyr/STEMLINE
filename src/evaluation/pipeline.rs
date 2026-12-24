@@ -103,10 +103,9 @@ fn benchmark(path: &Path, output: &Path, settings: &[(String, Value)], execute: 
         entry.insert("by_instrument".into(), total.parts.iter().map(|(name, counts)| (name.clone(), Value::from(describe(*counts)))).collect::<Map<_, _>>().into());
         aggregate.insert(name.clone(), entry.into());
     }
-    let [direct, others @ ..] = &totals[..] else { unreachable!("there is always a variant to compare with") };
-    let deltas: Map<String, Value> = settings[1..].iter().zip(others).map(|((name, _), total)| {
-        let gain = |measure: usize| f1(total.counts[measure]) - f1(direct.counts[measure]);
-        (name.clone(), json!({"onset_f1": gain(0), "offset_f1": gain(2), "seconds": total.seconds - direct.seconds}))
+    let deltas: Map<String, Value> = settings.iter().zip(&totals).skip(1).map(|((name, _), total)| {
+        let gain = |measure: usize| f1(total.counts[measure]) - f1(totals[0].counts[measure]);
+        (name.clone(), json!({"onset_f1": gain(0), "offset_f1": gain(2), "seconds": total.seconds - totals[0].seconds}))
     }).collect();
     let common = &settings[0].1;
     let report = json!({"kind": "local-pipeline-comparison", "dataset_kind": manifest["dataset_kind"].as_str().unwrap_or("unspecified"),
