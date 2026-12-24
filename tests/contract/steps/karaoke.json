@@ -5,20 +5,26 @@
 {
 "path": "/api/jobs/b0000000000000000000000000000000/karaoke",
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
 "path": "/api/jobs/30000000000000000000000000000000/karaoke",
 "ignore": [
-"/body/scene/lines",
-"/body/lyrics"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings",
+"/body/lyrics/edited",
+"/body/lyrics/segments/0/ruby",
+"/body/lyrics/segments/0/word_timing",
+"/body/lyrics/segments/0/needs_review"
 ]
 },
 {
 "path": "/api/jobs/a0000000000000000000000000000000/karaoke",
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
@@ -754,7 +760,8 @@
 "candidate": "band"
 },
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
@@ -764,7 +771,8 @@
 "candidate": "direct"
 },
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
@@ -803,7 +811,8 @@
 ]
 },
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
@@ -2408,7 +2417,8 @@
 {
 "path": "/api/jobs/a0000000000000000000000000000000/karaoke",
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
@@ -2683,7 +2693,8 @@
 "path": "/api/jobs/a0000000000000000000000000000000/karaoke",
 "json": {},
 "ignore": [
-"/body/scene/lines"
+"/body/scene/lines/0/readings",
+"/body/scene/lines/2/readings"
 ]
 },
 {
