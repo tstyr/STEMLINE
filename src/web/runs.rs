@@ -8,7 +8,7 @@ use super::{Error, refuse};
 use crate::{process::{self, Process}, store};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs, io::Read, path::{Path, PathBuf}, process::Stdio, sync::Arc, time::Duration};
+use std::{collections::BTreeMap, fs, io::Read, path::{Path, PathBuf}, process::Stdio, sync::Arc, time::{Duration, Instant}};
 
 static ACTIVE: parking_lot::Mutex<BTreeMap<PathBuf, (Arc<Process>, &'static Kind)>> = parking_lot::Mutex::new(BTreeMap::new());
 
@@ -133,8 +133,9 @@ pub fn history(root: &Path, count: usize) -> Result<Vec<Value>> {
     found.iter().take(count).map(|(_, folder)| status(folder)).collect()
 }
 
+/// Stop a run.  Returns once its process is gone and cleaned up, so that the next one can start.
 pub fn cancel(folder: &Path) -> Result<Value> {
-    let _edit = store::EDIT.lock();
+    let edit = store::EDIT.lock();
     let mut status = status(folder)?;
     if status["status"] == "running" {
         status["status"] = "cancelled".into();
@@ -143,6 +144,12 @@ pub fn cancel(folder: &Path) -> Result<Value> {
         if let Some((process, _)) = process {
             process.stop();
         }
+    }
+    // `finish` needs the lock.
+    drop(edit);
+    let begin = Instant::now();
+    while active(folder) && begin.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(10));
     }
     Ok(status)
 }
@@ -164,7 +171,6 @@ pub fn shutdown() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Instant;
 
     /// Stands for a process that never ends when the test below starts it, which is with a folder.
     #[test]
@@ -198,10 +204,16 @@ mod tests {
         assert!(busy() && exclusive() && active(root.path()));
         assert_eq!(end(&limited), ("failed".into(), "上限".into()));
         assert_eq!(end(&run(&LONG, false)), ("failed".into(), "無言".into()));
+        // Another run can start as soon as a cancelled one is reported, however long its cleaning takes.
+        static SLOW: Kind = Kind { clean: |folder| { std::thread::sleep(Duration::from_millis(300)); clean(folder) }, ..LONG };
+        let cancelled = run(&SLOW, true);
+        assert_eq!(cancel(&cancelled.0).unwrap()["status"], "cancelled");
+        assert!(!busy() && !cancelled.0.join("endless").exists());
+        assert_eq!(status(&cancelled.0).unwrap()["status"], "cancelled");
         let stopped = run(&LONG, true);
         assert!(!exclusive());
         shutdown();
         assert_eq!(end(&stopped), ("interrupted".into(), "サーバー停止で中断しました".into()));
-        assert_eq!(history(root.path(), 2).unwrap().len(), 2);
+        assert_eq!(history(root.path(), 3).unwrap().len(), 3);
     }
 }
