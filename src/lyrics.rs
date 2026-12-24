@@ -1,5 +1,5 @@
 //! Lyrics of a job: recognition of the singing, or timing of a given text.
-use crate::{dsp::{resample, wav}, engine::emit, model::{Model, lyrics::{LyricLine, LyricWord, Lyrics}}, models, nn::Device, whisper::{self, Recognizer, Word}};
+use crate::{dsp::{resample, wav}, model::{Model, lyrics::{LyricLine, LyricWord, Lyrics}}, models, nn::Device, whisper::{self, Recognizer, Word}};
 use anyhow::{Context, Result, anyhow, ensure};
 use regex_lite::Regex;
 use serde_json::Value;
@@ -148,16 +148,17 @@ fn anchored(window: &Window, words: &[Word]) -> LyricLine {
     }
 }
 
-pub fn extract(folder: &Path, options: &Value, device: &Device) -> Result<Value> {
-    emit(0.76, "歌詞モデルを読み込んでいます（初回はダウンロード）");
+/// Words of `stem_vocals.wav` or `audio.wav` with their times.  `report` gets the part that is done.
+pub fn extract(folder: &Path, options: &Value, device: &Device, report: &mut dyn FnMut(f64, &str)) -> Result<Value> {
+    report(0., "歌詞モデルを読み込んでいます（初回はダウンロード）");
     let path = models::lyrics(options["lyrics_model"].as_str().unwrap_or("small"), |stage| {
-        emit(0.76, stage);
+        report(0., stage);
         Ok(())
     })?;
-    recognize(&mut Recognizer::load(&path, device)?, folder, options)
+    recognize(&mut Recognizer::load(&path, device)?, folder, options, report)
 }
 
-pub fn recognize(model: &mut Recognizer, folder: &Path, options: &Value) -> Result<Value> {
+pub fn recognize(model: &mut Recognizer, folder: &Path, options: &Value, report: &mut dyn FnMut(f64, &str)) -> Result<Value> {
     let option = |name: &str, default: &'static str| options[name].as_str().unwrap_or(default).to_owned();
     let (source, mode, size) = (option("lyrics_source", "original"), option("lyrics_mode", "extract"), option("lyrics_model", "small"));
     let mut reader = wav::Reader::open(&folder.join(if source == "vocals" { "stem_vocals.wav" } else { "audio.wav" }))?;
@@ -168,10 +169,10 @@ pub fn recognize(model: &mut Recognizer, folder: &Path, options: &Value) -> Resu
     let (language, text) = (option("lyrics_language", "auto"), option("lyrics_text", ""));
     let wanted = Request { align: mode == "align", thorough: options["lyrics_quality"] == "quality", language: &language, text: &text, origin: options["start"].as_f64().unwrap_or(0.) };
     let stage = if wanted.align { "歌詞の同期" } else { "歌詞の抽出・時刻付け" };
-    emit(0.8, stage);
+    report(0.2, stage);
     let mut report = |at: f64, total: f64| if total > 0. {
         let at = at.clamp(0., total);
-        emit(0.8 + 0.17 * at / total, &format!("{stage} · {at:.1}/{total:.1}秒"));
+        report(0.2 + 0.75 * at / total, &format!("{stage} · {at:.1}/{total:.1}秒"));
     };
     let (mut segments, language, anchored) = lines(model, &audio, &wanted, duration, &mut report)?;
     let mut warnings = vec!["歌唱・ハモリ・長い母音・伴奏で誤認識や同期ずれが生じることがあります。".to_owned()];

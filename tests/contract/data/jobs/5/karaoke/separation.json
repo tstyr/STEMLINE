@@ -1,0 +1,1 @@
+{"stems": ["vocals", "bass", "drums", "other"], "device": "cuda", "fallback": false, "reused": false, "model": "htdemucs"}

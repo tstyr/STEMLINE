@@ -10,9 +10,11 @@ anyhow = "1"
 axum = { version = "0.8", features = ["multipart"] }
 base64 = "0.22"
 bytemuck = { version = "1", features = ["derive"] }
+encoding_rs = "0.8"
 flate2 = "1"
 getrandom = "0.3"
 half = { version = "2", features = ["bytemuck"] }
+httpdate = "1"
 libm = "0.2"
 memmap2 = "0.9"
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "directml", "half", "api-24"] }
@@ -28,7 +30,10 @@ tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["fs"] }
+unicode-normalization = "0.1"
+unicode-width = "0.2"
 ureq = "3"
+
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]

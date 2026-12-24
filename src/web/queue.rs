@@ -1,5 +1,5 @@
 //! Runs queued analyses one after another in a separate process.
-use super::remote;
+use super::{remote, runs};
 use crate::{engine::saved, model::{Model, lyrics::Lyrics, music::Note, parse}, process::{self, Process}, store::{self, Job, now}};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use rusqlite::{OptionalExtension, params};
@@ -13,6 +13,11 @@ pub fn shutdown() {
     STOP.store(true, Ordering::Relaxed);
     let running: Vec<_> = RUNNING.lock().unwrap().as_ref().map(|r| r.values().cloned().collect()).unwrap_or_default();
     running.iter().for_each(|p| p.stop());
+}
+/// Whether an analysis runs, or a stopped one still has to end.
+pub fn busy() -> Result<bool> {
+    let ending = RUNNING.lock().unwrap().as_ref().is_some_and(|r| !r.is_empty());
+    Ok(ending || store::db()?.query_row("SELECT EXISTS(SELECT 1 FROM jobs WHERE status='running')", [], |r| r.get(0))?)
 }
 /// End the process of a job, if it has one.
 pub fn stop(id: &str) {
@@ -36,11 +41,20 @@ pub fn run() {
     }
 }
 
-/// Take the oldest waiting job.
+/// Take the oldest waiting job, unless a run on a finished one needs the computer: a karaoke run
+/// always does, other runs only exclude new karaoke projects.
 fn next() -> Result<Option<String>> {
+    let _edit = store::EDIT.lock();
+    if runs::exclusive() {
+        return Ok(None);
+    }
     let db = store::db()?;
-    let id: Option<String> = db.query_row("SELECT id FROM jobs WHERE status='queued' ORDER BY created LIMIT 1", [], |r| r.get(0)).optional()?;
-    let Some(id) = id else { return Ok(None) };
+    let found: Option<(String, bool)> = db.query_row("SELECT id, json_valid(options) AND json_extract(options, '$.task') IS 'karaoke' FROM jobs WHERE status='queued' ORDER BY created LIMIT 1",
+        [], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
+    let Some((id, karaoke)) = found else { return Ok(None) };
+    if karaoke && runs::busy() {
+        return Ok(None);
+    }
     let taken = db.execute("UPDATE jobs SET status='running', stage='エンジンを起動しています' WHERE id=? AND status='queued'", [&id])?;
     Ok((taken == 1).then_some(id))
 }

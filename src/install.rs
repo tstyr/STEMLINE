@@ -1,6 +1,6 @@
 //! Downloads from the original publishers, each pinned by size and SHA-256.
 //! STEMLINE itself redistributes neither model weights nor runtime libraries.
-use crate::{models, paths};
+use crate::{karaoke::readings, models, paths};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs::{self, File}, io::{Read, Write}, path::Path, time::Duration};
@@ -134,7 +134,7 @@ pub fn run(mut options: BTreeMap<String, String>) -> Result<()> {
     ensure!(options.is_empty(), "不明な引数です: {}", options.into_keys().collect::<Vec<_>>().join(", "));
     Ok(())
 }
-/// What every installation needs: the inference runtime and FFmpeg, unless they are complete.
+/// What every installation needs: the inference runtime, FFmpeg and the dictionary for readings.
 fn basics(report: &mut dyn FnMut(&str)) -> Result<()> {
     ensure!(cfg!(target_arch = "x86_64"), "この環境向けの実行部品は自動導入できません");
     if INFERENCE.is_empty() {
@@ -144,7 +144,8 @@ fn basics(report: &mut dyn FnMut(&str)) -> Result<()> {
     for package in INFERENCE {
         package.install(library.parent().context("保存先が不正です")?, report)?;
     }
-    FFMPEG.install(&paths::data().join("runtime"), report)
+    FFMPEG.install(&paths::data().join("runtime"), report)?;
+    readings::install(report)
 }
 
 impl Package {

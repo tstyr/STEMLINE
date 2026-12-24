@@ -9,13 +9,17 @@ mod media;
 mod model;
 mod models;
 mod nn;
+mod npz;
 mod paths;
 mod process;
+mod review;
 mod scores;
 mod selection;
 mod separation;
 mod specialists;
 mod store;
+mod tablature;
+mod vst;
 mod web;
 mod whisper;
 
@@ -43,6 +47,7 @@ fn main() -> Result<()> {
             web::serve(port.unwrap_or_else(web::port))
         }
         Some("run-job") => engine::run(Path::new(args.get(1).context("フォルダーを指定してください")?)),
+        Some("run-karaoke") => karaoke::worker::main(Path::new(args.get(1).context("フォルダーを指定してください")?)),
         Some("lab") => lab(&args[1..]),
         _ => bail!("使い方: stemline serve | install | check"),
     }
@@ -62,7 +67,7 @@ fn lab(args: &[String]) -> Result<()> {
             let mut out = serde_json::Map::new();
             for (name, case) in all.as_object().context("cases")?.iter().filter(|(n, _)| args.len() == 7 || args[7..].contains(n)) {
                 let start = Instant::now();
-                let value = lyrics::recognize(&mut model, &a(4).join(case["folder"].as_str().unwrap_or_default()), &case["options"]).unwrap_or_else(|e| serde_json::json!({"error": format!("{e:#}")}));
+                let value = lyrics::recognize(&mut model, &a(4).join(case["folder"].as_str().unwrap_or_default()), &case["options"], &mut |_, _| ()).unwrap_or_else(|e| serde_json::json!({"error": format!("{e:#}")}));
                 eprintln!("{name} {:.2} {} {}", start.elapsed().as_secs_f64(), value["segments"].as_array().map_or(0, Vec::len), value["error"]);
                 out.insert(name.clone(), serde_json::json!({"seconds": start.elapsed().as_secs_f64(), "value": value}));
             }
