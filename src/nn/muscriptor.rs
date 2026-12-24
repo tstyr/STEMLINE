@@ -74,9 +74,11 @@ impl Config {
         let mut g = Graph::default();
         let (kind, h, d) = (self.kind(), self.heads, self.head());
         let rows = if window.is_some() { 1 } else { PREFIX };
-        g.input("x", kind, &[Dim::Is(rows), Dim::Is(self.dim)]);
+        // The sum that runs through all layers and its normalisation stay in single precision,
+        // which keeps half precision as accurate as the reference implementation.
+        g.input("x", Type::F32, &[Dim::Is(rows), Dim::Is(self.dim)]);
         for (name, shape) in self.weights() {
-            g.input(&name, kind, &shape.into_iter().map(Dim::Is).collect::<Vec<_>>());
+            g.input(&name, if shape.len() == 1 { Type::F32 } else { kind }, &shape.into_iter().map(Dim::Is).collect::<Vec<_>>());
         }
         let scale = self.scalar(&mut g, &[1], &[(d as f32).sqrt().recip()]);
         let split_heads = g.ints(&[1, rows as i64, h as i64, d as i64]);
@@ -97,7 +99,11 @@ impl Config {
                 causal = self.scalar(&mut g, &[1, 1, PREFIX, PREFIX], &mask);
             }
         }
-        let norm = |g: &mut Graph, x: &str, name: &str| g.op("LayerNormalization", &[x, &format!("{name}.weight"), &format!("{name}.bias")], &[("axis", Attr::Int(-1)), ("epsilon", Attr::Float(1e-5))]);
+        let cast = |g: &mut Graph, x: String, to: Type| if self.half { g.op("Cast", &[&x], &[("to", Attr::Int(to as i64))]) } else { x };
+        let norm = |g: &mut Graph, x: &str, name: &str| {
+            let y = g.op("LayerNormalization", &[x, &format!("{name}.weight"), &format!("{name}.bias")], &[("axis", Attr::Int(-1)), ("epsilon", Attr::Float(1e-5))]);
+            cast(g, y, kind)
+        };
         let linear = |g: &mut Graph, x: &str, name: &str| g.op("Gemm", &[x, name], &[("transB", Attr::Int(1))]);
         let mut x = "x".to_owned();
         let mut caches = Vec::new();
@@ -145,11 +151,13 @@ impl Config {
             let y = g.op("Transpose", &[&y], &[("perm", Attr::Ints(&[0, 2, 1, 3]))]);
             let y = g.op("Reshape", &[&y, &join], &[]);
             let y = linear(&mut g, &y, &format!("{at}.self_attn.out_proj.weight"));
+            let y = cast(&mut g, y, Type::F32);
             x = g.op("Add", &[&x, &y], &[]);
             let y = norm(&mut g, &x, &format!("{at}.norm2"));
             let y = linear(&mut g, &y, &format!("{at}.linear1.weight"));
             let y = g.op("com.microsoft::Gelu", &[&y], &[]);
             let y = linear(&mut g, &y, &format!("{at}.linear2.weight"));
+            let y = cast(&mut g, y, Type::F32);
             x = g.op("Add", &[&x, &y], &[]);
         }
         if window.is_none() {
@@ -157,7 +165,7 @@ impl Config {
         }
         let y = norm(&mut g, &x, "out_norm");
         let y = linear(&mut g, &y, "linear.weight");
-        let y = g.op("Cast", &[&y], &[("to", Attr::Int(Type::F32 as i64))]);
+        let y = cast(&mut g, y, Type::F32);
         g.output(&y, "logits", Type::F32, &[Dim::Is(1), Dim::Is(self.card)]);
         for (value, name, shape) in caches {
             g.output(&value, &name, kind, &shape);
@@ -308,6 +316,10 @@ pub struct Transcriber {
     config: Config,
     front: Front,
     engine: Engine,
+    /// Most tokens one chunk may have.
+    pub limit: usize,
+    /// Tokens of every chunk transcribed so far, for comparing implementations.
+    pub history: Vec<Vec<usize>>,
 }
 
 fn options() -> Options {
@@ -320,8 +332,9 @@ impl Gpu {
         let copy = |rank: usize| -> Result<Session> {
             let mut g = Graph::default();
             let shape: Vec<Dim> = ["a", "b"][..rank].iter().map(|n| Dim::Any(n)).collect();
-            g.input("x", config.kind(), &shape);
-            g.output("x", "y", config.kind(), &shape);
+            let kind = if rank == 1 { Type::F32 } else { config.kind() };
+            g.input("x", kind, &shape);
+            g.output("x", "y", kind, &shape);
             session(&g.finish(), device, &Options::default())
         };
         let mut upload = [copy(1)?, copy(2)?];
@@ -331,7 +344,7 @@ impl Gpu {
         let mut weights = Vec::with_capacity(count);
         for (index, (name, shape)) in names.into_iter().enumerate() {
             let source = original(file, &name);
-            let value: DynTensor = if config.half { Tensor::from_array((shape.clone(), file.f16(source)?))?.upcast() } else { Tensor::from_array((shape.clone(), file.f32(source)?))?.upcast() };
+            let value: DynTensor = if config.half && shape.len() == 2 { Tensor::from_array((shape.clone(), file.f16(source)?))?.upcast() } else { Tensor::from_array((shape.clone(), file.f32(source)?))?.upcast() };
             let session = &mut upload[shape.len() - 1];
             let mut target = DynTensor::new(&allocator, *value.data_type(), shape)?;
             let mut binding = session.create_binding()?;
@@ -410,7 +423,7 @@ impl Gpu {
     /// Logits after the prefix, whose first `used` rows are real.
     fn prefill(&mut self, x: &[f32], used: usize) -> Result<Vec<f32>> {
         let (session, binding) = &mut self.prefill;
-        binding.bind_input("x", &tensor(self.config.half, &[PREFIX, self.config.dim], x)?)?;
+        binding.bind_input("x", &tensor(false, &[PREFIX, self.config.dim], x)?)?;
         binding.bind_input("last", &Tensor::from_array(([1], vec![used as i64 - 1]))?)?;
         let logits = session.run_binding(binding)?["logits"].try_extract_tensor::<f32>()?.1.to_vec();
         self.steppers.truncate(KEPT);
@@ -440,7 +453,7 @@ impl Gpu {
         let here: Vec<bool> = (0..window).map(|i| i == at).collect();
         let mask: Vec<f32> = (0..window).map(|i| if i <= at { 0. } else { hidden }).collect();
         let binding = &mut stepper.bindings[stepper.turn];
-        binding.bind_input("x", &tensor(half, &[1, self.config.dim], x)?)?;
+        binding.bind_input("x", &tensor(false, &[1, self.config.dim], x)?)?;
         binding.bind_input("mask", &tensor(half, &[1, 1, 1, window], &mask)?)?;
         binding.bind_input("at", &Tensor::from_array(([1, 1, 1, window], here.clone()))?)?;
         binding.bind_input("at_t", &Tensor::from_array(([1, 1, window, 1], here))?)?;
@@ -491,7 +504,7 @@ impl Transcriber {
             report(layers, layers)?;
             Engine::Cpu(model)
         };
-        Ok(Self { config, front, engine })
+        Ok(Self { config, front, engine, limit: LONGEST, history: Vec::new() })
     }
 
     fn best(logits: &[f32], allowed: &[bool]) -> usize {
@@ -532,7 +545,7 @@ impl Transcriber {
                 if token == tokens::EOS {
                     return Ok(true);
                 }
-                if written >= LONGEST {
+                if written >= self.limit {
                     return Ok(false);
                 }
                 token
@@ -564,7 +577,10 @@ impl Transcriber {
             tracker.chunk(index as f64 * 5., (index + 1 < count).then_some((index + 1) as f64 * 5.));
             let forced = if index == 0 { Vec::new() } else { tracker.ties() };
             forced.iter().for_each(|token| tracker.token(*token));
+            self.history.push(forced.clone());
+            let mut written = Vec::new();
             let finished = self.chunk(chunk, &groups, &forced, &allowed, |token| {
+                written.push(token);
                 if token != tokens::EOS {
                     let before = tracker.notes.len();
                     tracker.token(token);
@@ -574,6 +590,7 @@ impl Transcriber {
                 }
                 Ok(())
             })?;
+            self.history.last_mut().unwrap().extend(written);
             if !finished {
                 eprintln!("区間 {}: {LONGEST}トークン以内に終わりませんでした", index + 1);
             }

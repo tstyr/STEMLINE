@@ -23,3 +23,27 @@ jobs:
       - run: uv run --extra test --extra evaluate pytest -q
       - run: node --check web/app.js && node --check web/studio.js && node --check web/workspace.js && node --check web/tones.js
 
+  rust:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --locked --profile quick
+      - run: cargo build --locked --release
+        if: runner.os == 'Windows'
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: stemline-windows
+          path: target/release/stemline.exe
+          retention-days: 7

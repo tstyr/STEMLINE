@@ -1,12 +1,35 @@
+mod check;
 mod dsp;
+mod install;
 mod nn;
+mod paths;
 mod separation;
 
-use anyhow::Result;
-use std::{path::Path, time::Instant};
+use anyhow::{Context, Result, bail};
+use std::{collections::BTreeMap, path::Path, time::Instant};
+
+/// `--name value` pairs.
+fn options(args: &[String]) -> Result<BTreeMap<String, String>> {
+    args.chunks(2).map(|pair| {
+        let name = pair[0].strip_prefix("--").with_context(|| format!("不明な引数です: {}", pair[0]))?;
+        Ok((name.to_owned(), pair.get(1).with_context(|| format!("{} の値がありません", pair[0]))?.clone()))
+    }).collect()
+}
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("install") => install::runtime(&mut |line| println!("{line}")),
+        Some("check") => {
+            nn::load(&paths::runtime())?;
+            check::run(options(&args[1..])?)
+        }
+        Some("lab") => lab(&args[1..]),
+        _ => bail!("使い方: stemline install | check"),
+    }
+}
+
+fn lab(args: &[String]) -> Result<()> {
     let a = |i: usize| Path::new(&args[i]);
     nn::load(a(0))?;
     let device = nn::Device::choose(&args[1])?;
@@ -22,15 +45,6 @@ fn main() -> Result<()> {
             let mut model = nn::drums::Model::load(a(5))?;
             println!("loaded {:?}", clock.elapsed());
             std::fs::write(a(4), bytemuck::cast_slice(&model.activations(&audio)?))?;
-        }
-        "notes" | "notes32" => {
-            let mut model = nn::muscriptor::Transcriber::load(a(5), &device, device.is_gpu() && args[2] == "notes", |_, _| Ok(()))?;
-            println!("loaded {:?}", clock.elapsed());
-            let instruments: Vec<String> = args[6..].to_vec();
-            for _ in 0..1 {
-                let notes = model.transcribe(a(3), &instruments, |done, total, whole, notes| { if whole { println!("{done}/{total} {} {:?}", notes.len(), clock.elapsed()) } Ok(()) })?;
-                std::fs::write(a(4), notes.iter().map(|n| format!("{} {} {:.4} {:.4}\n", n.instrument, n.pitch, n.start, n.end)).collect::<String>())?;
-            }
         }
         _ => {
             let audio = dsp::resample::load_mono(a(3), nn::bass::RATE)?;
