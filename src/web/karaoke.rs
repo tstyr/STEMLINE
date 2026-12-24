@@ -30,6 +30,7 @@ const RUN: runs::Kind = runs::Kind {
     refused: (503, "処理を起動できませんでした"),
     exclusive: true,
     clean: |folder| {
+        folder.ancestors().nth(2).into_iter().for_each(queue::clean);
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let name = entry.file_name();
             if name == "audio-work" || name.to_string_lossy().starts_with("lyrics-") {

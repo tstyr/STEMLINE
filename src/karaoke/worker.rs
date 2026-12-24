@@ -315,7 +315,7 @@ mod tests {
         let notes: Vec<Note> = serde_json::from_value(json!([{"instrument": "voice", "pitch": 69, "start": 0.01, "end": 0.08}])).unwrap();
         save_melody(&root, &notes, "f0").unwrap();
         store::write_json(&root.join("lyrics.json"), &json!({"segments": [{"start": 0.02, "end": 0.09, "text": "風"}]})).unwrap();
-        let mut attempt = || {
+        let attempt = || {
             let result = produce(folder, &work, Request { duration: 0.1, ..Request::default() }, &mut |_, _| ()).unwrap();
             assert_eq!(result["issues"], json!([]));
             let audio = fs::read_dir(root.join("audio")).unwrap().flatten().flat_map(|e| fs::read_dir(e.path()).unwrap().flatten()).map(|e| e.path());

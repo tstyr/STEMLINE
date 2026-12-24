@@ -60,7 +60,6 @@ pub fn start(root: &Path, kind: &'static Kind, more: Value, fill: impl FnOnce(&P
                 if let Err(error) = watch(&folder, &process, kind) {
                     eprintln!("処理の状態を保存できませんでした: {error:?}");
                 }
-                (kind.clean)(&folder);
             });
             Ok(status)
         }
@@ -83,7 +82,10 @@ fn watch(folder: &Path, process: &Process, kind: &Kind) -> Result<()> {
     let ended = process.wait(Some(kind.limit.0));
     process.stop();
     let errors = reader.join().unwrap_or_default();
+    // Before another run can start.
+    (kind.clean)(folder);
     finish(folder, match ended {
+
         Some(status) if status.success() && folder.join("result.json").is_file() => Ok(()),
         Some(_) if errors.is_empty() => Err(kind.silent.into()),
         Some(_) => Err(store::redact(&errors)),
@@ -156,5 +158,50 @@ pub fn shutdown() {
             let _ = store::write_json(&path, &status);
         }
         process.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    /// Stands for a process that never ends when the test below starts it, which is with a folder.
+    #[test]
+    fn endless() {
+        if std::env::args().nth(2).is_some_and(|folder| Path::new(&folder).join("endless").is_file()) {
+            std::thread::sleep(Duration::from_secs(60));
+        }
+    }
+
+    #[test]
+    fn runs_end_at_their_limit_or_with_the_server() {
+        fn clean(folder: &Path) {
+            let _ = fs::remove_file(folder.join("endless"));
+        }
+        static SHORT: Kind = Kind { command: "web::runs::tests::endless", limit: (Duration::from_millis(500), "上限"), silent: "無言", refused: (503, ""), exclusive: true, clean };
+        static LONG: Kind = Kind { limit: (Duration::from_secs(50), "上限"), exclusive: false, ..SHORT };
+        let root = tempfile::tempdir().unwrap();
+        let run = |kind: &'static Kind, endless: bool| {
+            let status = start(root.path(), kind, json!({"kind": "test"}), |folder| Ok(if endless { fs::write(folder.join("endless"), "")? })).unwrap_or_else(|_| panic!("not started"));
+            (root.path().join(status["id"].as_str().unwrap()), Instant::now())
+        };
+        let end = |(folder, begin): &(PathBuf, Instant)| {
+            while active(folder) || folder.join("endless").exists() {
+                assert!(begin.elapsed() < Duration::from_secs(30));
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            let status = status(folder).unwrap();
+            (status["status"].as_str().unwrap().to_owned(), status["error"].as_str().unwrap().to_owned())
+        };
+        let limited = run(&SHORT, true);
+        assert!(busy() && exclusive() && active(root.path()));
+        assert_eq!(end(&limited), ("failed".into(), "上限".into()));
+        assert_eq!(end(&run(&LONG, false)), ("failed".into(), "無言".into()));
+        let stopped = run(&LONG, true);
+        assert!(!exclusive());
+        shutdown();
+        assert_eq!(end(&stopped), ("interrupted".into(), "サーバー停止で中断しました".into()));
+        assert_eq!(history(root.path(), 2).unwrap().len(), 2);
     }
 }
