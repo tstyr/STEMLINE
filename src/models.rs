@@ -41,6 +41,13 @@ pub const BAND: [(&str, Download); 2] = [
     }),
 ];
 
+/// Pitch tracker for the melody line of karaoke videos.
+const PITCH: Download = Download {
+    name: "rmvpe.onnx", size: 185845903, licence: "MIT / RMVPE / Wei et al.",
+    url: "https://huggingface.co/Scicom-intl/rmvpe-onnx/resolve/df25b8a1296f183d0bd8ddabeb616f0dcbf26d54/rmvpe.onnx",
+    sha256: "648e1a7bf3795f39498841d35c2a100ab4997c045e7d5ed555b02aef0f3dfa32",
+};
+
 /// Lyrics models, published by OpenAI.
 const LYRICS: [Download; 5] = [
     whisper("tiny.pt", "https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9/tiny.pt", 75572083, "65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9"),
@@ -112,16 +119,26 @@ pub fn band(name: &str) -> Result<PathBuf> {
     Ok(path)
 }
 pub fn install_band(report: &mut dyn FnMut(&str)) -> Result<()> {
-    for (name, file) in &BAND {
-        let path = band_path(file);
-        if digest(&path).is_ok_and(|found| found == file.sha256) {
-            report(&format!("{name}: 導入済み"));
-            continue;
-        }
-        report(&format!("{name}: {} / {:.0} MB\n  {}", file.licence, file.size as f64 / 1e6, file.url));
-        fetch(file, &path, |_, _| Ok(()))?;
-        report(&format!("{name}: SHA-256を確認して保存しました"));
+    BAND.iter().try_for_each(|(_, file)| install(file, &band_path(file), None, report))
+}
+/// Fetch the pitch tracker, or take it from a copy that the user already has.
+pub fn install_pitch(copy: Option<&Path>, report: &mut dyn FnMut(&str)) -> Result<()> {
+    install(&PITCH, &paths::data().join("rmvpe").join(PITCH.name), copy, report)
+}
+fn install(file: &Download, path: &Path, copy: Option<&Path>, report: &mut dyn FnMut(&str)) -> Result<()> {
+    if digest(path).is_ok_and(|found| found == file.sha256) {
+        report(&format!("{}: 導入済み", file.name));
+        return Ok(());
     }
+    if let Some(copy) = copy {
+        ensure!(digest(copy)? == file.sha256, "{} のハッシュが公開値と一致しません", copy.display());
+        fs::create_dir_all(path.parent().context("保存先が不正です")?)?;
+        fs::copy(copy, path)?;
+    } else {
+        report(&format!("{}: {} / {:.0} MB\n  {}", file.name, file.licence, file.size as f64 / 1e6, file.url));
+        fetch(file, path, |_, _| Ok(()))?;
+    }
+    report(&format!("{}: SHA-256を確認して保存しました", file.name));
     Ok(())
 }
 

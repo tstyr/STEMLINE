@@ -38,6 +38,11 @@ jobs:
             ~/.cargo/git
             target
           key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Install FFmpeg with the program's own installer
+        shell: bash
+        run: |
+          cargo run --locked --profile quick -- install
+          echo "STEMLINE_FFMPEG=$(ls "$(pwd -W 2>/dev/null || pwd)"/.data/runtime/ffmpeg*)" >> "$GITHUB_ENV"
       - run: cargo test --locked --profile quick
       - run: cargo build --locked --release
         if: runner.os == 'Windows'

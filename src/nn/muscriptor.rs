@@ -359,6 +359,7 @@ impl Gpu {
                 binding.bind_output(format!("new_{name}"), value)?;
             }
             fill.run_binding(&binding)?;
+            binding.synchronize_outputs()?;
         }
         let session_ = session(&config.graph(Some(window)), &self.device, &options())?;
         let mut bindings = [session_.create_binding()?, session_.create_binding()?];
@@ -397,6 +398,8 @@ impl Gpu {
         binding.bind_input("x", &tensor(false, &[PREFIX, self.config.dim], x)?)?;
         binding.bind_input("last", &Tensor::from_array(([1], vec![used as i64 - 1]))?)?;
         let logits = session.run_binding(binding)?["logits"].try_extract_tensor::<f32>()?.1.to_vec();
+        // Each graph has its own command queue: the steps must not read the caches too early.
+        binding.synchronize_outputs()?;
         self.steppers.truncate(KEPT);
         Ok(logits)
     }
@@ -411,9 +414,13 @@ impl Gpu {
             }
             let mask: Vec<f32> = (0..PREFIX).map(|i| if i < used { 0. } else { hidden }).collect();
             let mask = tensor(half, &[1, 1, 1, PREFIX], &mask)?;
+            if at > 0 {
+                self.steppers[tier - 1].bindings[0].synchronize_outputs()?;
+            }
             let stepper = &mut self.steppers[tier];
             if let Some((session, binding)) = stepper.grow.as_mut().filter(|_| at > 0) {
                 session.run_binding(binding)?;
+                binding.synchronize_outputs()?;
             }
             stepper.turn = 0;
             for binding in &mut stepper.bindings {

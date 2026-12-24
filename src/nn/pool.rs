@@ -1,8 +1,9 @@
 //! Tensors in the memory of a device, for graphs that share weights and caches.
 use super::{Device, Options, onnx::{Dim, Graph, Type}, session};
 use anyhow::Result;
-use half::f16;
+use half::{f16, slice::HalfFloatSliceExt};
 use ort::{memory::{AllocationDevice, Allocator, AllocatorType, MemoryInfo, MemoryType}, session::Session, value::{DynTensor, Tensor, TensorElementType}};
+use rayon::prelude::*;
 
 pub type Named = Vec<(String, DynTensor)>;
 
@@ -37,6 +38,20 @@ impl Pool {
         Ok(DynTensor::new(&self.allocator, if half { TensorElementType::Float16 } else { TensorElementType::Float32 }, shape.to_vec())?)
     }
 
+    pub fn zeros(&mut self, half: bool, shape: &[usize]) -> Result<DynTensor> {
+        if self.device.is_gpu() {
+            return self.upload(half, shape, &vec![0.; shape.iter().product()]);
+        }
+        // Graphs can only write into memory of the allocator.
+        let mut value = self.empty(half, shape)?;
+        if half {
+            value.try_extract_tensor_mut::<f16>()?.1.fill(f16::ZERO);
+        } else {
+            value.try_extract_tensor_mut::<f32>()?.1.fill(0.);
+        }
+        Ok(value)
+    }
+
     pub fn upload(&mut self, half: bool, shape: &[usize], data: &[f32]) -> Result<DynTensor> {
         self.place(half, tensor(half, shape, data)?, shape)
     }
@@ -67,7 +82,9 @@ impl Pool {
 /// Values in main memory, in single or half precision.
 pub fn tensor(half: bool, shape: &[usize], data: &[f32]) -> Result<DynTensor> {
     Ok(if half {
-        Tensor::from_array((shape.to_vec(), data.iter().map(|v| f16::from_f32(*v)).collect::<Vec<_>>()))?.upcast()
+        let mut values = vec![f16::ZERO; data.len()];
+        values.par_chunks_mut(1 << 16).zip(data.par_chunks(1 << 16)).for_each(|(to, from)| to.convert_from_f32_slice(from));
+        Tensor::from_array((shape.to_vec(), values))?.upcast()
     } else {
         Tensor::from_array((shape.to_vec(), data.to_vec()))?.upcast()
     })

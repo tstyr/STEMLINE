@@ -33,7 +33,7 @@ fn options(args: &[String]) -> Result<BTreeMap<String, String>> {
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        Some("install") => install::runtime(&mut |line| println!("{line}")),
+        Some("install") => install::run(options(&args[1..])?),
         Some("check") => {
             nn::load(&paths::runtime())?;
             check::run(options(&args[1..])?)

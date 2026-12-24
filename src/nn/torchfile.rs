@@ -213,14 +213,18 @@ fn call(name: Rc<str>, args: Vec<Item>) -> Result<Item> {
 }
 
 fn decode(kind: &str, raw: &[u8]) -> Result<Vec<f32>> {
-    fn map<const N: usize>(raw: &[u8], f: impl Fn([u8; N]) -> f32) -> Vec<f32> {
-        raw.chunks_exact(N).map(|c| f(c.try_into().unwrap())).collect()
+    fn map<const N: usize>(raw: &[u8], f: impl Fn([u8; N]) -> f32 + Sync) -> Vec<f32> {
+        raw.par_chunks_exact(N).with_min_len(1 << 14).map(|c| f(c.try_into().unwrap())).collect()
     }
     Ok(match kind.rsplit('.').next().unwrap_or_default() {
         "FloatStorage" | "<f4" | "f4" => map(raw, f32::from_le_bytes),
         "HalfStorage" => {
-            let bits: Vec<half::f16> = raw.chunks_exact(2).map(|b| half::f16::from_le_bytes([b[0], b[1]])).collect();
-            bits.to_f32_vec()
+            let mut values = vec![0.; raw.len() / 2];
+            values.par_chunks_mut(1 << 16).zip(raw.par_chunks(1 << 17)).for_each(|(to, from)| {
+                let bits: Vec<half::f16> = from.chunks_exact(2).map(|b| half::f16::from_le_bytes([b[0], b[1]])).collect();
+                bits.convert_to_f32_slice(to);
+            });
+            values
         }
         "DoubleStorage" | "<f8" | "f8" => map(raw, |b| f64::from_le_bytes(b) as f32),
         "LongStorage" | "<i8" | "i8" => map(raw, |b| i64::from_le_bytes(b) as f32),
@@ -241,8 +245,9 @@ impl TorchFile {
     pub fn tensor(&mut self, item: &Item) -> Result<Tensor> {
         match item {
             Item::Tensor { kind, key, offset, shape, stride } => {
-                let mut raw = Vec::new();
-                self.archive.by_name(&format!("{}data/{key}", self.prefix))?.read_to_end(&mut raw)?;
+                let mut entry = self.archive.by_name(&format!("{}data/{key}", self.prefix))?;
+                let mut raw = Vec::with_capacity(entry.size() as usize);
+                entry.read_to_end(&mut raw)?;
                 let all = decode(kind, &raw)?;
                 let count: usize = shape.iter().product();
                 // Row by row: weights converted from other frameworks are stored transposed.

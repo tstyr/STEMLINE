@@ -442,7 +442,7 @@ impl Network {
         let mut new = || -> Result<Named> {
             (0..c.layers).flat_map(|i| [(format!("k{i}"), [batch, c.heads, c.head(), WINDOW]), (format!("v{i}"), [batch, c.heads, WINDOW, c.head()])])
                 // Hidden entries still enter the products, so they must be finite numbers.
-                .map(|(name, shape)| Ok((name, self.pool.upload(c.half, &shape, &vec![0.; shape.iter().product()])?))).collect()
+                .map(|(name, shape)| Ok((name, self.pool.zeros(c.half, &shape)?))).collect()
         };
         let mut caches = [new()?, new()?];
         let mut bindings = [session.create_binding()?, session.create_binding()?];
