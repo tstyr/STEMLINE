@@ -84,6 +84,20 @@ fn prepare(folder: &Path) {
     for (path, (kind, seconds)) in files {
         fs::write(folder.join("jobs").join(path), audio(&kind, seconds)).unwrap();
     }
+    date(&folder.join("jobs"));
+}
+
+/// Runs are listed by the time of their `status.json`, which a copy does not keep.
+fn date(folder: &Path) {
+    for entry in fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+        if entry.is_dir() {
+            date(&entry);
+        } else if entry.ends_with("status.json") {
+            let status: Value = serde_json::from_slice(&fs::read(&entry).unwrap()).unwrap();
+            let time = std::time::UNIX_EPOCH + Duration::from_secs_f64(status["created"].as_f64().unwrap());
+            fs::File::options().write(true).open(entry).unwrap().set_modified(time).unwrap();
+        }
+    }
 }
 
 fn start(data: &Path) -> (Server, String) {
@@ -97,6 +111,8 @@ fn start(data: &Path) -> (Server, String) {
     for (name, _) in env::vars().filter(|(name, _)| name.starts_with("STEMLINE_") && name != "STEMLINE_FFMPEG") {
         command.env_remove(name);
     }
+    // Nothing listens there: tests must not reach the internet.
+    command.env("HTTPS_PROXY", "http://127.0.0.1:9");
     command.current_dir(root).env("STEMLINE_ROOT", root).env("STEMLINE_DATA", data).env("STEMLINE_CACHE_ROOT", data.join("cache")).env("HF_HOME", data.join("hf")).env("PYTHONUTF8", "1");
     let mut child = command.stdout(Stdio::piped()).spawn().expect("the server starts");
     let mut out = BufReader::new(child.stdout.take().unwrap());
@@ -324,4 +340,4 @@ fn run(name: &str) {
 macro_rules! contracts {
     ($($name:ident)*) => { $(#[test] fn $name() { run(stringify!($name)); })* };
 }
-contracts!(jobs);
+contracts!(jobs karaoke);
