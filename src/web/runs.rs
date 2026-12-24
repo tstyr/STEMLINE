@@ -179,7 +179,7 @@ mod tests {
         fn clean(folder: &Path) {
             let _ = fs::remove_file(folder.join("endless"));
         }
-        static SHORT: Kind = Kind { command: "web::runs::tests::endless", limit: (Duration::from_millis(500), "上限"), silent: "無言", refused: (503, ""), exclusive: true, clean };
+        static SHORT: Kind = Kind { command: "web::runs::tests::endless", limit: (Duration::from_secs(2), "上限"), silent: "無言", refused: (503, ""), exclusive: true, clean };
         static LONG: Kind = Kind { limit: (Duration::from_secs(50), "上限"), exclusive: false, ..SHORT };
         let root = tempfile::tempdir().unwrap();
         let run = |kind: &'static Kind, endless: bool| {

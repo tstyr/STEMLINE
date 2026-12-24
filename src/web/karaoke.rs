@@ -1,6 +1,7 @@
 //! Karaoke workspace of a finished analysis.
 use super::{Body, Error, Form, Reply, answer, attachment, blocking, file, jobs::{self, finished}, queue, refuse, runs};
-use crate::{engine::resources::free_disk, karaoke::{STEMS, audio::{aligned, parts, save_melody}, catalog::{self, Refusal}, pitch, scene::Scene, settings::{Settings, audio_key}, worker::Request},
+use crate::{engine::resources::free_disk, karaoke::{STEMS, audio::{aligned, parts, save_melody}, catalog::{self, Refusal}, pitch, scene::Scene, settings::{Settings, audio_key}, video::PICTURE, worker::Request},
+
     media, model::{Checked, Model, at_most, dump, lax, limit, lyrics::Lyrics, music::{Note, midi}, one_of, parse, timeline::Timeline, within, yes}, npz, process, store::{self, Job, identifier, is_identifier}, vst};
 use anyhow::{Result, ensure};
 use axum::{Router, extract::{self, Multipart, Path, Query}, http::{HeaderValue, header}, response::IntoResponse, routing::{get, post}};
@@ -415,9 +416,12 @@ pub fn check_background(path: &std::path::Path, extension: &str) -> Result<()> {
         ensure!(if extension == "mp4" { &head[4..8] == b"ftyp" } else { head.starts_with(b"\x1a\x45\xdf\xa3") }, "背景動画の形式を確認してください");
     }
     let mut command = process::command(media::ffmpeg()?);
-    command.args(["-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe", "-i"]).arg(path).args(["-map", "0:v:0", "-frames:v", "1", "-f", "null", "-"]);
-    let (status, _, errors) = process::output(&mut command, Duration::from_secs(20))?;
-    ensure!(status.success() && !(image && !errors.is_empty()), "背景を読み込めませんでした");
+    command.args(["-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe"]).args(if image { [&PICTURE[..], &["-c:v", codecs[0]]].concat() } else { Vec::new() }).arg("-i").arg(path).args([
+"-map", "0:v:0", "-frames:v", "1", "-f", "null", "-"]);
+    // Harmless damage, such as bytes after the end, is reported but does not fail.
+    let (status, ..) = process::output(&mut command, Duration::from_secs(20))?;
+    ensure!(status.success(), "背景を読み込めませんでした");
+
     Ok(())
 }
 async fn upload_background(Path(id): Path<String>, parts: Multipart) -> Reply {

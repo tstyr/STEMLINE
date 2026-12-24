@@ -252,7 +252,12 @@ fn encoders(preference: &str) -> Result<Vec<&'static str>> {
     Ok(found)
 }
 
+/// Input options that read a whole file as one picture.  FFmpeg would otherwise look for more
+/// pictures behind the first one, and never end when it repeats a file with something else there.
+pub const PICTURE: [&str; 4] = ["-f", "image2", "-pattern_type", "none"];
+
 /// Write `video.mp4` into `work` and return the encoder that made it.
+
 pub fn encode(work: &Path, request: &Request, mix: &Path, report: Report) -> Result<&'static str> {
     let settings = &request.settings;
     let scene = request.scene.as_ref().context("動画の内容がありません")?;
@@ -272,9 +277,12 @@ pub fn encode(work: &Path, request: &Request, mix: &Path, report: Report) -> Res
         command.args(["-v", "error", "-y", "-nostdin", "-filter_threads", "2", "-filter_complex_threads", "2", "-f", "rawvideo", "-pix_fmt"])
             .args([if image.is_some() { "rgba" } else { "rgb24" }, "-s", &format!("{width}x{height}"), "-r", &rate, "-i", "pipe:0"]);
         if let Some(image) = image {
-            let repeat: &[&str] = if settings.background_mode == "image" { &["-loop", "1", "-framerate", &rate] } else { &["-stream_loop", "-1"] };
-            command.args(repeat).arg("-i").arg(image);
-
+            if settings.background_mode == "image" {
+                command.args(PICTURE).args(["-loop", "1", "-framerate", &rate]);
+            } else {
+                command.args(["-stream_loop", "-1"]);
+            }
+            command.arg("-i").arg(image);
         }
         command.arg("-i").arg(mix);
         if image.is_some() {
