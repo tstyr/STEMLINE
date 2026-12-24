@@ -87,6 +87,8 @@ def checklist():
         item("lyrics", "歌詞エンジン", "ok" if info.get("lyrics") else "attention", "歌詞の抽出・同期に使用します。", "scripts/Install-Engine.ps1 -WithLyrics を実行"),
         item("login", "モデル取得のログイン情報", "ok" if info.get("hf_login") else "attention", "トークンの存在のみ。モデルへのアクセス権は未確認です。", "Hugging Faceのモデル利用条件を確認し、処理PCでログイン"),
         item("models", "採譜モデルのローカル保存", "ok" if any(models.values()) else "attention", " / ".join(f"{s}: {'保存あり' if found else '未検出'}" for s, found in models.items()), "初回の短い音源でモデルを取得して解析。別のキャッシュ先を使う場合はそちらを確認"),
+        item("band_models", "ドラム・ベースの専門モデル", "ok" if info.get("band_models") else "attention",
+             "導入済み: "+(" / ".join(info.get("band_models") or []) or "なし")+"。未導入でも通常の採譜は使えます。", "ライセンスを確認し scripts/Install-Engine.ps1 -WithBandModels を実行", True),
         item("gpu", "GPUの検出", "ok" if info.get("device") == "cuda" else "attention", (info.get("gpu") or "CPU")+(f" / {info['vram_gb']} GiB" if info.get("vram_gb") else ""), "scripts/Check-Gpu.py と短い音源で推論を確認。外部GPUを使う場合はローカルGPU不要", True),
         item("tailscale", "Tailscaleログイン", "ok" if tailscale["logged_in"] else "attention" if tailscale["checked"] else "unknown", "ログイン状態の読み取りのみ。外出先端末との疎通は未確認です。", "処理PCと利用端末を同じTailscaleネットワークに接続"),
         item("serve", "Tailscale Serve", "ok" if tailscale["serving"] else "attention" if tailscale["checked"] else "unknown", f"127.0.0.1:{server_port()}へのプロキシ設定を確認します。", f"scripts/Connect-Tailscale.ps1 -Port {server_port()} を実行し、スマホのモバイル回線から接続確認"),

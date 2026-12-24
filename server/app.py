@@ -22,7 +22,7 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from typing import Literal
 
 from server.music import LABELS, PROGRAMS, Note, midi_bytes
@@ -464,8 +464,9 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
                      analysis_range: Literal["segment", "full", "preview"] = Form("segment")):
     try:
         selected = Options.model_validate_json(options)
-    except ValueError:
-        raise HTTPException(422, "解析設定を確認してください")
+    except ValidationError as error:
+        reason = next((e["msg"].removeprefix("Value error, ") for e in error.errors() if e["type"] == "value_error"), None)
+        raise HTTPException(422, reason or "解析設定を確認してください")
     opts = selected.model_dump()
     full = analysis_range == "full"
     start = 0 if full else selected.start
@@ -487,7 +488,10 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
         opts["lyrics_text"] = ""  # Do not retain or transmit unused pasted lyrics.
     if selected.backend == "local":
         info = await asyncio.to_thread(probe)
-        if do_midi and not info.get("engine_ready"):
+        if do_midi and selected.experts == "only":
+            if not info.get("band_models"):
+                raise HTTPException(503, "楽器専門モデルが未導入です。Install-Engine.ps1 -WithBandModels を実行してください")
+        elif do_midi and not info.get("engine_ready"):
             raise HTTPException(503, "採譜エンジンが未導入です。接続・設定タブを確認してください")
         if do_lyrics and selected.task != "karaoke" and not info.get("lyrics"):
             raise HTTPException(503, "歌詞エンジンが未導入です。Install-Engine.ps1 -WithLyrics を実行してください")
@@ -497,7 +501,7 @@ async def create_job(file: UploadFile = File(...), options: str = Form(...),
             raise HTTPException(503, "専門処理にはlibrosaが必要です。Install-Engine.ps1を再実行してください")
         if selected.task != "karaoke" and selected.device == "cuda" and info.get("device") != "cuda":
             raise HTTPException(422, "GPUを利用できません。CPUまたは自動を選択してください")
-        if do_midi and selected.model == "large" and (selected.device == "cpu" or (selected.device == "auto" and info.get("device") != "cuda")):
+        if do_midi and selected.model == "large" and selected.experts != "only" and (selected.device == "cpu" or (selected.device == "auto" and info.get("device") != "cuda")):
             raise HTTPException(422, "largeには動作確認済みGPUが必要です")
     else:
         if not selected.remote_consent:

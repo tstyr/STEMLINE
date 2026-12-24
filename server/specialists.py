@@ -11,6 +11,8 @@ def monophonic(path, instrument):
     if not np.any(y):
         return []
     low, high = (23, 67) if 'bass' in instrument else (40, 88)
+    # The voicing threshold below opens late.  Median lag against aligned RWC-P references.
+    lag = .10 if 'bass' in instrument else .04
     hop = 256
     f0, voiced, probability = librosa.pyin(y, sr=sr, fmin=float(librosa.midi_to_hz(low)),
         fmax=float(librosa.midi_to_hz(high)), frame_length=2048, hop_length=hop)
@@ -35,6 +37,9 @@ def monophonic(path, instrument):
         if index == len(pitch) or pitch[index] != pitch[begin] or repeated:
             start, end = begin*hop/sr, min(len(y)/sr, index*hop/sr)
             if pitch[begin] >= 0 and end-start >= .06:
+                start = max(0, start-lag, notes[-1]['start']+.06 if notes else 0)
+                if notes and notes[-1]['end'] > start:
+                    notes[-1]['end'] = start
                 strength = float(np.max(rms[begin:index], initial=0))/peak_rms
                 notes.append(dict(instrument=instrument, pitch=int(pitch[begin]), start=start, end=end,
                     velocity=int(np.clip(45+65*np.sqrt(strength), 1, 127))))
@@ -84,7 +89,7 @@ def generate(job_dir, instruments, cache, device, activity=None):
         if stem == 'bass' and instruments and 'electric_bass' not in instruments:
             instrument = 'acoustic_bass'
         path = job_dir/f'stem_{stem}.wav'
-        settings = {'instrument': instrument, 'method': 'dsp-v2', 'device': 'cpu', 'source_sha256': digest_file(path)}
+        settings = {'instrument': instrument, 'method': 'dsp-v3', 'device': 'cpu', 'source_sha256': digest_file(path)}
         notes = cache.get('specialist-'+stem, settings)
         if notes is None:
             notes = drums(path) if stem == 'drums' else monophonic(path, instrument)

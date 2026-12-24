@@ -109,7 +109,7 @@ WhisperXなどの別方式は、特に日本語歌唱の精度・依存関係を
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithLyrics -WithSeparation
 ```
 
-GPU用PyTorchの導入済み環境を維持する場合は `-Backend Existing` を加える。
+GPUは自動判別し、動作中のGPU用PyTorchは維持する。CPUだけで使う場合は `-Backend CPU` を加える。
 既存のGPU環境へ、既定のCPUインストールを上書き実行しない。
 原曲で試し、認識しづらい場合は分離ボーカルと比較する。分離で歌声が欠ける場合もある。
 分離、MIDIモデル、歌詞モデルは順番に処理し、モデルを解放してから次を読み込む。

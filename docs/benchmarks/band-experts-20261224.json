@@ -1,0 +1,1362 @@
+{
+ "date": "2026-12-24",
+ "kind": "held-out evaluation of drum and bass experts",
+ "baseline_commit": "a13d239",
+ "frozen_server_code_sha256": "83c7ecae67d6ba7ee66fc7b63c337cc9fd7577d391503d793270244472002dfa",
+ "protocol": {
+  "clip_seconds": [30, 75],
+  "songs": "RWC-P: every number divisible by 4; RWC-G: 24 band-style pieces fixed before inference",
+  "onset_tolerance": 0.05,
+  "offset_tolerance": "max(50 ms, 20 % of the reference duration)",
+  "aggregation": "micro F1 over all notes",
+  "options": {
+   "experts": "only",
+   "separation": "htdemucs standard"
+  },
+  "reference_edits": "drum loops stored outside channel 10 are relabelled by track name; duplicate MIDI notes within 30 ms count once; same rules for every song",
+  "drum_classes": "kick, snare, hihat, tom, cymbal; other percussion in the reference is not scored",
+  "systems": {
+   "before": "dsp-v2 of the baseline commit on the same stems (optional candidate, never the default)",
+   "dsp_fixed": "dsp-v3",
+   "expert": "new drum and bass models",
+   "ymt3": "YourMT3+ on the unseparated mix, only for the songs that were finished",
+   "expert@ymt3": "expert on exactly those songs"
+  },
+  "not_measured": [
+   "MuScriptor on these songs",
+   "the public MuScriptor web service",
+   "inference on a Radeon GPU"
+  ]
+ },
+ "weights": {
+  "drums": {
+   "sha256": "ff611129cb4a4d30722a54251e893341a58a016a40c419ab1e3786fc77a04779",
+   "url": "https://raw.githubusercontent.com/MZehren/ADTOF/b3968fb332f69b65ee07c089fc62f436503755db/adtof/models/Frame_RNN_adtofAll_0.data-00000-of-00001",
+   "licence": "CC BY-NC-SA 4.0（非営利・継承）"
+  },
+  "bass": {
+   "sha256": "cbc792a1b6b6002a73ee0a433c0fe5e097ee728034fe2ea70b24bd06b5026e84",
+   "url": "https://huggingface.co/xavriley/midi-transcription-models/resolve/b7bec65a2b860aca72856b0feef58b5df407b777/filobass_20000_iterations.pth",
+   "licence": "MIT"
+  }
+ },
+ "datasets": {
+  "RWC-P (Popular)": {
+   "songs": 25,
+   "scores": {
+    "before/bass": {
+     "tp": 38,
+     "ref": 3093,
+     "pred": 1988,
+     "p": 0.0191,
+     "r": 0.0123,
+     "f": 0.015
+    },
+    "before/bass_off": {
+     "tp": 20,
+     "ref": 3093,
+     "pred": 1988,
+     "p": 0.0101,
+     "r": 0.0065,
+     "f": 0.0079
+    },
+    "before/bass_pc": {
+     "tp": 44,
+     "ref": 3093,
+     "pred": 1988,
+     "p": 0.0221,
+     "r": 0.0142,
+     "f": 0.0173
+    },
+    "before/drums": {
+     "tp": 3471,
+     "ref": 7265,
+     "pred": 5281,
+     "p": 0.6573,
+     "r": 0.4778,
+     "f": 0.5533
+    },
+    "before/d_kick": {
+     "tp": 1602,
+     "ref": 1946,
+     "pred": 2168,
+     "p": 0.7389,
+     "r": 0.8232,
+     "f": 0.7788
+    },
+    "before/d_snare": {
+     "tp": 941,
+     "ref": 1220,
+     "pred": 1818,
+     "p": 0.5176,
+     "r": 0.7713,
+     "f": 0.6195
+    },
+    "before/d_hihat": {
+     "tp": 928,
+     "ref": 3518,
+     "pred": 1295,
+     "p": 0.7166,
+     "r": 0.2638,
+     "f": 0.3856
+    },
+    "before/d_tom": {
+     "tp": 0,
+     "ref": 129,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "before/d_cymbal": {
+     "tp": 0,
+     "ref": 452,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "dsp_fixed/bass": {
+     "tp": 1471,
+     "ref": 3093,
+     "pred": 1988,
+     "p": 0.7399,
+     "r": 0.4756,
+     "f": 0.579
+    },
+    "dsp_fixed/bass_off": {
+     "tp": 1064,
+     "ref": 3093,
+     "pred": 1988,
+     "p": 0.5352,
+     "r": 0.344,
+     "f": 0.4188
+    },
+    "dsp_fixed/bass_pc": {
+     "tp": 1568,
+     "ref": 3093,
+     "pred": 1988,
+     "p": 0.7887,
+     "r": 0.507,
+     "f": 0.6172
+    },
+    "dsp_fixed/drums": {
+     "tp": 3471,
+     "ref": 7265,
+     "pred": 5281,
+     "p": 0.6573,
+     "r": 0.4778,
+     "f": 0.5533
+    },
+    "dsp_fixed/d_kick": {
+     "tp": 1602,
+     "ref": 1946,
+     "pred": 2168,
+     "p": 0.7389,
+     "r": 0.8232,
+     "f": 0.7788
+    },
+    "dsp_fixed/d_snare": {
+     "tp": 941,
+     "ref": 1220,
+     "pred": 1818,
+     "p": 0.5176,
+     "r": 0.7713,
+     "f": 0.6195
+    },
+    "dsp_fixed/d_hihat": {
+     "tp": 928,
+     "ref": 3518,
+     "pred": 1295,
+     "p": 0.7166,
+     "r": 0.2638,
+     "f": 0.3856
+    },
+    "dsp_fixed/d_tom": {
+     "tp": 0,
+     "ref": 129,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "dsp_fixed/d_cymbal": {
+     "tp": 0,
+     "ref": 452,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "expert/bass": {
+     "tp": 2195,
+     "ref": 3093,
+     "pred": 2879,
+     "p": 0.7624,
+     "r": 0.7097,
+     "f": 0.7351
+    },
+    "expert@ymt3/bass": {
+     "tp": 2134,
+     "ref": 3006,
+     "pred": 2793,
+     "p": 0.7641,
+     "r": 0.7099,
+     "f": 0.736
+    },
+    "expert/bass_off": {
+     "tp": 1419,
+     "ref": 3093,
+     "pred": 2879,
+     "p": 0.4929,
+     "r": 0.4588,
+     "f": 0.4752
+    },
+    "expert@ymt3/bass_off": {
+     "tp": 1377,
+     "ref": 3006,
+     "pred": 2793,
+     "p": 0.493,
+     "r": 0.4581,
+     "f": 0.4749
+    },
+    "expert/bass_pc": {
+     "tp": 2455,
+     "ref": 3093,
+     "pred": 2879,
+     "p": 0.8527,
+     "r": 0.7937,
+     "f": 0.8222
+    },
+    "expert@ymt3/bass_pc": {
+     "tp": 2386,
+     "ref": 3006,
+     "pred": 2793,
+     "p": 0.8543,
+     "r": 0.7937,
+     "f": 0.8229
+    },
+    "expert/drums": {
+     "tp": 5967,
+     "ref": 7265,
+     "pred": 7389,
+     "p": 0.8076,
+     "r": 0.8213,
+     "f": 0.8144
+    },
+    "expert@ymt3/drums": {
+     "tp": 5967,
+     "ref": 7265,
+     "pred": 7364,
+     "p": 0.8103,
+     "r": 0.8213,
+     "f": 0.8158
+    },
+    "expert/d_kick": {
+     "tp": 1710,
+     "ref": 1946,
+     "pred": 1847,
+     "p": 0.9258,
+     "r": 0.8787,
+     "f": 0.9017
+    },
+    "expert@ymt3/d_kick": {
+     "tp": 1710,
+     "ref": 1946,
+     "pred": 1847,
+     "p": 0.9258,
+     "r": 0.8787,
+     "f": 0.9017
+    },
+    "expert/d_snare": {
+     "tp": 1056,
+     "ref": 1220,
+     "pred": 1291,
+     "p": 0.818,
+     "r": 0.8656,
+     "f": 0.8411
+    },
+    "expert@ymt3/d_snare": {
+     "tp": 1056,
+     "ref": 1220,
+     "pred": 1291,
+     "p": 0.818,
+     "r": 0.8656,
+     "f": 0.8411
+    },
+    "expert/d_hihat": {
+     "tp": 2812,
+     "ref": 3518,
+     "pred": 3352,
+     "p": 0.8389,
+     "r": 0.7993,
+     "f": 0.8186
+    },
+    "expert@ymt3/d_hihat": {
+     "tp": 2812,
+     "ref": 3518,
+     "pred": 3327,
+     "p": 0.8452,
+     "r": 0.7993,
+     "f": 0.8216
+    },
+    "expert/d_tom": {
+     "tp": 74,
+     "ref": 129,
+     "pred": 450,
+     "p": 0.1644,
+     "r": 0.5736,
+     "f": 0.2556
+    },
+    "expert@ymt3/d_tom": {
+     "tp": 74,
+     "ref": 129,
+     "pred": 450,
+     "p": 0.1644,
+     "r": 0.5736,
+     "f": 0.2556
+    },
+    "expert/d_cymbal": {
+     "tp": 315,
+     "ref": 452,
+     "pred": 449,
+     "p": 0.7016,
+     "r": 0.6969,
+     "f": 0.6992
+    },
+    "expert@ymt3/d_cymbal": {
+     "tp": 315,
+     "ref": 452,
+     "pred": 449,
+     "p": 0.7016,
+     "r": 0.6969,
+     "f": 0.6992
+    },
+    "ymt3/bass": {
+     "tp": 736,
+     "ref": 3006,
+     "pred": 1555,
+     "p": 0.4733,
+     "r": 0.2448,
+     "f": 0.3227
+    },
+    "ymt3/bass_off": {
+     "tp": 615,
+     "ref": 3006,
+     "pred": 1555,
+     "p": 0.3955,
+     "r": 0.2046,
+     "f": 0.2697
+    },
+    "ymt3/bass_pc": {
+     "tp": 1133,
+     "ref": 3006,
+     "pred": 1555,
+     "p": 0.7286,
+     "r": 0.3769,
+     "f": 0.4968
+    },
+    "ymt3/drums": {
+     "tp": 5381,
+     "ref": 7265,
+     "pred": 9585,
+     "p": 0.5614,
+     "r": 0.7407,
+     "f": 0.6387
+    },
+    "ymt3/d_kick": {
+     "tp": 1638,
+     "ref": 1946,
+     "pred": 2121,
+     "p": 0.7723,
+     "r": 0.8417,
+     "f": 0.8055
+    },
+    "ymt3/d_snare": {
+     "tp": 1015,
+     "ref": 1220,
+     "pred": 1839,
+     "p": 0.5519,
+     "r": 0.832,
+     "f": 0.6636
+    },
+    "ymt3/d_hihat": {
+     "tp": 2414,
+     "ref": 3518,
+     "pred": 3170,
+     "p": 0.7615,
+     "r": 0.6862,
+     "f": 0.7219
+    },
+    "ymt3/d_tom": {
+     "tp": 101,
+     "ref": 129,
+     "pred": 1662,
+     "p": 0.0608,
+     "r": 0.7829,
+     "f": 0.1128
+    },
+    "ymt3/d_cymbal": {
+     "tp": 213,
+     "ref": 452,
+     "pred": 793,
+     "p": 0.2686,
+     "r": 0.4712,
+     "f": 0.3422
+    }
+   },
+   "paired": {
+    "bass": {
+     "songs": 22,
+     "mean_gain": 0.7423,
+     "ci95": [0.6413, 0.828],
+     "better": 21,
+     "worse": 0
+    },
+    "drums": {
+     "songs": 21,
+     "mean_gain": 0.2532,
+     "ci95": [0.2051, 0.2988],
+     "better": 20,
+     "worse": 1
+    }
+   },
+   "velocity_mae": {
+    "estimated": 12.39,
+    "fixed_80": 20.83
+   },
+   "per_song": [
+    {
+     "id": "RWC_P004",
+     "before_bass": [0, 127, 56],
+     "before_drums": [135, 213, 229],
+     "dsp_fixed_bass": [50, 127, 56],
+     "dsp_fixed_drums": [135, 213, 229],
+     "expert_bass": [87, 127, 98],
+     "expert_drums": [200, 213, 328],
+     "ymt3_bass": [9, 127, 14],
+     "ymt3_drums": [154, 213, 413],
+     "device": "cuda",
+     "seconds": 21.8,
+     "clip_sha256": "4ae7e19fae304b2547b825eefe1a52df202be184cd3e8d856da25cd5fb1dd1a8",
+     "reference_sha256": "f4d2ad72d76debfc56a00b0033ce260955a9b4e3f387a5ee1f4f9d383f01a3a4"
+    },
+    {
+     "id": "RWC_P008",
+     "before_bass": [0, 133, 124],
+     "before_drums": [165, 293, 260],
+     "dsp_fixed_bass": [109, 133, 124],
+     "dsp_fixed_drums": [165, 293, 260],
+     "expert_bass": [127, 133, 135],
+     "expert_drums": [255, 293, 288],
+     "ymt3_bass": [38, 133, 131],
+     "ymt3_drums": [209, 293, 345],
+     "device": "cuda",
+     "seconds": 22.3,
+     "clip_sha256": "662c70b6c654e3934e57ca4cda2d73ea404760868794c5c158064232794c72bf",
+     "reference_sha256": "0d1345868342c77ac7430a5835148da5eaa643529c1c738f8fdafb63059ae321"
+    },
+    {
+     "id": "RWC_P012",
+     "before_bass": [4, 205, 78],
+     "before_drums": [157, 395, 159],
+     "dsp_fixed_bass": [47, 205, 78],
+     "dsp_fixed_drums": [157, 395, 159],
+     "expert_bass": [95, 205, 146],
+     "expert_drums": [364, 395, 368],
+     "ymt3_bass": [7, 205, 27],
+     "ymt3_drums": [356, 395, 413],
+     "device": "cuda",
+     "seconds": 21.5,
+     "clip_sha256": "08effd515c1ef75f45c1b42ccd49fb7514330cdb7e21294b03ee5a9580f825b2",
+     "reference_sha256": "ef0ed4088752b3b59183911f591a3045a569e0776b5a04ca5ad9c484b7b21192"
+    },
+    {
+     "id": "RWC_P016",
+     "before_bass": [2, 148, 87],
+     "before_drums": [140, 662, 182],
+     "dsp_fixed_bass": [49, 148, 87],
+     "dsp_fixed_drums": [140, 662, 182],
+     "expert_bass": [68, 148, 120],
+     "expert_drums": [278, 662, 424],
+     "ymt3_bass": [18, 148, 135],
+     "ymt3_drums": [302, 662, 668],
+     "device": "cuda",
+     "seconds": 22.1,
+     "clip_sha256": "4faa928eca2bdcc72ab712dad14333d023e1676e6999184055e9be05d0ebe680",
+     "reference_sha256": "7fb828611d8a1ed560008ca1fb28146b00b5b1c056af68869df2700c6b857718"
+    },
+    {
+     "id": "RWC_P020",
+     "before_bass": [0, 92, 146],
+     "before_drums": [106, 256, 130],
+     "dsp_fixed_bass": [92, 92, 146],
+     "dsp_fixed_drums": [106, 256, 130],
+     "expert_bass": [92, 92, 92],
+     "expert_drums": [234, 256, 280],
+     "ymt3_bass": [55, 92, 66],
+     "ymt3_drums": [224, 256, 431],
+     "device": "cuda",
+     "seconds": 20.3,
+     "clip_sha256": "03c0d043748a5c693ef83877f761cf076238c80b26c29be15f6ad2dc43fc4625",
+     "reference_sha256": "24a402771d9f2ef5ce366f8fb293990e983597bf5eade898e39f203b39638dc5"
+    },
+    {
+     "id": "RWC_P024",
+     "before_bass": [1, 170, 86],
+     "before_drums": [312, 368, 406],
+     "dsp_fixed_bass": [75, 170, 86],
+     "dsp_fixed_drums": [312, 368, 406],
+     "expert_bass": [108, 170, 166],
+     "expert_drums": [357, 368, 386],
+     "ymt3_bass": [13, 170, 23],
+     "ymt3_drums": [225, 368, 460],
+     "device": "cuda",
+     "seconds": 21.0,
+     "clip_sha256": "8ea32c2fa15fe3cbc798c0eb1f2879b491aaa8fbba38c5ab31fe89c3e71de94b",
+     "reference_sha256": "d69a95fb6801085b42eaa7b92aca1fbff3bc90ef462e9aa2db74decc9d6ef03f"
+    },
+    {
+     "id": "RWC_P028",
+     "before_bass": [11, 254, 67],
+     "before_drums": [271, 394, 390],
+     "dsp_fixed_bass": [56, 254, 67],
+     "dsp_fixed_drums": [271, 394, 390],
+     "expert_bass": [199, 254, 209],
+     "expert_drums": [345, 394, 359],
+     "ymt3_bass": [123, 254, 213],
+     "ymt3_drums": [219, 394, 559],
+     "device": "cuda",
+     "seconds": 25.5,
+     "clip_sha256": "bb4bb717facb231135f219ef3abc54ccb81de3469e182999441ed0263b48ce96",
+     "reference_sha256": "6bf3c17e9bbd31dc57e5a0021fa912b0378007edd813dfb76e2783692da32da0"
+    },
+    {
+     "id": "RWC_P032",
+     "before_bass": [0, 166, 124],
+     "before_drums": [233, 401, 235],
+     "dsp_fixed_bass": [104, 166, 124],
+     "dsp_fixed_drums": [233, 401, 235],
+     "expert_bass": [166, 166, 169],
+     "expert_drums": [383, 401, 391],
+     "ymt3_bass": [67, 166, 91],
+     "ymt3_drums": [384, 401, 415],
+     "device": "cuda",
+     "seconds": 20.3,
+     "clip_sha256": "dfb754534fe094641942d17514510a3f7b524a99c105c2097ba14530cc7087cd",
+     "reference_sha256": "b304e256cbe27630076a02311cd8efc9c4ce15c8a42b9308c842d5e88e3efa33"
+    },
+    {
+     "id": "RWC_P036",
+     "before_bass": [4, 148, 113],
+     "before_drums": [98, 264, 181],
+     "dsp_fixed_bass": [75, 148, 113],
+     "dsp_fixed_drums": [98, 264, 181],
+     "expert_bass": [111, 148, 154],
+     "expert_drums": [165, 264, 323],
+     "ymt3_bass": [52, 148, 143],
+     "ymt3_drums": [170, 264, 450],
+     "device": "cuda",
+     "seconds": 22.2,
+     "clip_sha256": "87b019abdb0e6bc2de8e50ffd52f96ed5d95874bf1ee13dbf9a42dd18a1de269",
+     "reference_sha256": "00fbad2a7afbff36baf503386adad0a7aa0d5cc4f3fd4651451fa8ca06da6f85"
+    },
+    {
+     "id": "RWC_P040",
+     "before_bass": [0, 168, 142],
+     "before_drums": [214, 429, 217],
+     "dsp_fixed_bass": [100, 168, 142],
+     "dsp_fixed_drums": [214, 429, 217],
+     "expert_bass": [120, 168, 138],
+     "expert_drums": [368, 429, 382],
+     "ymt3_bass": [42, 168, 71],
+     "ymt3_drums": [332, 429, 458],
+     "device": "cuda",
+     "seconds": 23.0,
+     "clip_sha256": "106bc4adfe95706674c7e60d9b311ed08efc74c9f99777f40c4d4d8c71725c9d",
+     "reference_sha256": "c4ab5cd783ae845425f394fafb8a9ee6aa2ae30301df4f9cab32d22de5c0712c"
+    },
+    {
+     "id": "RWC_P044",
+     "before_bass": [1, 152, 102],
+     "before_drums": [179, 339, 237],
+     "dsp_fixed_bass": [75, 152, 102],
+     "dsp_fixed_drums": [179, 339, 237],
+     "expert_bass": [95, 152, 148],
+     "expert_drums": [316, 339, 371],
+     "ymt3_bass": [19, 152, 53],
+     "ymt3_drums": [250, 339, 424],
+     "device": "cuda",
+     "seconds": 22.1,
+     "clip_sha256": "6459be477ebe7ec10d9a08433597db95e90f662ee5d1868cd1bbde2a83560156",
+     "reference_sha256": "c3d6fe97d9dda16cfacfe9bf72ae3e33273e3ad61a653687aa586c6b3c086db8"
+    },
+    {
+     "id": "RWC_P048",
+     "before_bass": [1, 91, 64],
+     "before_drums": [216, 257, 376],
+     "dsp_fixed_bass": [39, 91, 64],
+     "dsp_fixed_drums": [216, 257, 376],
+     "expert_bass": [83, 91, 92],
+     "expert_drums": [215, 257, 230],
+     "ymt3_bass": [9, 91, 29],
+     "ymt3_drums": [207, 257, 375],
+     "device": "cuda",
+     "seconds": 22.7,
+     "clip_sha256": "3cce6c14b2b3f6a1335293c5b1dbd30d2e1d49838c1cd2fa12b5e17ce64bc479",
+     "reference_sha256": "d1551ae509d1f2bf85a13ca5e33a5387d7577b5e152ed070c5237c584be13262"
+    },
+    {
+     "id": "RWC_P052",
+     "before_bass": [0, 123, 82],
+     "before_drums": [159, 401, 161],
+     "dsp_fixed_bass": [79, 123, 82],
+     "dsp_fixed_drums": [159, 401, 161],
+     "expert_bass": [117, 123, 123],
+     "expert_drums": [371, 401, 378],
+     "ymt3_bass": [38, 123, 118],
+     "ymt3_drums": [366, 401, 434],
+     "device": "cuda",
+     "seconds": 20.2,
+     "clip_sha256": "2e4f82a838374e64da431f38c072f42df41dee859d9e01e9625f1077e7a939a0",
+     "reference_sha256": "27e3fc2d9151d0c4cc90fb8b1a42676f5896b0e1619129e6a13a8638f3bae627"
+    },
+    {
+     "id": "RWC_P056",
+     "before_bass": [0, 95, 79],
+     "before_drums": [92, 189, 182],
+     "dsp_fixed_bass": [53, 95, 79],
+     "dsp_fixed_drums": [92, 189, 182],
+     "expert_bass": [68, 95, 107],
+     "expert_drums": [180, 189, 294],
+     "ymt3_bass": [45, 95, 97],
+     "ymt3_drums": [135, 189, 477],
+     "device": "cuda",
+     "seconds": 20.9,
+     "clip_sha256": "8d12de800a00f4625e290074fa104935a4550a1e343537701d902229fc1bbce2",
+     "reference_sha256": "ea6232a6d99b81e39bbbd6a79eb77d85c4d0d794b3bb967e04ab5497983e05d9"
+    },
+    {
+     "id": "RWC_P060",
+     "before_bass": [1, 99, 58],
+     "before_drums": [111, 333, 271],
+     "dsp_fixed_bass": [45, 99, 58],
+     "dsp_fixed_drums": [111, 333, 271],
+     "expert_bass": [73, 99, 93],
+     "expert_drums": [111, 333, 332],
+     "ymt3_bass": [8, 99, 11],
+     "ymt3_drums": [268, 333, 528],
+     "device": "cuda",
+     "seconds": 22.1,
+     "clip_sha256": "1e6e3835b6723e60e126b36b24a366aca8c77ffa9032ea2ebae79bfab129da53",
+     "reference_sha256": "22c01d16ec844515e802ced9f1bf3c412b08bd315593f7740f393348749fe35a"
+    },
+    {
+     "id": "RWC_P064",
+     "before_bass": [0, 74, 76],
+     "before_drums": [54, 133, 58],
+     "dsp_fixed_bass": [60, 74, 76],
+     "dsp_fixed_drums": [54, 133, 58],
+     "expert_bass": [68, 74, 77],
+     "expert_drums": [130, 133, 149],
+     "ymt3_bass": [34, 74, 65],
+     "ymt3_drums": [124, 133, 246],
+     "device": "cuda",
+     "seconds": 19.8,
+     "clip_sha256": "8eb0101323b44cad45a36903bb950fb9f22cbf755e2a2bf88101f6c0a075022f",
+     "reference_sha256": "adc626dbdd2792ec56ce3e7691caa07de19c23225ef0942117cdaba85e2ba52a"
+    },
+    {
+     "id": "RWC_P068",
+     "before_bass": [0, 60, 75],
+     "before_drums": [61, 199, 90],
+     "dsp_fixed_bass": [55, 60, 75],
+     "dsp_fixed_drums": [61, 199, 90],
+     "expert_bass": [57, 60, 61],
+     "expert_drums": [157, 199, 200],
+     "ymt3_bass": [31, 60, 46],
+     "ymt3_drums": [141, 199, 238],
+     "device": "cuda",
+     "seconds": 19.8,
+     "clip_sha256": "77024aee8f2124ff9297b33af7f57e042d007c1a7b2a8a0daf062efbf4a3b7f3",
+     "reference_sha256": "0b3c8a2fe4f60c4599e38a0adfab54c2d88bdf1cf6fe4963bb86b0c2fba780ef"
+    },
+    {
+     "id": "RWC_P072",
+     "before_bass": [0, 0, 0],
+     "before_drums": [0, 0, 107],
+     "dsp_fixed_bass": [0, 0, 0],
+     "dsp_fixed_drums": [0, 0, 107],
+     "expert_bass": [0, 0, 0],
+     "expert_drums": [0, 0, 0],
+     "ymt3_bass": [0, 0, 0],
+     "ymt3_drums": [0, 0, 66],
+     "device": "cuda",
+     "seconds": 21.6,
+     "clip_sha256": "963183a10f9291162687683d8d896d8f41104afe1258b0c62b704cbb18b26015",
+     "reference_sha256": "184a2e7c90dbe0fe604528822e96152868ebe5117439e60f2e6a361b9ed425e4"
+    },
+    {
+     "id": "RWC_P076",
+     "before_bass": [0, 0, 0],
+     "before_drums": [0, 0, 131],
+     "dsp_fixed_bass": [0, 0, 0],
+     "dsp_fixed_drums": [0, 0, 131],
+     "expert_bass": [0, 0, 0],
+     "expert_drums": [0, 0, 0],
+     "ymt3_bass": [0, 0, 0],
+     "ymt3_drums": [0, 0, 35],
+     "device": "cuda",
+     "seconds": 19.7,
+     "clip_sha256": "7389949d69381676a4b70dcaa137da3fe8b6f0c029f732bbe8b97dfae4fa9ad3",
+     "reference_sha256": "7b122ce2669ac44d10abac04c717c599528e3d0da80da4d162289896a0ef7eff"
+    },
+    {
+     "id": "RWC_P080",
+     "before_bass": [0, 0, 0],
+     "before_drums": [0, 0, 138],
+     "dsp_fixed_bass": [0, 0, 0],
+     "dsp_fixed_drums": [0, 0, 138],
+     "expert_bass": [0, 0, 0],
+     "expert_drums": [0, 0, 0],
+     "ymt3_bass": [0, 0, 0],
+     "ymt3_drums": [0, 0, 8],
+     "device": "cuda",
+     "seconds": 20.4,
+     "clip_sha256": "44e58e944edca56bbdb851eb666ea590f7bc0c48030eaa0cae33a8f9d264891e",
+     "reference_sha256": "917e4e6d7e42a3eeee497a0bd4dc77b94dcab4e854009cd86b780dcb64bcf7c3"
+    },
+    {
+     "id": "RWC_P084",
+     "before_bass": [2, 204, 173],
+     "before_drums": [108, 361, 115],
+     "dsp_fixed_bass": [169, 204, 173],
+     "dsp_fixed_drums": [108, 361, 115],
+     "expert_bass": [201, 204, 202],
+     "expert_drums": [330, 361, 371],
+     "ymt3_bass": [74, 204, 99],
+     "ymt3_drums": [321, 361, 383],
+     "device": "cuda",
+     "seconds": 21.7,
+     "clip_sha256": "f37f0afd3dd08ea9045793c33a68572702d707ffadbcd51b5f49b0adf7a8185b",
+     "reference_sha256": "581555db9d6d8b5da7547133baaede5f6fb16b1c35af540c3367350b535601d3"
+    },
+    {
+     "id": "RWC_P088",
+     "before_bass": [0, 75, 90],
+     "before_drums": [132, 308, 166],
+     "dsp_fixed_bass": [50, 75, 90],
+     "dsp_fixed_drums": [132, 308, 166],
+     "expert_bass": [56, 75, 88],
+     "expert_drums": [288, 308, 403],
+     "ymt3_bass": [29, 75, 54],
+     "ymt3_drums": [242, 308, 459],
+     "device": "cuda",
+     "seconds": 20.3,
+     "clip_sha256": "63981c8cd57802bc039ab76696ccf5a4cf1bf63d90b60b89178c8d88861cb1b6",
+     "reference_sha256": "88d94ec464eec75ff4183c5f7fcbf752e01698c99525c14adecaa8583e840e31"
+    },
+    {
+     "id": "RWC_P092",
+     "before_bass": [0, 200, 44],
+     "before_drums": [266, 557, 349],
+     "dsp_fixed_bass": [0, 200, 44],
+     "dsp_fixed_drums": [266, 557, 349],
+     "expert_bass": [0, 200, 175],
+     "expert_drums": [517, 557, 530],
+     "ymt3_bass": [0, 200, 37],
+     "ymt3_drums": [388, 557, 773],
+     "device": "cuda",
+     "seconds": 20.4,
+     "clip_sha256": "0bd594654055d8108a21c622caae2008b1820c13cc90f2cb0b7420eaab81c079",
+     "reference_sha256": "938cb2d6c9e00a2f2f35d3f76c8b248010b24c3f2ca161dc16e041a19274b149"
+    },
+    {
+     "id": "RWC_P096",
+     "before_bass": [10, 222, 56],
+     "before_drums": [262, 513, 442],
+     "dsp_fixed_bass": [50, 222, 56],
+     "dsp_fixed_drums": [262, 513, 442],
+     "expert_bass": [143, 222, 200],
+     "expert_drums": [403, 513, 577],
+     "ymt3_bass": [25, 222, 32],
+     "ymt3_drums": [364, 513, 527],
+     "device": "cuda",
+     "seconds": 21.6,
+     "clip_sha256": "bcb3c307cc48bc4c36500b7d25211f7573ca3ef30bdb201b612e38d8e9bbcdfa",
+     "reference_sha256": "fa8e705ea632b2d55c61f7aab4346425704d9597748e470b016f6da11295d7aa"
+    },
+    {
+     "id": "RWC_P100",
+     "before_bass": [1, 87, 66],
+     "before_drums": [0, 0, 69],
+     "dsp_fixed_bass": [39, 87, 66],
+     "dsp_fixed_drums": [0, 0, 69],
+     "expert_bass": [61, 87, 86],
+     "expert_drums": [0, 0, 25],
+     "device": "cuda",
+     "seconds": 19.8,
+     "clip_sha256": "772c018091f07e920ce80029718ed8dcf9fae03173a1be6b9fe35ae5ad74bbe2",
+     "reference_sha256": "d322a5291a138e482639fde4c22ad21d104d222f2912b50652be81ae38e36062"
+    }
+   ],
+   "per_song_columns": "[true positives, reference notes, predicted notes]"
+  },
+  "RWC-G (Genre)": {
+   "songs": 24,
+   "scores": {
+    "before/bass": {
+     "tp": 83,
+     "ref": 3203,
+     "pred": 1751,
+     "p": 0.0474,
+     "r": 0.0259,
+     "f": 0.0335
+    },
+    "before/bass_off": {
+     "tp": 45,
+     "ref": 3203,
+     "pred": 1751,
+     "p": 0.0257,
+     "r": 0.014,
+     "f": 0.0182
+    },
+    "before/bass_pc": {
+     "tp": 96,
+     "ref": 3203,
+     "pred": 1751,
+     "p": 0.0548,
+     "r": 0.03,
+     "f": 0.0388
+    },
+    "before/drums": {
+     "tp": 2672,
+     "ref": 7124,
+     "pred": 3696,
+     "p": 0.7229,
+     "r": 0.3751,
+     "f": 0.4939
+    },
+    "before/d_kick": {
+     "tp": 1325,
+     "ref": 1680,
+     "pred": 1651,
+     "p": 0.8025,
+     "r": 0.7887,
+     "f": 0.7956
+    },
+    "before/d_snare": {
+     "tp": 1004,
+     "ref": 1316,
+     "pred": 1536,
+     "p": 0.6536,
+     "r": 0.7629,
+     "f": 0.7041
+    },
+    "before/d_hihat": {
+     "tp": 343,
+     "ref": 3422,
+     "pred": 509,
+     "p": 0.6739,
+     "r": 0.1002,
+     "f": 0.1745
+    },
+    "before/d_tom": {
+     "tp": 0,
+     "ref": 170,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "before/d_cymbal": {
+     "tp": 0,
+     "ref": 536,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "dsp_fixed/bass": {
+     "tp": 1164,
+     "ref": 3203,
+     "pred": 1751,
+     "p": 0.6648,
+     "r": 0.3634,
+     "f": 0.4699
+    },
+    "dsp_fixed/bass_off": {
+     "tp": 829,
+     "ref": 3203,
+     "pred": 1751,
+     "p": 0.4734,
+     "r": 0.2588,
+     "f": 0.3347
+    },
+    "dsp_fixed/bass_pc": {
+     "tp": 1224,
+     "ref": 3203,
+     "pred": 1751,
+     "p": 0.699,
+     "r": 0.3821,
+     "f": 0.4941
+    },
+    "dsp_fixed/drums": {
+     "tp": 2672,
+     "ref": 7124,
+     "pred": 3696,
+     "p": 0.7229,
+     "r": 0.3751,
+     "f": 0.4939
+    },
+    "dsp_fixed/d_kick": {
+     "tp": 1325,
+     "ref": 1680,
+     "pred": 1651,
+     "p": 0.8025,
+     "r": 0.7887,
+     "f": 0.7956
+    },
+    "dsp_fixed/d_snare": {
+     "tp": 1004,
+     "ref": 1316,
+     "pred": 1536,
+     "p": 0.6536,
+     "r": 0.7629,
+     "f": 0.7041
+    },
+    "dsp_fixed/d_hihat": {
+     "tp": 343,
+     "ref": 3422,
+     "pred": 509,
+     "p": 0.6739,
+     "r": 0.1002,
+     "f": 0.1745
+    },
+    "dsp_fixed/d_tom": {
+     "tp": 0,
+     "ref": 170,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "dsp_fixed/d_cymbal": {
+     "tp": 0,
+     "ref": 536,
+     "pred": 0,
+     "p": 0,
+     "r": 0.0,
+     "f": 0.0
+    },
+    "expert/bass": {
+     "tp": 1954,
+     "ref": 3203,
+     "pred": 2668,
+     "p": 0.7324,
+     "r": 0.6101,
+     "f": 0.6656
+    },
+    "expert/bass_off": {
+     "tp": 1203,
+     "ref": 3203,
+     "pred": 2668,
+     "p": 0.4509,
+     "r": 0.3756,
+     "f": 0.4098
+    },
+    "expert/bass_pc": {
+     "tp": 2104,
+     "ref": 3203,
+     "pred": 2668,
+     "p": 0.7886,
+     "r": 0.6569,
+     "f": 0.7167
+    },
+    "expert/drums": {
+     "tp": 5557,
+     "ref": 7124,
+     "pred": 6899,
+     "p": 0.8055,
+     "r": 0.78,
+     "f": 0.7926
+    },
+    "expert/d_kick": {
+     "tp": 1387,
+     "ref": 1680,
+     "pred": 1672,
+     "p": 0.8295,
+     "r": 0.8256,
+     "f": 0.8276
+    },
+    "expert/d_snare": {
+     "tp": 1073,
+     "ref": 1316,
+     "pred": 1569,
+     "p": 0.6839,
+     "r": 0.8153,
+     "f": 0.7438
+    },
+    "expert/d_hihat": {
+     "tp": 2680,
+     "ref": 3422,
+     "pred": 3061,
+     "p": 0.8755,
+     "r": 0.7832,
+     "f": 0.8268
+    },
+    "expert/d_tom": {
+     "tp": 117,
+     "ref": 170,
+     "pred": 183,
+     "p": 0.6393,
+     "r": 0.6882,
+     "f": 0.6629
+    },
+    "expert/d_cymbal": {
+     "tp": 300,
+     "ref": 536,
+     "pred": 414,
+     "p": 0.7246,
+     "r": 0.5597,
+     "f": 0.6316
+    }
+   },
+   "paired": {
+    "bass": {
+     "songs": 24,
+     "mean_gain": 0.68,
+     "ci95": [0.5839, 0.7626],
+     "better": 24,
+     "worse": 0
+    },
+    "drums": {
+     "songs": 24,
+     "mean_gain": 0.3031,
+     "ci95": [0.2552, 0.354],
+     "better": 24,
+     "worse": 0
+    }
+   },
+   "velocity_mae": {
+    "estimated": 15.17,
+    "fixed_80": 19.21
+   },
+   "per_song": [
+    {
+     "id": "RWC_G001",
+     "before_bass": [6, 139, 100],
+     "before_drums": [103, 255, 107],
+     "dsp_fixed_bass": [84, 139, 100],
+     "dsp_fixed_drums": [103, 255, 107],
+     "expert_bass": [117, 139, 137],
+     "expert_drums": [229, 255, 250],
+     "device": "cpu",
+     "seconds": 91.7,
+     "clip_sha256": "1e057a9387d7db95a07687e399c9bfbbc72aaed1cde9874c57b0460a8b9957ee",
+     "reference_sha256": "384b37714f9321ff417bb2a3f1024353ad640be1514ff4a542a5a51bd37f84e0"
+    },
+    {
+     "id": "RWC_G002",
+     "before_bass": [1, 66, 91],
+     "before_drums": [46, 115, 53],
+     "dsp_fixed_bass": [54, 66, 91],
+     "dsp_fixed_drums": [46, 115, 53],
+     "expert_bass": [55, 66, 77],
+     "expert_drums": [101, 115, 118],
+     "device": "cpu",
+     "seconds": 84.1,
+     "clip_sha256": "bafd97c7a6c722c0c831a7257e9173d1fe99442f3cb1a720ab755afa32aa5d6e",
+     "reference_sha256": "74c2b4386a815bfa622b1bdbc0fbe41ddc9b74a506361184a6ef1ce9c0d8b6dd"
+    },
+    {
+     "id": "RWC_G003",
+     "before_bass": [2, 201, 83],
+     "before_drums": [149, 378, 154],
+     "dsp_fixed_bass": [57, 201, 83],
+     "dsp_fixed_drums": [149, 378, 154],
+     "expert_bass": [129, 201, 164],
+     "expert_drums": [311, 378, 351],
+     "device": "cpu",
+     "seconds": 87.1,
+     "clip_sha256": "508e76fd0a837e8c2887ef246850d4523061bac9ce795a28478f2cbd2c4e522f",
+     "reference_sha256": "ace374703e53f630745c8e5b9af0c84165e3a70fe2a7cddf596c3527bfafc780"
+    },
+    {
+     "id": "RWC_G004",
+     "before_bass": [0, 33, 2],
+     "before_drums": [29, 43, 33],
+     "dsp_fixed_bass": [0, 33, 2],
+     "dsp_fixed_drums": [29, 43, 33],
+     "expert_bass": [23, 33, 29],
+     "expert_drums": [39, 43, 48],
+     "device": "cpu",
+     "seconds": 92.7,
+     "clip_sha256": "8bc3cc177ffa39512354ba5dc38cafba5f4a361803fbbe22ce105d1a0e4b59c0",
+     "reference_sha256": "273f95cc8029e7a4c15eed9bcc7dad2077a0186ff32b503469d5bc8073323ce5"
+    },
+    {
+     "id": "RWC_G005",
+     "before_bass": [0, 45, 55],
+     "before_drums": [33, 126, 38],
+     "dsp_fixed_bass": [36, 45, 55],
+     "dsp_fixed_drums": [33, 126, 38],
+     "expert_bass": [39, 45, 48],
+     "expert_drums": [93, 126, 97],
+     "device": "cpu",
+     "seconds": 92.6,
+     "clip_sha256": "99c36315c02eb1e454c27dd58c980bf93b0c4ddc62f4e7c8349e294b4d9a0ca3",
+     "reference_sha256": "89f2020fff405e3f9b86c4100b03c4d4f8f6f2fa4a70cc2559ef6123105f5be9"
+    },
+    {
+     "id": "RWC_G006",
+     "before_bass": [0, 57, 77],
+     "before_drums": [199, 359, 247],
+     "dsp_fixed_bass": [49, 57, 77],
+     "dsp_fixed_drums": [199, 359, 247],
+     "expert_bass": [56, 57, 64],
+     "expert_drums": [239, 359, 247],
+     "device": "cpu",
+     "seconds": 92.7,
+     "clip_sha256": "78dac803ca5c51a6d4cd9c7c0f180d556726602c7eff4de43ba64efc07d04758",
+     "reference_sha256": "3217221e8db3cfe3b5b21314e5ae899c0e9b2cffc854d77f336601776e82afc6"
+    },
+    {
+     "id": "RWC_G007",
+     "before_bass": [0, 150, 115],
+     "before_drums": [99, 285, 132],
+     "dsp_fixed_bass": [76, 150, 115],
+     "dsp_fixed_drums": [99, 285, 132],
+     "expert_bass": [136, 150, 151],
+     "expert_drums": [249, 285, 300],
+     "device": "cpu",
+     "seconds": 84.6,
+     "clip_sha256": "9ad32b01c1e22c8bc6fda449679c6bd88d4fe5c3ad5ef931c42baaa02fd4d49c",
+     "reference_sha256": "0a0d59005fcee9779f86213005f207539b50c78c8d0d88fecca1b0e43a27b63a"
+    },
+    {
+     "id": "RWC_G008",
+     "before_bass": [7, 131, 126],
+     "before_drums": [105, 247, 144],
+     "dsp_fixed_bass": [97, 131, 126],
+     "dsp_fixed_drums": [105, 247, 144],
+     "expert_bass": [120, 131, 131],
+     "expert_drums": [200, 247, 246],
+     "device": "cpu",
+     "seconds": 84.7,
+     "clip_sha256": "02ac75376d476aca7e432b5365ca7e6dad27ae88f278a1b3f2896f83ad77b7ce",
+     "reference_sha256": "8d28c4694b29771e08d0cdeb7c61e7939455ceff751cecb4185d4aca07d41fff"
+    },
+    {
+     "id": "RWC_G009",
+     "before_bass": [0, 263, 49],
+     "before_drums": [162, 360, 270],
+     "dsp_fixed_bass": [0, 263, 49],
+     "dsp_fixed_drums": [162, 360, 270],
+     "expert_bass": [1, 263, 178],
+     "expert_drums": [298, 360, 365],
+     "device": "cpu",
+     "seconds": 83.6,
+     "clip_sha256": "3414b6a2256a528ba23afe61e19f39d94dff91b22c52784dfb119034eef4640e",
+     "reference_sha256": "5cce4ab88d61251d6359fdc83636d0a2eaf0cd53d0f275d595f3454fe999225d"
+    },
+    {
+     "id": "RWC_G010",
+     "before_bass": [0, 248, 145],
+     "before_drums": [235, 428, 271],
+     "dsp_fixed_bass": [145, 248, 145],
+     "dsp_fixed_drums": [235, 428, 271],
+     "expert_bass": [183, 248, 192],
+     "expert_drums": [369, 428, 467],
+     "device": "cpu",
+     "seconds": 83.6,
+     "clip_sha256": "adee014747f7f356b326a8593f7daa935c4c065194ce71f0af14360032d17eab",
+     "reference_sha256": "e85031bf2112cd0dc67d0a44934c1864ef2168032bf7e80f363249724890b10f"
+    },
+    {
+     "id": "RWC_G011",
+     "before_bass": [7, 149, 89],
+     "before_drums": [153, 275, 253],
+     "dsp_fixed_bass": [64, 149, 89],
+     "dsp_fixed_drums": [153, 275, 253],
+     "expert_bass": [93, 149, 126],
+     "expert_drums": [253, 275, 284],
+     "device": "cpu",
+     "seconds": 83.1,
+     "clip_sha256": "6a697c1800e801721e723fd32f54f4ed9d672e21edc300b92ecebaa9b2322cd2",
+     "reference_sha256": "802270ccf459f4c8dd119f88f55d06b6b0d1f48123ade27c76da09569a58f8d3"
+    },
+    {
+     "id": "RWC_G012",
+     "before_bass": [3, 183, 86],
+     "before_drums": [192, 344, 326],
+     "dsp_fixed_bass": [61, 183, 86],
+     "dsp_fixed_drums": [192, 344, 326],
+     "expert_bass": [134, 183, 157],
+     "expert_drums": [296, 344, 358],
+     "device": "cpu",
+     "seconds": 84.2,
+     "clip_sha256": "d8bead3d05c221d91ed6a62f8bb83d8f8baa080f449774cd3f197eb37418be28",
+     "reference_sha256": "c1a4c932297aca87ec77f5e0fd3e46874341fb4c4fde55b04b686a81eb141ff1"
+    },
+    {
+     "id": "RWC_G022",
+     "before_bass": [0, 160, 58],
+     "before_drums": [41, 213, 144],
+     "dsp_fixed_bass": [45, 160, 58],
+     "dsp_fixed_drums": [41, 213, 144],
+     "expert_bass": [142, 160, 148],
+     "expert_drums": [205, 213, 345],
+     "device": "cpu",
+     "seconds": 82.6,
+     "clip_sha256": "b124d74e78a944e8cd10813d22c31df8466c8b831c76930d3c23a226b800725e",
+     "reference_sha256": "cd48902bf212807fd527e38e53cc170f0bd0509c40acb509cfb95e39e0bf6640"
+    },
+    {
+     "id": "RWC_G023",
+     "before_bass": [2, 273, 33],
+     "before_drums": [95, 357, 136],
+     "dsp_fixed_bass": [8, 273, 33],
+     "dsp_fixed_drums": [95, 357, 136],
+     "expert_bass": [21, 273, 107],
+     "expert_drums": [277, 357, 380],
+     "device": "cpu",
+     "seconds": 84.1,
+     "clip_sha256": "b1ba63c54470d19c8688f131b98278f6834a90f39bfae85efea012e08b51f796",
+     "reference_sha256": "94f1cc652a604905b68c3d6791749923edfdaed3f936527807c906114b6ea8d2"
+    },
+    {
+     "id": "RWC_G024",
+     "before_bass": [1, 109, 88],
+     "before_drums": [105, 366, 180],
+     "dsp_fixed_bass": [48, 109, 88],
+     "dsp_fixed_drums": [105, 366, 180],
+     "expert_bass": [80, 109, 115],
+     "expert_drums": [238, 366, 383],
+     "device": "cpu",
+     "seconds": 81.6,
+     "clip_sha256": "7648e1cd30fbfca5cc4efe8de2a338f69b0bf1e7660946b03eb33b2784aae8eb",
+     "reference_sha256": "418ee699c7cacc2d473566d4b7f810b50255f532b52f7b52a8bdfd285f87c21e"
+    },
+    {
+     "id": "RWC_G025",
+     "before_bass": [2, 169, 33],
+     "before_drums": [147, 471, 168],
+     "dsp_fixed_bass": [21, 169, 33],
+     "dsp_fixed_drums": [147, 471, 168],
+     "expert_bass": [67, 169, 99],
+     "expert_drums": [342, 471, 386],
+     "device": "cpu",
+     "seconds": 88.2,
+     "clip_sha256": "1fa063deeecdf3f7b0d61bd2a48a5bc06dc25b1fece859cee76f07eece054668",
+     "reference_sha256": "b76b35496db3700c9ee015be2611b6f9f71d282e1467be7088aef70b9dea337a"
+    },
+    {
+     "id": "RWC_G026",
+     "before_bass": [4, 192, 59],
+     "before_drums": [131, 509, 159],
+     "dsp_fixed_bass": [31, 192, 59],
+     "dsp_fixed_drums": [131, 509, 159],
+     "expert_bass": [112, 192, 146],
+     "expert_drums": [340, 509, 382],
+     "device": "cpu",
+     "seconds": 83.6,
+     "clip_sha256": "6b691aff88e6d364c576a9ae71e686bbef1d5694ea6b5cd2e58a48271decd7f4",
+     "reference_sha256": "afdff2bf2d432c14de9adccd8b91f39a0ac80787de5b539dcd4fa59d7dbe4ab3"
+    },
+    {
+     "id": "RWC_G027",
+     "before_bass": [0, 10, 27],
+     "before_drums": [113, 499, 168],
+     "dsp_fixed_bass": [6, 10, 27],
+     "dsp_fixed_drums": [113, 499, 168],
+     "expert_bass": [7, 10, 8],
+     "expert_drums": [290, 499, 304],
+     "device": "cpu",
+     "seconds": 83.6,
+     "clip_sha256": "19a763cd1fa38cbc9799a8c6adc54644e8b5b16400cb7cf6d6afa3b0b292fbb1",
+     "reference_sha256": "de936c6b6c220c49fbf0bbc615b25a2e1b1cb0cf0a63dff9d153c7daa9846c6a"
+    },
+    {
+     "id": "RWC_G034",
+     "before_bass": [29, 129, 122],
+     "before_drums": [66, 302, 92],
+     "dsp_fixed_bass": [79, 129, 122],
+     "dsp_fixed_drums": [66, 302, 92],
+     "expert_bass": [89, 129, 130],
+     "expert_drums": [217, 302, 323],
+     "device": "cpu",
+     "seconds": 90.6,
+     "clip_sha256": "1b15ecb9d598de8763d22fc6b4d458c2d00189a726dabeec280b7e8e54ff3116",
+     "reference_sha256": "fc409477ab681d1a19ff5a0ec0160015061b7603d2412a3fd865807ad8ed9ff0"
+    },
+    {
+     "id": "RWC_G035",
+     "before_bass": [1, 139, 21],
+     "before_drums": [113, 330, 152],
+     "dsp_fixed_bass": [3, 139, 21],
+     "dsp_fixed_drums": [113, 330, 152],
+     "expert_bass": [70, 139, 90],
+     "expert_drums": [245, 330, 384],
+     "device": "cpu",
+     "seconds": 90.1,
+     "clip_sha256": "afc831030bc94c5363fafb8f5d9b090cff66dd86eeee14bf24173eac3d836a45",
+     "reference_sha256": "92b223be4fff69b31e44b6f255cec9eb20a2265e94c9c83d02340f5a706eab3d"
+    },
+    {
+     "id": "RWC_G036",
+     "before_bass": [0, 50, 67],
+     "before_drums": [41, 248, 74],
+     "dsp_fixed_bass": [34, 50, 67],
+     "dsp_fixed_drums": [41, 248, 74],
+     "expert_bass": [39, 50, 66],
+     "expert_drums": [236, 248, 276],
+     "device": "cuda",
+     "seconds": 20.3,
+     "clip_sha256": "a27eed11d5ec7d92cb57d41321bb6b44ed3c46dd0ed83acf40508a903d86fc17",
+     "reference_sha256": "089242f312b5c04b2cebd6180eb46969ce0db66bde0e607e2cd966ab71cd92d0"
+    },
+    {
+     "id": "RWC_G043",
+     "before_bass": [18, 144, 101],
+     "before_drums": [134, 309, 167],
+     "dsp_fixed_bass": [71, 144, 101],
+     "dsp_fixed_drums": [134, 309, 167],
+     "expert_bass": [116, 144, 145],
+     "expert_drums": [237, 309, 287],
+     "device": "cuda",
+     "seconds": 20.3,
+     "clip_sha256": "e0c233eeb3fbb70a421c2151feb67b35074d5f3b61ab204fa3aa6939c6b1b514",
+     "reference_sha256": "756d865c3029f94a889bb05159f3437fdd44d7362ac71256a56dd5aa08de8627"
+    },
+    {
+     "id": "RWC_G044",
+     "before_bass": [0, 95, 71],
+     "before_drums": [140, 185, 148],
+     "dsp_fixed_bass": [52, 95, 71],
+     "dsp_fixed_drums": [140, 185, 148],
+     "expert_bass": [66, 95, 96],
+     "expert_drums": [183, 185, 192],
+     "device": "cuda",
+     "seconds": 21.6,
+     "clip_sha256": "f3b5c532006a8ac7b633a027a8ab658b8eafa0eac227f6ec5c610d318131fc85",
+     "reference_sha256": "d533f4aef9ec2062039d1bfd9073069a956281455d748fa65789f98184101015"
+    },
+    {
+     "id": "RWC_G045",
+     "before_bass": [0, 68, 53],
+     "before_drums": [41, 120, 80],
+     "dsp_fixed_bass": [43, 68, 53],
+     "dsp_fixed_drums": [41, 120, 80],
+     "expert_bass": [59, 68, 64],
+     "expert_drums": [70, 120, 126],
+     "device": "cuda",
+     "seconds": 21.5,
+     "clip_sha256": "0db83caf00dd754359cbec888b89882d0813927cda6b9632461e2b1b7901ea12",
+     "reference_sha256": "6bbf721cfd60bffd5bc0ce59f23eae07b0c64e043aaf37bbc41151b99efcaaf5"
+    }
+   ],
+   "per_song_columns": "[true positives, reference notes, predicted notes]"
+  }
+ }
+}

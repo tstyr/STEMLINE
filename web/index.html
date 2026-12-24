@@ -59,9 +59,9 @@
         <div id="remoteNotice" class="banner" hidden><p id="remoteDestination"></p><label class="consent"><input id="remoteConsent" type="checkbox">この解析の音声・入力歌詞を外部へ送信し、サービスの料金が発生することを確認しました</label></div>
         <label class="method-field">採譜方法
           <select id="analysisMode">
-            <option value="separated">楽器別に分離して採譜</option>
-            <option value="direct">原曲を直接採譜</option>
-            <option value="compare">分離と原曲を比較</option>
+            <option value="compare">高精度：分離と原曲の両方で採譜して統合</option>
+            <option value="separated">標準：楽器別に分離して採譜</option>
+            <option value="direct">高速：原曲を直接採譜</option>
           </select>
         </label>
         <div class="clip-settings"><label>モデル<select id="model"><option value="small">small</option><option value="medium">medium</option><option value="large">large（GPU・利用許可が必要）</option></select></label><label>処理デバイス<select id="device"><option value="auto">自動</option><option value="cpu">CPU</option><option value="cuda">GPU / ROCm・CUDA</option></select></label></div>

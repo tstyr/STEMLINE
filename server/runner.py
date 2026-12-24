@@ -48,7 +48,7 @@ def run(job_dir, options, emit):
         device = options["device"]
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("GPUを利用できません。診断を確認してください")
-    if do_midi and device == "cpu" and options["model"] == "large":
+    if do_midi and device == "cpu" and options["model"] == "large" and options.get("experts") != "only":
         raise RuntimeError("largeのCPU実行は無効です")
     cache = Cache(job_dir, options.get("use_cache", True))
     result = read_midi_checkpoint(job_dir, options)
@@ -75,6 +75,7 @@ def run(job_dir, options, emit):
                        "requested_chunk_seconds": options.get("chunk_seconds", 0)}
     result["warnings"] = (["区間再開モードは5秒の重複を設けますが、境界をまたぐ長い音の精度は別途確認が必要です。"]
                           if resource_plan["effective_chunk_seconds"] else [])
+    result["warnings"] += [e["message"] for e in result.get("recovery_events", []) if e.get("kind") == "expert_failed"]
     record_resources("完了")
     result["resources"] = resource_report
     temporary = job_dir/"result.tmp"
@@ -163,11 +164,14 @@ def process_audio(job_dir, options, device, cache, resource_plan, record_resourc
         model_file = weights.stat()
         settings["local_weights"] = {"size": model_file.st_size, "modified_ns": model_file.st_mtime_ns}
     chosen = options["instruments"]
+    expert_mode = options.get("experts", "auto")
+    experts_only = expert_mode == "only"
     if do_midi:
         candidates = {}
         if need_stems:
             separated = []
-            targets = [(stem, [n for n in groups[stem] if not chosen or n in chosen]) for stem in stems if stem in groups]
+            targets = [(stem, [n for n in groups[stem] if not chosen or n in chosen]) for stem in stems
+                       if stem in groups and not experts_only]
             targets = [(stem, instruments) for stem, instruments in targets
                        if instruments and not activity.get(stem, {}).get("silent", False)]
             for i, (stem, instruments) in enumerate(targets):
@@ -182,20 +186,38 @@ def process_audio(job_dir, options, device, cache, resource_plan, record_resourc
                 separated.extend(n for n in notes if n["instrument"] in instruments)
                 record_resources(stem+"採譜後")
             separated.sort(key=lambda n: (n["start"], n["instrument"], n["pitch"]))
-            candidates["separated"] = {"label": "音源分離後に採譜", "notes": separated}
-            if options.get("specialists"):
+            if not experts_only:
+                candidates["separated"] = {"label": "音源分離後に採譜", "notes": separated}
+            if options.get("specialists") and not experts_only:
                 piano = [n for n in ("acoustic_piano", "electric_piano") if not chosen or n in chosen]
                 if piano and not activity.get("piano" if "piano" in stems else "other", {}).get("silent", False):
                     focused = transcribe_cached(load_model, job_dir/("stem_piano.wav" if "piano" in stems else "stem_other.wav"), piano,
                         "鍵盤の楽器指定採譜", cache, settings, emit, .50, .54, reset_model=reset_model)
                     candidates["piano_focused"] = {"label": "鍵盤指定（実験的）", "notes": focused}
-        if mode in {"direct", "compare"}:
+        if mode in {"direct", "compare"} and not experts_only:
             direct = transcribe_cached(load_model, job_dir/"audio.wav", chosen, "原曲の採譜", cache, settings, emit, .54, .67, reset_model=reset_model)
             candidates["direct"] = {"label": "原曲から直接採譜（比較用）", "notes": direct}
         model = None
         gc.collect()
         if device == "cuda":
             torch.cuda.empty_cache()
+        both = mode == "compare" and not experts_only
+        results = {}
+        if need_stems and expert_mode != "off":
+            from server import experts
+            results = experts.transcribe(job_dir, options, stems, cache, device, activity, emit, .67, .68, required=experts_only)
+            if experts_only and not results:
+                raise RuntimeError("指定した楽器に対応する専門モデルがありません。ベース・ドラムを含めるか、通常の採譜を選んでください")
+        if results or both:
+            from server.combine import combine
+            from server.experts import merge
+            base = candidates.get("separated", {"notes": []})["notes"]
+            if both:
+                base = combine(candidates["direct"]["notes"], base, (GUITAR, PIANO))
+            candidates["band"] = {"label": "楽器専門モデルのみ" if experts_only else
+                    "分離・原曲・専門モデルを統合" if both and results else "分離と原曲を統合" if both else "楽器専門モデルを統合",
+                "notes": merge(base, results), "experts": sorted(results)}
+            record_resources("専門モデル採譜後")
         if options.get("specialists"):
             from server.specialists import generate
             emit(progress=.68, stage="ボーカル・ベース・ドラムの専門処理を比較しています")
@@ -204,11 +226,12 @@ def process_audio(job_dir, options, device, cache, resource_plan, record_resourc
             from server.selection import select
             emit(progress=.72, stage="採譜候補の一致と音源支持を確認しています")
             candidates["auto"] = select(candidates, job_dir/"audio.wav",
-                                        baseline="separated" if "separated" in candidates else "direct",
+                                        baseline=next((n for n in ("band", "separated") if n in candidates), "direct"),
                                         stem_paths={instrument: job_dir/f"stem_{stem}.wav"
                                             for stem, instruments in groups.items() if stem in stems for instrument in instruments},
                                         cache=cache)
-    default = "auto" if "auto" in candidates else "separated" if do_midi and mode != "direct" else "direct"
+    default = ("auto" if "auto" in candidates else "band" if "band" in candidates and mode != "direct"
+               else "separated" if do_midi and mode != "direct" else "direct")
     return {"candidates": candidates, "default_candidate": default,
             "device": device, "model": options["model"] if do_midi else "none", "stems": stems or [],
             "separation": {**separation_config, "refine_other": bool(options.get("refine_other"))} if need_stems else None,

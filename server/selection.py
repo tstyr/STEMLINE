@@ -1,4 +1,6 @@
 """Auditable experimental candidate selection. Scores are heuristics, not probabilities."""
+from bisect import bisect_left
+
 import numpy as np
 
 
@@ -55,13 +57,14 @@ def select(candidates, audio_path, baseline="direct", stem_paths=None, cache=Non
             # Index by pitch to avoid quadratic comparisons on dense full songs.
             indexed = {}
             for n in others:
-                indexed.setdefault(n["pitch"], []).append(n["start"])
+                indexed.setdefault(n["pitch"], []).append((n["start"], id(n)))
             for pitch in indexed:
-                indexed[pitch] = np.asarray(sorted(indexed[pitch]))
+                indexed[pitch].sort()
             for n in notes:
-                times = indexed.get(n["pitch"], np.array([]))
-                i = int(np.searchsorted(times, n["start"]))
-                agreement.append(any(abs(float(t)-n["start"]) < .08 for t in times[max(0,i-1):i+1]))
+                near = indexed.get(n["pitch"], [])
+                near = near[bisect_left(near, (n["start"]-.08, 0)):bisect_left(near, (n["start"]+.08, 0))]
+                # The combined candidate reuses note objects of its sources: a copy is not a second opinion.
+                agreement.append(any(source != id(n) for _, source in near))
                 frame = min(cqt.shape[1]-1, max(0, round((n["start"] if is_drums else (n["start"]+n["end"])/2)*16000/256)))
                 pitch = ({35: 0, 36: 0, 38: 1, 40: 1, 42: 2, 44: 2, 46: 2}.get(n["pitch"], -1)
                          if is_drums else n["pitch"]-24)

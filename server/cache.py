@@ -19,6 +19,7 @@ STAGE_FILES = {
     "stems": ("separation.py", "resources.py"),
     "transcription": ("engine.py", "checkpoint.py", "activity.py", "resources.py"),
     "specialist": ("specialists.py", "activity.py"),
+    "expert": ("experts.py", "drum_model.py", "note_model.py", "resources.py"),
     "selection": ("selection.py",),
     "lyrics": ("lyrics.py",),
 }
@@ -35,6 +36,8 @@ def stage_family(stage):
         return "stems"
     if stage.startswith("specialist-"):
         return "specialist"
+    if stage.startswith("expert-"):
+        return "expert"
     if stage.startswith("selection"):
         return "selection"
     if stage == "lyrics":
