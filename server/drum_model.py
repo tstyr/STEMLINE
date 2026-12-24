@@ -1,9 +1,11 @@
 """Frame-wise drum transcription with the published ADTOF Frame-RNN weights.
 
-Independent PyTorch implementation of the network described in
-Zehren et al., "High-Quality and Reproducible Automatic Drum Transcription from
-Crowdsourced Data" (Signals 2023).  The weights are not part of STEMLINE: they are
-downloaded from the authors' repository under CC BY-NC-SA 4.0 (non-commercial).
+Network of Zehren et al., "High-Quality and Reproducible Automatic Drum Transcription
+from Crowdsourced Data" (Signals 2023).  The architecture, thresholds and peak picking
+follow the paper and the authors' repository (github.com/MZehren/ADTOF, CC BY-NC-SA 4.0);
+the PyTorch port github.com/xavriley/ADTOF-pytorch was consulted and used to check the
+output.  The code here was written for STEMLINE.  The weights are not part of STEMLINE:
+they are downloaded from the authors' repository under CC BY-NC-SA 4.0 (non-commercial).
 """
 import numpy as np
 

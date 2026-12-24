@@ -348,3 +348,30 @@ def test_dsp_bass_starts_with_the_attack(tmp_path):
     assert [n["pitch"] for n in notes] == [33, 36, 40]
     assert all(abs(n["start"]-start) < .08 for n, start in zip(notes, times)), [n["start"] for n in notes]
     assert all(a["end"] <= b["start"] for a, b in zip(notes, notes[1:]))
+
+
+def test_rwc_reference_finds_bass_and_drum_tracks(tmp_path):
+    import mido
+    from evaluation import rwc_band
+    midi = mido.MidiFile(ticks_per_beat=480)
+    midi.tracks.append(mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=1000000), mido.MetaMessage("set_tempo", tempo=500000, time=480*30)]))
+
+    def track(name, program, pitch, channel, start):
+        midi.tracks.append(mido.MidiTrack([
+            mido.MetaMessage("track_name", name=name), mido.Message("program_change", program=program, channel=channel),
+            mido.Message("note_on", note=pitch, velocity=90, channel=channel, time=start),
+            mido.Message("note_off", note=pitch, channel=channel, time=480)]))
+    after = 480*30+960                     # one second after the window opens, at the new tempo
+    track("BASS", 33, 40, 0, after)
+    track("BASS", 33, 40, 1, after+10)     # doubled part: one audible note
+    track("LEAD", 38, 72, 2, after)        # bass program, melody range
+    track("DRUM LOOP", 48, 36, 3, after)   # drums outside channel 10
+    track("VOCAL", 33, 45, 4, after)
+    track("BASS", 33, 41, 5, 480)          # before the window
+    midi.save(tmp_path/"a.mid")
+    notes = rwc_band.reference(tmp_path/"a.mid", vocal_tracks={5})
+    assert [(n["instrument"], n["pitch"]) for n in notes] == [("bass", 40), ("kick", 60)]
+    assert all(n["start"] == pytest.approx(1) for n in notes) and notes[0]["end"] == pytest.approx(1.51, abs=.01)
+    predicted = [dict(instrument="acoustic_bass", pitch=40, start=1.03, end=1.5, velocity=80), dict(instrument="drums", pitch=35, start=1.2, end=1.3, velocity=80)]
+    counted = rwc_band.counts(notes, rwc_band.prepare(predicted))
+    assert counted["bass"] == counted["bass_offset"] == (1, 1, 1) and counted["drums"] == (0, 1, 1)

@@ -48,7 +48,7 @@
 
 - 数値は全曲の音符を合算したF1です。発音の許容差は50ミリ秒、ベースは音高の一致も必要です。
 - 従来の標準はMuScriptorによる採譜です。この49曲では実行できていないため、上の差を「標準設定からの改善幅」とは読まないでください。標準との比較は結果2です。
-- ベースの2曲（RWC_P092、RWC_G009）は、ほとんどの音が正解よりちょうど1オクターブ低く、不正解に数えています。出力した高さの基音と奇数倍音は分離音で実際に鳴っていたため、正解MIDIが1オクターブ高く書かれている可能性が高いです。数値は修正していません。
+- ベースの2曲（RWC_P092、RWC_G009）は、ほとんどの音が正解よりちょうど1オクターブ低く、不正解に数えています。P092は出力した高さの基音が分離音ではっきり鳴っており、正解MIDIが1オクターブ高く書かれている可能性が高いです。G009も同じ説明と矛盾しませんが、証拠は弱めです。数値は修正していません。
 
 ## 結果2：MuScriptorの測定値がある6区間（全楽器）
 
@@ -110,13 +110,20 @@
 
 NVIDIAとAMD Radeonの両方で同じコードを使います。導入方法はREADMEを参照してください。
 
-- NVIDIA GTX 1070（8GB）：分離・ドラム・ベースの実推論を29曲で確認。45秒の音源で約20〜25秒（起動とモデル読み込みを含む）。GPUメモリが足りないときは専門モデルをCPUで実行します。
+- NVIDIA GTX 1070（8GB）：分離・ドラム・ベースの実推論を29曲で確認。45秒の音源で約20〜25秒、225秒の音源で約46秒（起動とモデル読み込みを含む）。GPUメモリが足りないときは専門モデルをCPUで実行します。
 - CPU（i7-6700、5スレッド）：同じ処理を20曲で確認し、約80〜95秒。
 - **Radeon RX 7600：実機での推論は未確認です。** ROCm版の導入、読み込み、CPU演算、GPUがない場合の停止までを確認しました。
 
+長い音源は60秒ごとに分けて処理します。3曲をつないだ225秒の音源で、つなぎ目の欠けや二重検出がなく、
+1曲ずつ処理した結果とほぼ同じ（ドラム・ベースの一致率 F1 0.96〜1.00）になることを確認しました。
+
+**未確認：** このPCではMuScriptorを動かせないため、MuScriptorを含む「標準」「高精度」の通し実行は、
+MuScriptorの部分を模擬した自動テストだけで確認しています。実モデルでの速度・GPUメモリ使用量も未測定です。
+「高精度」は原曲の採譜が1回増えるので、「標準」より時間がかかります。
+
 ## 残る課題
 
-- MuScriptor本体・largeモデル・公開Webサービスとの、新しい統合処理での実測比較。
+- MuScriptor本体・largeモデル・公開Webサービスとの、新しい統合処理での実測比較。30秒ごとの補完を全曲の長さで確かめることも含みます。
 - 歪んだギターの和音・重なったギター、シンセの音色判別、日本語ボーカル曲の楽器別の正解データ。
 - ドラムはハイハットの開閉、ライドとクラッシュ、タムの高低を区別しません。
 - ベースは単音として扱うので、和音奏法は1音になります。奏法の自動判定はありません。
@@ -132,7 +139,9 @@ NVIDIAとAMD Radeonの両方で同じコードを使います。導入方法はR
 | MulTTiPop | MIDIはCC BY 4.0、録音は元の権利者 | 評価のみ。再配布しない |
 
 商用利用する場合は、ドラムの専門モデルを導入しないでください（`python -m server.band_models` で一覧を表示します）。
-推論コードは論文と公開仕様を基にPyTorchで書き直したもので、TensorFlow等の追加導入は不要です。
+ADTOFは、コードを含むリポジトリ全体に同じライセンスが付いています。`server/drum_model.py` は、論文・ADTOFのリポジトリ・PyTorch移植版（xavriley/ADTOF-pytorch）を
+参照して新しく書いたもので、コードは転載していません。構造としきい値は公開値に従っています。
+`server/note_model.py` はKongらの参照実装（MIT）と同じ構造です。TensorFlow等の追加導入は不要です。
 
 論文：Zehren et al. (Signals 2023)、Kong et al. (IEEE/ACM TASLP 2021)、Riley & Dixon (FiloBass, ISMIR 2023)。
 
@@ -140,10 +149,16 @@ NVIDIAとAMD Radeonの両方で同じコードを使います。導入方法はR
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithBandModels
-uv run --frozen --extra test --extra evaluate python -m evaluation.pipeline evaluation/manifest.json --output .data/benchmarks/experts --engine-python .engine/Scripts/python.exe --model small --device auto --experts auto
+git show a13d239:server/specialists.py | Out-File -Encoding utf8 .data/specialists-before.py
+uv run --frozen --extra test --extra evaluate python -m evaluation.rwc_band --audio RWCの音源フォルダー --annotations rwc-annotationsのフォルダー --output .data/benchmarks/rwc --engine-python .engine/Scripts/python.exe --baseline-specialists .data/specialists-before.py
 ```
 
-`--experts off` で変更前の構成を測れます。49曲の曲別の値、使用した曲と区間、ファイルのハッシュは
-[benchmarks/band-experts-20261224.json](benchmarks/band-experts-20261224.json) にあります。
+これで結果1を再現できます（MuScriptorは不要）。音源は [RWC 2.0](https://zenodo.org/records/17177919)、正解は [rwc-annotations](https://github.com/rwc-music/rwc-annotations) から各自で取得してください。
+結果1を最初に採点したスクリプトとは別に書き直したもので、49曲の記録済みの出力を採点し直し、同じ値になることを確認しました（丸めによる音符1個以内の差）。
+
+自分の曲でMuScriptorを含めて測る場合は、[既存の評価手順](pipeline-optimization.md)に `--experts auto` または `--experts off` を加えます。
+
+曲別の値とファイルのハッシュは [benchmarks/band-experts-20261224.json](benchmarks/band-experts-20261224.json) にあります。
+採点した出力は、レビュー前に固定したコードのものです。レビューでの修正は統合処理が中心で、分離と採譜のモデル部分は変えていません。修正後のコードで2曲を再実行し、出力が完全に一致することを確認しました。
 
 ベースの2通りの平均、15ミリ秒の補正、検出のしきい値、ベロシティの係数は、RWC Popularの開発用75曲の一部だけで決めました。

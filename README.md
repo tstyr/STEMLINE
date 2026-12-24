@@ -122,7 +122,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1
 Radeonは対応するWindowsのビルドとAdrenalinドライバーが必要です。上の対応表で確認してから実行してください。
 両方のGPUがあるPCでは `-Backend AMD` のように指定できます。画面の「GPU / ROCm・CUDA」はどちらのGPUにも共通です。
 
-検証状況：NVIDIAはGTX 1070（8GB）の実機で確認済みです。Radeonは、RX 7600用パッケージの導入とPyTorchの読み込みまでを確認しました。
+検証状況：NVIDIAはGTX 1070（8GB）の実機で、導入・音源分離・ドラムとベースの専門モデルを確認しました。
+**MuScriptorによる採譜のGPU実行と「高精度」の通し実行は、モデルの利用許可がないPCだったため未確認です。** Radeonは、RX 7600用パッケージの導入とPyTorchの読み込みまでを確認しました。
 **RX 7600実機でのGPU推論は未確認です。** 失敗した場合は `Check-Gpu.py` が理由を表示します。
 
 ## ドラム・ベースの専門モデル
