@@ -309,7 +309,7 @@ fn differences(found: &Value, expected: &Value, tolerance: f64, place: &str, out
                     None => out.push(format!("{place}/{key}: missing")),
                 }
             }
-            out.extend(a.keys().filter(|k| !b.contains_key(*k)).map(|k| format!("{place}/{k}: unexpected")));
+            out.extend(a.iter().filter(|(k, _)| !b.contains_key(*k)).map(|(k, v)| format!("{place}/{k}: unexpected {v}")));
         }
         _ if found == expected => (),
         _ => {
