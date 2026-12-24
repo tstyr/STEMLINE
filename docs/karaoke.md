@@ -20,11 +20,11 @@ Windows のメイリオ、BIZ UD ゴシック、MS 明朝を利用します。Li
 
 ## 実機での確認範囲
 
-- 音源分離・歌詞・RMVPE は、NVIDIA と Radeon に共通の DirectML で動作します。
+- 音源分離・歌詞・RMVPE は、NVIDIA と Radeon に共通の DirectML で動かします。Rust 版での動作は GTX 1070 で確認しました。確認状況は[Rustへの移行](rust-port.md#gpuの確認状況)にまとめています。
 - 自動ふりがなは MeCab の辞書 IPADIC を使います。辞書は導入時に取得します。
 - YIN は CPU で動作します。安定区間間の短い振れとオクターブ化けを補正します。補正済みの同一ノートを音程バー、ガイド音声、MIDI に使用します。
 - Windows で RMVPE DirectML を追加するには、リポジトリで `.\scripts\Install-KaraokePitch.ps1` を実行します。モデル（約186MB）を取得し、ハッシュを確認します。導入後に詳細編集で「RMVPE」を選べます。使用する GPU は、他の処理と同じく環境変数 `STEMLINE_GPU` で選べます。[RMVPEモデル](https://huggingface.co/Scicom-intl/rmvpe-onnx)
-- RX 7600 で DirectML による音程推論と AMF による 1080p・60 fps の書き出しを確認しました。歌唱音程の正解アノテーションがある曲での比較は未実施です。
+- RX 7600 では、Python 版（v0.4）で DirectML による音程推論と AMF による 1080p・60 fps の書き出しを確認しました。歌唱音程の正解アノテーションがある曲での比較は未実施です。
 
 ## 歌詞の誤字とタイミングを直す
 

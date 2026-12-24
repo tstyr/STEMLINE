@@ -115,7 +115,7 @@ NVIDIAでもRadeonでも同じ実行ファイルと同じ設定で動きます�
 - 採譜モデルのうち重みが2GBを超えるもの（large）は半精度、それ以外は全精度で計算します。`STEMLINE_PRECISION` を `half` / `full` にすると固定できます。
 - `.\stemline.exe check` で、認識しているGPUを表示します。
 
-検証状況は[Rustへの移行](docs/rust-port.md)に記載しています。
+GTX 1070とRX 7600で確認した範囲と、まだ確認していない範囲は[Rustへの移行](docs/rust-port.md#gpuの確認状況)に記載しています。
 
 ## ドラム・ベースの専門モデル
 
