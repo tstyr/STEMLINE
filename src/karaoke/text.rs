@@ -11,7 +11,8 @@ use std::{f64::consts::{FRAC_PI_2, PI, TAU}, path::PathBuf};
 pub fn font(family: &str) -> Option<PathBuf> {
     let windows = PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:/Windows".into())).join("Fonts");
     let noto = PathBuf::from("/usr/share/fonts/opentype/noto");
-    let gothic = [windows.join("meiryob.ttc"), noto.join("NotoSansCJK-Bold.ttc"), noto.join("NotoSansCJK-Regular.ttc")];
+    // Meiryo is optional outside Japan; Yu Gothic or MS Gothic is always there.
+    let gothic = [windows.join("meiryob.ttc"), windows.join("YuGothB.ttc"), windows.join("msgothic.ttc"), noto.join("NotoSansCJK-Bold.ttc"), noto.join("NotoSansCJK-Regular.ttc")];
     let chosen = match family {
         "rounded" => vec![windows.join("BIZ-UDGothicB.ttc"), noto.join("NotoSansCJK-Regular.ttc")],
         "serif" => vec![windows.join("msmincho.ttc"), noto.join("NotoSerifCJK-Regular.ttc"), "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf".into()],
