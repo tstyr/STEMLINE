@@ -53,8 +53,8 @@ struct Support {
     values: Vec<f32>,
 }
 impl Support {
-    fn hear(path: &Path, drums: bool, cache: &Cache) -> Result<Self> {
-        let settings = json!({"source_sha256": digest(path)?, "drums": drums, "sr": RATE, "hop": HOP});
+    fn hear(path: &Path, sha256: &str, drums: bool, cache: &Cache) -> Result<Self> {
+        let settings = json!({"source_sha256": sha256, "drums": drums, "sr": RATE, "hop": HOP});
         let rows = if drums { 3 } else { (KEYS.end - KEYS.start) as usize };
         if let Some(saved) = cache.get_bytes("selection-features", &settings) {
             let values: Vec<f32> = saved.chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect();
@@ -91,14 +91,17 @@ pub fn select(candidates: &Map<String, Value>, audio: &Path, baseline: &str, par
     }
     let heard = notes(candidates)?;
     let instruments: BTreeSet<&str> = heard.iter().flat_map(|(_, notes)| notes).map(|n| n.instrument).collect();
-    let mut features = HashMap::<(&Path, bool), Support>::new();
+    let (mut digests, mut features) = (HashMap::<&Path, String>::new(), HashMap::<(&Path, bool), Support>::new());
     let (mut selected, mut decisions) = (Vec::<&Value>::new(), Map::new());
     for instrument in instruments {
         // Parts can be missing, for example from compact remote results.
         let path = parts.get(instrument).map(PathBuf::as_path).filter(|p| p.is_file()).unwrap_or(audio);
         let drums = instrument == "drums";
+        if !digests.contains_key(path) {
+            digests.insert(path, digest(path)?);
+        }
         if !features.contains_key(&(path, drums)) {
-            features.insert((path, drums), Support::hear(path, drums, cache)?);
+            features.insert((path, drums), Support::hear(path, &digests[path], drums, cache)?);
         }
         let support = &features[&(path, drums)];
         let variants: Vec<(&str, Vec<&Heard>)> = heard.iter().map(|(name, notes)| (*name, notes.iter().filter(|n| n.instrument == instrument).collect())).collect();

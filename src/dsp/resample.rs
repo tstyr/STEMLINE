@@ -84,8 +84,11 @@ pub fn sharp(x: &[f32], up: usize, down: usize) -> Vec<f32> {
 pub fn mono(path: &Path) -> Result<(Vec<f32>, usize)> {
     let mut reader = Reader::open(path)?;
     let channels = reader.channels;
-    let all = reader.read(0, reader.frames)?;
-    Ok((all.chunks_exact(channels).map(|frame| frame.iter().sum::<f32>() / channels as f32).collect(), reader.rate))
+    let mut out = Vec::with_capacity(reader.frames);
+    while out.len() < reader.frames {
+        out.extend(reader.read(out.len(), 1 << 16)?.chunks_exact(channels).map(|frame| frame.iter().sum::<f32>() / channels as f32));
+    }
+    Ok((out, reader.rate))
 }
 /// Mono file contents at `rate`, resampled with [`poly`].
 pub fn load_mono(path: &Path, rate: usize) -> Result<Vec<f32>> {
