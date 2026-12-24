@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 from server import budget
 from server.music import PROGRAMS, Note
 from server.articulations import clipped_note
-from server.options import Options, needs_stems
+from server.options import Options, experts_cover, needs_stems
 
 router = APIRouter(prefix="/api")
 
@@ -88,13 +88,16 @@ def preflight(app, options):
             raise HTTPException(422, "外部GPUの区間は300秒までです")
         return
     info = app.probe()
-    if not info.get("engine_ready"):
+    if options.experts == "only":
+        if not info.get("band_models"):
+            raise HTTPException(503, "楽器専門モデルが未導入です")
+    elif not info.get("engine_ready"):
         raise HTTPException(503, "採譜エンジンが未導入です")
     if needs_stems(options.model_dump()) and not info.get("demucs"):
         raise HTTPException(503, "音源分離エンジンが未導入です")
     if options.device == "cuda" and info.get("device") != "cuda":
         raise HTTPException(422, "GPUを利用できません")
-    if options.model == "large" and (options.device == "cpu" or options.device == "auto" and info.get("device") != "cuda"):
+    if options.model == "large" and options.experts != "only" and (options.device == "cpu" or options.device == "auto" and info.get("device") != "cuda"):
         raise HTTPException(422, "largeには動作確認済みGPUが必要です")
 
 
@@ -106,7 +109,10 @@ def retranscribe(job_id: str, body: RetranscribeRequest):
         if parent["status"] != "done" or body.end > parent["duration"]:
             raise HTTPException(422, "完了した解析と、音声内の区間を指定してください")
         try:
-            opts = Options.model_validate({**parent["options"], **body.model_dump(), "task": "midi", "specialists": False,
+            experts = parent["options"].get("experts", "auto")
+            if experts == "only" and (body.backend != "local" or not experts_cover(body.instruments)):
+                experts = "auto"  # The new section asks for something the experts alone cannot do.
+            opts = Options.model_validate({**parent["options"], **body.model_dump(), "task": "midi", "specialists": False, "experts": experts,
                 "auto_select": False, "start": parent["options"].get("start", 0)+body.start, "duration": body.end-body.start}).model_dump()
         except ValueError:
             raise HTTPException(422, "再採譜の区間・開始位置・解析設定を確認してください") from None

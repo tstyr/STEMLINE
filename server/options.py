@@ -5,10 +5,16 @@ from pydantic import BaseModel, Field, model_validator
 from server.music import PROGRAMS
 
 
+def experts_cover(instruments):
+    """Whether an expert model exists for the chosen instruments (none chosen means all)."""
+    from server.experts import GROUPS
+    return not instruments or any(set(instruments) & set(group) for group in GROUPS.values())
+
+
 def needs_stems(options):
     task = options.get("task", "midi")
     return (task == "karaoke" or (task in {"midi", "both"} and
-             (options.get("mode", "separated") != "direct" or options.get("specialists") or options.get("auto_select") or options.get("refine_other")))
+             (options.get("mode", "separated") != "direct" or options.get("experts") == "only" or options.get("specialists") or options.get("auto_select") or options.get("refine_other")))
             or (task in {"lyrics", "both"} and options.get("lyrics_source") == "vocals"))
 
 
@@ -38,6 +44,7 @@ class Options(BaseModel):
     silence_db: float = Field(default=-80, ge=-120, le=-40, allow_inf_nan=False)
     specialists: bool = False
     auto_select: bool = False
+    experts: Literal["auto", "off", "only"] = "auto"
     memory_safe: bool = True
     use_cache: bool = True
     chunk_seconds: Literal[0, 30, 60] = 0
@@ -51,6 +58,11 @@ class Options(BaseModel):
             raise ValueError("カラオケ制作はローカル処理を選択してください")
         if set(self.instruments) - set(PROGRAMS):
             raise ValueError("楽器を確認してください")
+        if self.experts == "only" and self.task in {"midi", "both"}:
+            if self.backend != "local":
+                raise ValueError("「専門モデルだけで採譜」はローカル処理でのみ使えます")
+            if not experts_cover(self.instruments):
+                raise ValueError("「専門モデルだけで採譜」ではドラムかベースを選択してください")
         if self.task in {"lyrics", "both", "karaoke"} and self.lyrics_mode == "align":
             if not self.lyrics_text.strip() or self.lyrics_language == "auto":
                 raise ValueError("歌詞の同期には入力歌詞と言語指定が必要です")

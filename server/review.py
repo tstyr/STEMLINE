@@ -115,9 +115,15 @@ def review(notes,candidates,directory,limit=100,audio_budget=1000,available_stem
                             pairs.append((index,other))
     indexed = []
     indexed_count = 0
-    for candidate in candidates.values():
+    def identity(n):
+        return n['instrument'],n['pitch'],n['start'],n['end']
+    sources = {identity(n) for key,candidate in candidates.items() if key not in {'band','auto'} for n in candidate.get('notes',[])}
+    for key,candidate in candidates.items():
         lookup = defaultdict(list)
         for n in candidate.get('notes',[]):
+            # Combined candidates repeat notes of their sources; a copy is not a second vote.
+            if key == 'band' and identity(n) in sources:
+                continue
             if indexed_count>=200000:
                 break
             lookup[(n['instrument'],n['pitch'])].append(n['start'])

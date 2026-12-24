@@ -12,11 +12,14 @@ v0.4の部分再採譜・プロジェクト保存/復元・導入チェックリ
 [Windows実機でのCPU検証記録](docs/windows-cpu-verification.md)：small/mediumの合成音での実推論、編集・復元・修正候補のAPI確認と実測RAM。GPUは未検証です。
 [実録音バンド曲と対応MIDIの比較](docs/band-benchmark.md)：MulTTiPopの3区間を使い、直接採譜とstem分離後の採譜をCPUで測定する手順と結果。
 [伴奏判別のF1修正と6区間の再測定](docs/f1-improvement.md)：元の3曲で改善、追加testでは退行も確認。従来方式との切り替えと全測定値を記録しています。
+[ドラム・ベースの専門モデルと候補の統合](docs/band-experts.md)：調整に使っていない49曲での結果、採用しなかった方法、残る課題。
 
 ## 現在の実装
 
 - 日本語Web UI、スマートフォン対応、解析履歴・進行状況・中止・再実行。
-- Demucsで4パートにstem分離してからMuScriptorで楽器別採譜する標準経路と、原曲の直接採譜との比較。
+- Demucsで4パートにstem分離してからMuScriptorで楽器別採譜する標準経路と、原曲の直接採譜との比較。両方と専門モデルを1つにまとめる「高精度」が画面の既定です。
+- ドラム・ベースの専門モデル（任意導入）。ドラムは5種類の打楽器と強弱を出力します。
+- NVIDIA / AMD Radeonの自動判別によるGPU版PyTorchの導入。
 - パートごとの候補選択、ノート編集・保存、簡易MIDI試聴、楽器別MIDIのZIP出力。
 - エンジン診断、このPCからはキー不要・外部接続はアクセスキー認証、Tailscale Serve用の接続スクリプト。
 - 正解MIDIと公開サービス出力を比較する評価ツール。
@@ -49,8 +52,8 @@ uvがなければ先に `winget install --id astral-sh.uv -e` で導入し、Pow
 # 展開したプロジェクトのフォルダーで実行
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Setup.ps1
 
-# まずCPUで疎通。モデルと依存関係のダウンロードには時間・空き容量が必要
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithLyrics
+# GPU（NVIDIA / Radeon）を自動判別して導入。CPUだけで使う場合は -Backend CPU を追加
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithLyrics -WithBandModels
 ```
 
 セットアップ後は、フォルダー直下の `Start-STEMLINE.bat` をダブルクリックすると、STEMLINEが起動し、既定のブラウザーが開きます。PC専用の `.data/Start-Local.ps1` がある場合は、そのGPU設定とポートを使います。
@@ -99,21 +102,42 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Register-Startup.p
 Tailscaleを切った端末から到達できないことも確認してください。
 外部接続を停止する場合は処理PCで `tailscale serve reset` を実行します。
 
-## RX 7600のGPU実行
+## GPU実行（NVIDIA / AMD Radeon）
 
-CPU導入とGPU導入は分けます。Linux向けROCmホイールをそのままWindowsへ入れません。
-[AMD公式対応表](https://rocm.docs.amd.com/en/docs-7.14.1/compatibility/compatibility-matrix.html) で
-RX 7600・Windowsビルド・ドライバー・PyTorchの組み合わせを確認し、`.engine` に対応するWindows版を導入します。
-CPU環境が動作している場合はその設定を記録してから切り替えます。
+`Install-Engine.ps1` は既定の `-Backend Auto` で搭載GPUを調べ、対応するPyTorchを `.engine` に導入してから、
+行列演算・STFT・畳み込み・GRUをGPU上で検査します。すでにGPU版が動いていれば入れ替えません。
+
+| 指定 | 導入するもの | 対象 |
+| --- | --- | --- |
+| `Auto` | NVIDIA → Radeon → CPUの順に、対応するものを自動選択 | 通常はこれ |
+| `NVIDIA` | PyTorch 2.11.0 / CUDA 12.6（RTX 50系などは12.8） | Maxwell世代以降 |
+| `AMD` | AMD公式のWindows版 PyTorch 2.11.0 / ROCm 7.14.1 | [AMD公式対応表](https://rocm.docs.amd.com/en/docs-7.14.1/compatibility/compatibility-matrix.html)のRadeon（RX 7600 = gfx1102 など） |
+| `CPU` / `Existing` | CPU版 / 導入済みのPyTorchを維持 | 切り分け用 |
 
 ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -WithSeparation -WithLyrics -WithBandModels
 .\.engine\Scripts\python.exe .\scripts\Check-Gpu.py
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Engine.ps1 -Backend Existing -WithSeparation -WithLyrics
 ```
 
-`Existing` は既にGPU動作が確認できるPyTorchを維持するための設定です。
-GPUの認識だけでなく、短い実曲の推論とVRAM使用量を確認した後でmedium・largeを評価します。
-現在のアダプターはPyTorchです。muscriptor.cpp/Vulkanの組み込みは未実装です。
+Radeonは対応するWindowsのビルドとAdrenalinドライバーが必要です。上の対応表で確認してから実行してください。
+両方のGPUがあるPCでは `-Backend AMD` のように指定できます。画面の「GPU / ROCm・CUDA」はどちらのGPUにも共通です。
+
+検証状況：NVIDIAはGTX 1070（8GB）の実機で確認済みです。Radeonは、RX 7600用パッケージの導入とPyTorchの読み込みまでを確認しました。
+**RX 7600実機でのGPU推論は未確認です。** 失敗した場合は `Check-Gpu.py` が理由を表示します。
+
+## ドラム・ベースの専門モデル
+
+`-WithBandModels` を付けると、分離したドラムとベースを専用の採譜モデルで処理します。未導入なら従来どおり動作します。
+画面の「採譜方法」で **高精度** を選ぶと、原曲の直接採譜・分離後の採譜・専門モデルを1つの候補に統合します。
+実測値、採用しなかった方法、残る課題は [バンド採譜の精度改善](docs/band-experts.md) にまとめています。
+
+| モデル | 取得元 | ライセンス |
+| --- | --- | --- |
+| ドラム | [ADTOF](https://github.com/MZehren/ADTOF)（約5MB） | **CC BY-NC-SA 4.0（非営利のみ・継承）** |
+| ベース | [xavriley/midi-transcription-models](https://huggingface.co/xavriley/midi-transcription-models)（約99MB） | MIT |
+
+重みはSTEMLINEに同梱せず、各配布元の固定版をSHA-256で照合して `.data/models/band` に保存します。
+「ドラム・ベースの専門モデル」を「専門モデルだけで採譜」にすると、Hugging Faceへのログインなしでドラムとベースだけを採譜できます。
 
 ## 精度比較
 

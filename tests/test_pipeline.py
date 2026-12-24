@@ -106,12 +106,12 @@ def test_explicit_accompaniment_instrument_remains_constrained(pipeline):
     assert result['candidates']['separated']['notes'] == [note('distorted_electric_guitar')]
 
 
-def test_comparison_runs_stems_before_original_and_defaults_to_stems(pipeline):
+def test_comparison_runs_stems_before_original_and_combines_them_without_experts(pipeline):
     job, calls = pipeline
-    result = execute(job, mode='compare', instruments=['voice'])
+    result = execute(job, mode='compare', instruments=['voice'], experts='off')
     assert calls == ['separate', 'load', ('stem_vocals.wav', ['voice']), ('audio.wav', ['voice'])]
-    assert set(result['candidates']) == {'separated', 'direct'}
-    assert result['default_candidate'] == 'separated'
+    assert set(result['candidates']) == {'separated', 'direct', 'band'}
+    assert result['default_candidate'] == 'band'
 
 
 def test_explicit_legacy_direct_does_not_require_separation(pipeline):

@@ -27,7 +27,7 @@ def model_source(model):
 
 
 def check_large_model_access(options):
-    if options.get("model") != "large" or options.get("task") in ("lyrics", "karaoke"):
+    if options.get("model") != "large" or options.get("task") in ("lyrics", "karaoke") or options.get("experts") == "only":
         return
     if model_source("large") != "large":
         return
@@ -117,10 +117,12 @@ def load_local_large(weights_path, device, report=None):
 
 
 def probe():
+    from server import band_models
     result = {"muscriptor": bool(importlib.util.find_spec("muscriptor")),
               "lyrics": bool(importlib.util.find_spec("stable_whisper")),
               "specialists": bool(importlib.util.find_spec("librosa")),
               "demucs": bool(importlib.util.find_spec("demucs")), "device": "cpu", "gpu": None,
+              "band_models": sorted(band_models.installed()),
               "hf_login": False}
     if importlib.util.find_spec("torch"):
         import torch

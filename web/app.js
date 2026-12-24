@@ -58,7 +58,7 @@ function renderSystem(){
   if([...$('backend').options].some(o=>o.value===old&&!o.disabled))$('backend').value=old;renderOptions();
 }
 function renderOptions(){const remote=$('backend').value!=='local';$('remoteNotice').hidden=!remote;$('budgetSummary').hidden=!remote;$('remoteDestination').textContent='送信先：'+(state.system?.providers.find(p=>p.id===$('backend').value)?.destination||'未設定')+'。利用するGPUサービスの料金が発生します。';$('lyricsSettings').hidden=$('task').value==='midi';$('lyricsTextLabel').hidden=$('lyricsMode').value!=='align';if($('lyricsMode').value==='align'&&$('lyricsLanguage').value==='auto')$('lyricsLanguage').value='ja';$('model').disabled=$('task').value==='lyrics';$('device').disabled=remote;renderRange();}
-$('backend').onchange=()=>{$('remoteConsent').checked=false;renderOptions();};$('task').onchange=renderOptions;$('lyricsMode').onchange=renderOptions;
+$('backend').onchange=()=>{$('remoteConsent').checked=false;/* The combined mode costs an extra pass: never preselect it on paid GPUs. */if($('backend').value!=='local'&&$('analysisMode').value==='compare')$('analysisMode').value='separated';renderOptions();};$('task').onchange=renderOptions;$('lyricsMode').onchange=renderOptions;
 $('probe').onclick=async()=>{const button=$('probe');button.disabled=true;try{state.system.engine=await api('/system/probe',{method:'POST'});renderSystem();toast('診断を更新しました');}catch(e){toast(e.message);}finally{button.disabled=false;}};
 async function refreshJobs(){state.jobs=await api('/jobs');renderJobs();}
 function renderJobs(){
@@ -202,7 +202,7 @@ function renderJob(job){
   $('memoryRetry').hidden=!(['failed','cancelled','interrupted'].includes(job.status)&&job.options.backend!=='runpod'&&job.options.backend!=='http'&&job.options.task!=='lyrics'&&job.recovery);
   const resources=job.resources||job.result?.resources,observations=resources?.observations||[],last=observations.at(-1);
   const mib=value=>value==null?'不明':(value/1024**2).toFixed(0)+' MiB';
-  $('jobResources').textContent=job.recovery?.message||'';
+  $('jobResources').textContent=[job.recovery?.message,...(job.result?.recovery_events||[]).filter(e=>e.kind==='expert_failed').map(e=>e.message)].filter(Boolean).join(' ');
   $('jobDiagnostics').parentElement.hidden=!last;
   $('jobDiagnostics').textContent=last?'RAM '+mib(last.peak_process_ram_bytes)+' / VRAM '+mib(last.gpu?.peak_allocated_bytes):'';
   if(job.status==='done'&&first)loadEditor();

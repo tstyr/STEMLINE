@@ -65,7 +65,7 @@ def benchmark(manifest_path, output, variants, model='small', device='auto', eng
     for name, options in variants.items():
         if name == 'direct' or not name.replace('-', '').replace('_', '').isalnum():
             raise ValueError('比較候補名を確認してください')
-        selected = Options.model_validate({'auto_select': False, **options, 'model': model, 'device': device, 'mode': 'separated',
+        selected = Options.model_validate({'auto_select': False, 'experts': 'off', **options, 'model': model, 'device': device, 'mode': 'separated',
             'backend': 'local', 'task': 'midi', 'remote_consent': False, 'use_cache': cache_mode=='warm'})
         configurations[name] = selected.model_dump()
     if output.exists() and any(output.iterdir()):
@@ -151,6 +151,8 @@ def main():
     parser.add_argument('--refine-other', action='store_true')
     parser.add_argument('--specialists', action='store_true')
     parser.add_argument('--auto-select', action='store_true')
+    parser.add_argument('--experts', choices=['auto', 'off', 'only'], default='off',
+                        help='Use installed drum/bass experts (off keeps earlier reports comparable)')
     parser.add_argument('--legacy-accompaniment', action='store_true',
                         help='Compare the previous broad accompaniment conditioning instead of automatic discovery')
     parser.add_argument('--chunk-seconds', type=int, choices=[0, 30, 60], default=0)
@@ -159,7 +161,7 @@ def main():
     args = parser.parse_args()
     variants = {quality: {'separation_quality': quality, 'refine_other': args.refine_other,
         'accompaniment_auto': not args.legacy_accompaniment,
-        'specialists': args.specialists, 'auto_select': args.auto_select, 'chunk_seconds': args.chunk_seconds} for quality in args.qualities}
+        'experts': args.experts, 'specialists': args.specialists, 'auto_select': args.auto_select, 'chunk_seconds': args.chunk_seconds} for quality in args.qualities}
     result = benchmark(args.manifest, args.output, variants, args.model, args.device, args.engine_python, args.cache_mode)
     for name, delta in result['delta_vs_direct'].items():
         print(f'{name}: onset F1差 {delta["onset_f1"]:+.4f}, offset F1差 {delta["offset_f1"]:+.4f}, 時間差 {delta["seconds"]:+.2f}s')
