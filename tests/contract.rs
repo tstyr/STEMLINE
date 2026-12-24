@@ -340,4 +340,4 @@ fn run(name: &str) {
 macro_rules! contracts {
     ($($name:ident)*) => { $(#[test] fn $name() { run(stringify!($name)); })* };
 }
-contracts!(jobs karaoke);
+contracts!(jobs karaoke studio patches projects);
